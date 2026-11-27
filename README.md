@@ -1,53 +1,22 @@
-# Boletines Pro
+# Boletines Pro — versión GitHub Pages
 
-Aplicación web inicial para gestionar empresas, clientes y boletines por estados.
+Esta es una versión **estática** que GitHub Pages puede publicar directamente. No necesita Node.js ni un proceso de servidor: GitHub sirve `index.html`, `styles.css` y `app.js`.
 
-## Funcionalidades incluidas
-- Inicio de sesión y sesión de usuario.
-- Empresas y clientes con relación Empresa → Cliente.
-- Alta y edición de boletines.
-- Estados: Para preparar, Revisar, Para tramitar, En trámite y Facturación.
-- Búsqueda y filtros.
-- Panel de recuentos y actividad reciente.
-- Registro de modificaciones y cambios de estado.
-- Campo para asociar una ruta relativa de carpeta del servidor.
+## Publicar
+1. Sube el contenido de esta carpeta a la raíz de tu repositorio GitHub (debe quedar `index.html` en la raíz).
+2. En GitHub abre **Settings → Pages**.
+3. En **Build and deployment**, selecciona **Deploy from a branch**.
+4. Elige la rama `main` y la carpeta `/ (root)`, y pulsa **Save**.
+5. Espera a que termine el despliegue. GitHub mostrará la URL en esa misma sección, normalmente `https://TU-USUARIO.github.io/NOMBRE-REPOSITORIO/`.
 
-## Requisitos
-- Node.js 20 o superior.
-- Un equipo/servidor de la empresa que pueda permanecer encendido y ser accesible desde la red.
+## Qué hace esta versión
+- Crear y editar boletines.
+- Campos de referencia, empresa, cliente, tipo, fecha, dirección, ruta documental, enlace y observaciones.
+- Cambiar el estado entre Para preparar, Revisar, Para tramitar, En trámite y Facturación.
+- Panel por estados, buscador y directorio de empresas/clientes.
+- Guarda los datos en `localStorage` del navegador.
 
-## Instalación
-```bash
-npm install
-```
+## Limitaciones importantes
+GitHub Pages **solo aloja archivos estáticos**. Esta versión guarda los datos en el navegador y por eso no sincroniza automáticamente entre ordenadores ni entre compañeros. Tampoco puede acceder directamente a carpetas compartidas de Windows (por ejemplo `\\SERVIDOR\Boletines`) desde una página web pública.
 
-## Primer arranque
-```bash
-# Windows PowerShell
-$env:ADMIN_PASSWORD="UnaClaveLargaYUnica"
-$env:SESSION_SECRET="OtraClaveLargaYUnica"
-$env:DOC_ROOT="D:\\Boletines"
-npm start
-```
-
-En Linux:
-```bash
-ADMIN_PASSWORD='UnaClaveLargaYUnica' SESSION_SECRET='OtraClaveLargaYUnica' DOC_ROOT='/srv/Boletines' npm start
-```
-
-Abrir `http://IP-DEL-SERVIDOR:3000` desde los ordenadores de la red.
-
-## Estructura de carpetas documentales
-La ruta de cada boletín se guarda como ruta relativa dentro de `DOC_ROOT`, por ejemplo:
-`Empresa A/Cliente Juan/Boletin 001`
-
-**Importante:** esta primera versión guarda la ruta y prepara la validación del directorio en el servidor; todavía no muestra ni descarga los archivos de la carpeta desde el navegador. Para activar esa integración hay que configurar y probar el servidor real, sus permisos y el sistema operativo. No se debe exponer `DOC_ROOT` directamente a Internet.
-
-## Usuarios
-El primer arranque crea `admin`. La contraseña inicial es `Cambiar123!` si no se define `ADMIN_PASSWORD`. Cámbiala antes de usarlo. La API permite añadir usuarios mediante `POST /api/users` con sesión de administrador:
-```json
-{"username":"operario1","password":"UnaClaveDe10Caracteres","role":"usuario"}
-```
-
-## Publicación
-GitHub almacena el código, no ejecuta por sí solo esta aplicación ni proporciona acceso al servidor de archivos privado. Para uso compartido, despliega el servicio en un servidor interno o VPS con VPN y copias de seguridad. Mantén `data/` y las credenciales fuera de repositorios públicos.
+Para el uso real multiusuario de la empresa hace falta añadir un backend/API, una base de datos central y un servicio seguro instalado o accesible desde la red de la empresa para consultar los documentos. No publiques credenciales, rutas internas sensibles ni documentación privada en un repositorio público. Usa un repositorio privado para el código si contiene configuración interna.

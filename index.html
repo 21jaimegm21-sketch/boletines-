@@ -30,7 +30,7 @@
     <div class="workspace">
       <header class="topbar">
         <label class="global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Buscar boletín, empresa, cliente o instalación…" autocomplete="off"><kbd>Buscar</kbd></label>
-        <div class="top-actions"><span class="today" id="today"></span><span class="avatar" aria-label="Usuario">BP</span></div>
+        <div class="top-actions"><span class="today" id="today"></span><span id="userEmail" class="today"></span><button class="btn secondary" id="authBtn">Iniciar sesión</button></div>
       </header>
 
       <main class="main">
@@ -45,7 +45,7 @@
           <div class="dashboard-grid">
             <section class="panel latest-panel">
               <div class="panel-head"><div><span class="panel-kicker">SEGUIMIENTO</span><h2>Últimos boletines</h2></div><button class="link-btn" data-view="boletines">Ver todos <span>→</span></button></div>
-              <div class="table-wrap"><table class="latest-table"><thead><tr><th>Boletín</th><th>Empresa / cliente</th><th>Instalación</th><th>Estado</th><th>Última modificación</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div>
+              <div class="table-wrap"><table class="latest-table"><thead><tr><th>Boletín</th><th>Empresa / cliente</th><th>Instalación</th><th>Estado</th><th>Última modificación</th><th>Responsable</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div>
             </section>
 
             <section class="panel status-panel">
@@ -72,7 +72,7 @@
         <section id="listView" hidden>
           <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1>Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
           <div class="filters"><label class="filter-search"><span>⌕</span><input id="search" placeholder="Buscar por número, empresa, cliente o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select></div>
-          <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Empresa</th><th>Cliente</th><th>Instalación</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></div>
+          <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Empresa</th><th>Cliente</th><th>Instalación</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th>Responsable</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></div>
         </section>
 
         <section id="companiesView" hidden>
@@ -86,7 +86,9 @@
 
   <dialog id="boletinDialog"><form id="boletinForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="modalTitle">Nuevo boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><input type="hidden" id="recordId"><div class="form-grid"><label>Número / referencia<input id="number" required placeholder="Ej. B-2026-001"></label><label>Estado<select id="status"></select></label><label>Empresa<input id="company" required list="companyOptions" placeholder="Nombre de empresa"><datalist id="companyOptions"></datalist></label><label>Cliente<input id="client" required placeholder="Nombre del cliente"></label><label>Tipo de instalación<input id="type" placeholder="Ej. eléctrica, térmica…"></label><label>Fecha<input id="date" type="date"></label><label class="full">Dirección de la instalación<input id="address" placeholder="Dirección completa"></label><label class="full">Carpeta o ruta documental del servidor<input id="folder" placeholder="Ej. \\\\SERVIDOR\\Boletines\\Empresa\\Cliente"></label><label class="full">Enlace documental (opcional)<input id="docUrl" type="url" placeholder="https://…"></label><label class="full">Observaciones<textarea id="notes" rows="3" placeholder="Notas del expediente…"></textarea></label></div><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar boletín</button></div></form></dialog>
   <dialog id="companyDialog"><form id="companyForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTORIO</p><h2>Nueva empresa</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><label class="single-label">Nombre de la empresa<input id="companyName" required></label><label class="single-label">Cliente inicial (opcional)<input id="clientName"></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form></dialog>
+  <dialog id="authDialog"><form id="authForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">ACCESO DE EQUIPO</p><h2>Entrar en Boletines Pro</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><label class="single-label">Correo electrónico<input id="authEmail" type="email" required autocomplete="username"></label><label class="single-label">Contraseña<input id="authPassword" type="password" required autocomplete="current-password"></label><p class="page-subtitle">Las cuentas las crea el administrador de Supabase.</p><div class="modal-actions"><button class="btn primary" type="submit">Entrar</button></div></form></dialog>
+  <dialog id="detailDialog"><form id="detailForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="detailTitle">Detalle del boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><div id="detailMeta"></div><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
 </body>
 </html>

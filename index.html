@@ -1,21 +1,92 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#14243a"><title>Boletines Pro</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10243d">
+  <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
+  <title>Boletines Pro · Gestión de expedientes</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar"><div class="brand"><div class="brandmark">B</div><div><strong>Boletines Pro</strong><small>Gestión de expedientes</small></div></div><div class="top-actions"><span id="today"></span><button class="btn primary" id="newBtn">＋ Nuevo boletín</button></div></header>
-<div class="layout">
-<aside class="sidebar"><div class="side-label">ESPACIO DE TRABAJO</div><button class="nav active" data-view="panel">▦ <span>Panel general</span></button><button class="nav" data-view="boletines">▤ <span>Todos los boletines</span></button><button class="nav" data-view="empresas">▣ <span>Empresas y clientes</span></button><div class="side-note"><b>Tu información</b><p>Esta versión guarda los datos en este navegador. Consulta el README para publicarla en GitHub Pages y conocer sus límites.</p></div></aside>
-<main class="main"><section id="dashboardView"><div class="heading"><div><p class="eyebrow">RESUMEN</p><h1>Panel general</h1><p class="muted">Seguimiento del trabajo y estado de los expedientes.</p></div></div><div class="stats" id="stats"></div><div class="section-head"><div><h2>Boletines por estado</h2><p class="muted">Selecciona una tarjeta para ver sus expedientes.</p></div></div><div class="board" id="board"></div><div class="section-head"><h2>Actividad reciente</h2></div><div class="table-wrap"><table><thead><tr><th>Boletín</th><th>Empresa / cliente</th><th>Estado</th><th>Última modificación</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div></section>
-<section id="listView" hidden><div class="heading"><div><p class="eyebrow">EXPEDIENTES</p><h1>Todos los boletines</h1><p class="muted">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2">＋ Nuevo boletín</button></div><div class="filters"><input id="search" placeholder="Buscar por número, empresa, cliente o dirección…"><select id="statusFilter"><option value="">Todos los estados</option></select></div><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Empresa</th><th>Cliente</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></section>
-<section id="companiesView" hidden><div class="heading"><div><p class="eyebrow">DIRECTORIO</p><h1>Empresas y clientes</h1><p class="muted">Organización de empresas y sus clientes asociados.</p></div><button class="btn primary" id="addCompany">＋ Añadir empresa</button></div><div id="companyList" class="company-list"></div></section>
-</main></div>
-<dialog id="boletinDialog"><form id="boletinForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="modalTitle">Nuevo boletín</h2></div><button type="button" class="icon-btn" data-close>✕</button></div><input type="hidden" id="recordId"><div class="form-grid"><label>Número / referencia<input id="number" required placeholder="Ej. BOL-2026-001"></label><label>Estado<select id="status"></select></label><label>Empresa<input id="company" required list="companyOptions" placeholder="Nombre de empresa"><datalist id="companyOptions"></datalist></label><label>Cliente<input id="client" required placeholder="Nombre del cliente"></label><label>Tipo de instalación<input id="type" placeholder="Ej. eléctrica, térmica…"></label><label>Fecha<input id="date" type="date"></label><label class="full">Dirección de la instalación<input id="address" placeholder="Dirección completa"></label><label class="full">Carpeta o ruta documental del servidor<input id="folder" placeholder="Ej. \\SERVIDOR\Boletines\Empresa\Cliente\Boletín"></label><label class="full">Enlace documental (opcional)<input id="docUrl" type="url" placeholder="https://…"></label><label class="full">Observaciones<textarea id="notes" rows="3" placeholder="Notas del expediente…"></textarea></label></div><div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar boletín</button></div></form></dialog>
-<dialog id="companyDialog"><form id="companyForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTORIO</p><h2>Nueva empresa</h2></div><button type="button" class="icon-btn" data-close>✕</button></div><label>Nombre de la empresa<input id="companyName" required></label><label>Cliente inicial (opcional)<input id="clientName"></label><div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form></dialog>
-<div class="toast" id="toast" role="status"></div>
-<footer>Boletines Pro · Aplicación web estática · Datos guardados localmente en este navegador</footer>
-<script src="app.js"></script>
-</body></html>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#panel" aria-label="Boletines Pro, panel general" data-view="panel">
+        <span class="brandmark" aria-hidden="true">▤</span>
+        <span class="brand-copy"><strong>Boletines <em>Pro</em></strong><small>Gestión de expedientes</small></span>
+      </a>
+      <div class="side-label">ESPACIO DE TRABAJO</div>
+      <nav class="nav-list" aria-label="Navegación principal">
+        <button class="nav active" data-view="panel"><span class="nav-icon">⌂</span><span>Panel general</span></button>
+        <button class="nav" data-view="boletines"><span class="nav-icon">▤</span><span>Todos los boletines</span></button>
+        <button class="nav" data-view="empresas"><span class="nav-icon">▦</span><span>Empresas y clientes</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-icon">i</span><div><strong>Tu espacio de trabajo</strong><p>Organiza y consulta tus expedientes desde un mismo lugar.</p></div></div>
+        <div class="version">BOLETINES PRO <span>·</span> v2.0</div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <label class="global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Buscar boletín, empresa, cliente o instalación…" autocomplete="off"><kbd>Buscar</kbd></label>
+        <div class="top-actions"><span class="today" id="today"></span><span class="avatar" aria-label="Usuario">BP</span></div>
+      </header>
+
+      <main class="main">
+        <section id="dashboardView">
+          <div class="page-heading">
+            <div><p class="eyebrow">RESUMEN DE ACTIVIDAD</p><h1>Panel general</h1><p class="page-subtitle">Seguimiento del trabajo y estado de los expedientes.</p></div>
+            <button class="btn primary" id="newBtn"><span>＋</span> Nuevo boletín</button>
+          </div>
+
+          <div class="stats" id="stats"></div>
+
+          <div class="dashboard-grid">
+            <section class="panel latest-panel">
+              <div class="panel-head"><div><span class="panel-kicker">SEGUIMIENTO</span><h2>Últimos boletines</h2></div><button class="link-btn" data-view="boletines">Ver todos <span>→</span></button></div>
+              <div class="table-wrap"><table class="latest-table"><thead><tr><th>Boletín</th><th>Empresa / cliente</th><th>Instalación</th><th>Estado</th><th>Última modificación</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div>
+            </section>
+
+            <section class="panel status-panel">
+              <div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Boletines por estado</h2></div></div>
+              <div class="status-content"><div class="donut" id="statusDonut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>boletines</span></div></div><div class="status-legend" id="statusLegend"></div></div>
+            </section>
+
+            <section class="panel quick-panel">
+              <div class="panel-head"><div><span class="panel-kicker">ATAJOS</span><h2>Accesos rápidos</h2></div></div>
+              <div class="quick-grid">
+                <button class="quick-card quick-new" id="quickNew"><span class="quick-icon">＋</span><strong>Nuevo boletín</strong><small>Crear expediente</small></button>
+                <button class="quick-card quick-company" data-view="empresas"><span class="quick-icon">▦</span><strong>Empresas y clientes</strong><small>Gestionar directorio</small></button>
+                <button class="quick-card quick-list" data-view="boletines"><span class="quick-icon">▤</span><strong>Todos los boletines</strong><small>Consultar expedientes</small></button>
+              </div>
+            </section>
+
+            <section class="panel activity-panel">
+              <div class="panel-head"><div><span class="panel-kicker">MOVIMIENTOS</span><h2>Actividad reciente</h2></div></div>
+              <div id="activityList" class="activity-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="listView" hidden>
+          <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1>Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
+          <div class="filters"><label class="filter-search"><span>⌕</span><input id="search" placeholder="Buscar por número, empresa, cliente o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select></div>
+          <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Empresa</th><th>Cliente</th><th>Instalación</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></div>
+        </section>
+
+        <section id="companiesView" hidden>
+          <div class="page-heading"><div><p class="eyebrow">DIRECTORIO</p><h1>Empresas y clientes</h1><p class="page-subtitle">Organización de empresas y sus clientes asociados.</p></div><button class="btn primary" id="addCompany">＋ Añadir empresa</button></div>
+          <div id="companyList" class="company-list"></div>
+        </section>
+      </main>
+      <footer>Boletines Pro <span>·</span> Gestión de expedientes</footer>
+    </div>
+  </div>
+
+  <dialog id="boletinDialog"><form id="boletinForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="modalTitle">Nuevo boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><input type="hidden" id="recordId"><div class="form-grid"><label>Número / referencia<input id="number" required placeholder="Ej. B-2026-001"></label><label>Estado<select id="status"></select></label><label>Empresa<input id="company" required list="companyOptions" placeholder="Nombre de empresa"><datalist id="companyOptions"></datalist></label><label>Cliente<input id="client" required placeholder="Nombre del cliente"></label><label>Tipo de instalación<input id="type" placeholder="Ej. eléctrica, térmica…"></label><label>Fecha<input id="date" type="date"></label><label class="full">Dirección de la instalación<input id="address" placeholder="Dirección completa"></label><label class="full">Carpeta o ruta documental del servidor<input id="folder" placeholder="Ej. \\\\SERVIDOR\\Boletines\\Empresa\\Cliente"></label><label class="full">Enlace documental (opcional)<input id="docUrl" type="url" placeholder="https://…"></label><label class="full">Observaciones<textarea id="notes" rows="3" placeholder="Notas del expediente…"></textarea></label></div><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar boletín</button></div></form></dialog>
+  <dialog id="companyDialog"><form id="companyForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTORIO</p><h2>Nueva empresa</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><label class="single-label">Nombre de la empresa<input id="companyName" required></label><label class="single-label">Cliente inicial (opcional)<input id="clientName"></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

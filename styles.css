@@ -38,3 +38,37 @@
   .topbar .btn{padding:8px 10px;font-size:11px;white-space:nowrap}
   dialog{max-height:90vh;overflow:auto}
 }
+
+/* Tablet en vertical: reorganiza la navegación y las columnas para evitar
+   que el ancho mínimo del tablero empuje toda la página fuera de pantalla. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .layout { display: block; width: 100%; min-width: 0; }
+  .sidebar {
+    width: 100%; flex: none; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 5px; padding: 9px 12px; border-right: 0;
+    border-bottom: 1px solid var(--line); overflow: visible;
+  }
+  .side-label, .side-note { display: none; }
+  .nav { width: auto; flex: 0 1 auto; margin: 0; padding: 10px 11px; white-space: nowrap; }
+  .nav span { display: inline; font-size: 12px; }
+  .main { width: 100%; max-width: none; min-width: 0; padding: 25px 22px 45px; }
+  .topbar { min-width: 0; padding-left: 18px; padding-right: 18px; }
+  .heading { min-width: 0; flex-wrap: wrap; gap: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board {
+    width: 100%; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .column { min-width: 0; }
+  .table-wrap { max-width: 100%; overflow-x: auto; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .topbar { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .top-actions { width: 100%; justify-content: space-between; }
+  .main { padding: 20px 13px 38px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .nav { padding: 9px 8px; }
+  .nav span { font-size: 11px; }
+}

@@ -58,4 +58,17 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .login-field:focus-within{border-color:#10a69f;box-shadow:0 0 0 3px rgba(16,166,159,.12)}.login-field input{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;flex:1;width:100%;font-size:15px;color:#203750}.login-field input::placeholder{color:#718096}.password-toggle{border:0;background:transparent;color:#607185;font-size:19px;cursor:pointer;padding:5px}
 .login-submit{height:58px;margin-top:3px;border:0;border-radius:13px;background:linear-gradient(100deg,#079c91,#0ba99d);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(8,157,146,.18);transition:transform .15s,filter .15s}.login-submit:hover{filter:brightness(1.04);transform:translateY(-1px)}.login-submit:disabled{opacity:.65;cursor:wait;transform:none}.login-submit span{font-size:21px;margin-right:10px}.login-card .login-help{font-size:11px;color:#9aa6b5;margin:1px 0 0}
 @media(max-width:620px){.login-screen{padding:26px 17px}.login-content{gap:20px}.aiecs-logo{max-height:112px}.login-divider{margin:15px 0}.product-mark{width:43px;height:43px;font-size:26px}.product-brand h1{font-size:25px}.product-brand p{font-size:13px}.login-card{padding:26px 20px 20px;border-radius:20px;gap:13px}.login-card h2{font-size:27px}.login-card>p{font-size:13px}.login-field{height:53px}.login-submit{height:54px}.login-decoration{width:300px;height:150px}.login-decoration-top{top:-115px;left:-130px}.login-decoration-bottom{right:-130px;bottom:-120px}}
-@media(orientation:landscape) and (max-height:650px){.login-screen{padding:18px}.login-content{gap:12px}.aiecs-logo{max-height:85px}.login-divider{margin:10px 0}.product-mark{width:38px;height:38px;font-size:23px}.product-brand h1{font-size:22px}.product-brand p{font-size:12px}.login-card{padding:18px 26px;gap:10px}.login-card h2{font-size:23px}.login-card>p{font-size:12px;margin-bottom:3px}.login-field{height:43px}.login-submit{height:45px}}
+/* Ajuste de escala: el logo se estaba encogiendo por el límite de altura. */
+.login-screen{padding:clamp(24px,4vh,52px) 24px;overflow-y:auto}
+.login-content{width:min(100%,820px);gap:clamp(18px,2.5vh,30px)}
+.login-branding{width:min(100%,720px)}
+.aiecs-logo{width:min(100%,650px);height:auto;max-height:none;object-fit:contain}
+.login-divider{margin:clamp(14px,2vh,22px) 0}
+.login-card{width:min(100%,640px);padding:clamp(26px,3vw,40px) clamp(24px,4vw,48px) clamp(22px,2.5vw,32px);gap:clamp(13px,1.8vh,18px)}
+.login-card h2{font-size:clamp(27px,2.5vw,34px)}
+.login-card>p{font-size:clamp(13px,1.3vw,16px)}
+.login-field{height:clamp(52px,6vh,60px)}
+.login-field input{font-size:16px}
+.login-submit{height:clamp(54px,6vh,62px);font-size:17px}
+@media(max-width:620px){.login-screen{padding:24px 17px}.login-content{gap:18px}.aiecs-logo{width:min(100%,520px);max-height:none}.login-divider{margin:13px 0}.login-card{padding:25px 20px 21px;gap:13px}.login-card h2{font-size:27px}.login-card>p{font-size:13px}.login-field{height:53px}.login-submit{height:54px}}
+@media(orientation:landscape) and (max-height:700px){.login-screen{padding:12px 20px}.login-content{gap:8px;width:min(100%,760px)}.login-branding{width:min(100%,620px)}.aiecs-logo{width:min(100%,500px);max-height:none}.login-divider{margin:7px 0}.product-mark{width:40px;height:40px;font-size:24px}.product-brand h1{font-size:23px}.product-brand p{font-size:12px}.login-card{width:min(100%,560px);padding:15px 25px;gap:8px}.login-card h2{font-size:23px}.login-card>p{font-size:12px;margin-bottom:2px}.login-field{height:42px}.login-submit{height:44px}}

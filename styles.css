@@ -37,3 +37,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .status-control{max-width:160px;min-width:130px;padding:8px 28px 8px 10px;border:1px solid #dce5ef;border-radius:10px;background:#fff;color:#19304b;font:600 12px/1.3 inherit;cursor:pointer}
 .status-control:focus{outline:3px solid rgba(11,157,151,.18);border-color:#0b9d97}
 .status-control:disabled{opacity:.6;cursor:wait}
+
+/* Avisos de comentarios pendientes */
+.unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:auto;border-radius:999px;background:#e53935;color:#fff;font-size:10px;font-weight:800;line-height:1;box-shadow:0 0 0 2px #10243d}
+.comment-unread{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:5px;border-radius:50px;background:#e53935;color:#fff;font-size:10px;font-weight:800;line-height:1}

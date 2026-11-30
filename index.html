@@ -9,7 +9,26 @@
   <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
-  <div class="app-shell">
+  <section id="loginScreen" class="login-screen">
+    <div class="login-decoration login-decoration-top" aria-hidden="true"></div>
+    <div class="login-decoration login-decoration-bottom" aria-hidden="true"></div>
+    <div class="login-content">
+      <header class="login-branding">
+        <img class="aiecs-logo" src="aiecs-logo.jpg" alt="AIECS · Asociación Provincial de Instaladores Eléctricos y Actividades Similares de Castellón">
+        <div class="login-divider"></div>
+        <div class="product-brand"><span class="product-mark" aria-hidden="true">▤</span><div><h1>Boletines <em>Pro</em></h1><p>Gestión de expedientes</p></div></div>
+      </header>
+      <form id="authForm" class="login-card">
+        <h2>Bienvenido</h2>
+        <p>Inicia sesión para acceder a tus expedientes.</p>
+        <label class="login-field"><span aria-hidden="true">✉</span><input id="authEmail" type="email" placeholder="Correo electrónico" required autocomplete="username"></label>
+        <label class="login-field"><span aria-hidden="true">♙</span><input id="authPassword" type="password" placeholder="Contraseña" required autocomplete="current-password"><button type="button" id="togglePassword" class="password-toggle" aria-label="Mostrar contraseña">◉</button></label>
+        <button class="login-submit" id="loginSubmit" type="submit"><span aria-hidden="true">↪</span> Iniciar sesión</button>
+        <p class="login-help">Acceso exclusivo para el equipo AIECS</p>
+      </form>
+    </div>
+  </section>
+  <div class="app-shell" style="display:none">
     <aside class="sidebar">
       <a class="brand" href="#panel" aria-label="Boletines Pro, panel general" data-view="panel">
         <span class="brandmark" aria-hidden="true">▤</span>
@@ -86,7 +105,7 @@
 
   <dialog id="boletinDialog"><form id="boletinForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="modalTitle">Nuevo boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><input type="hidden" id="recordId"><div class="form-grid"><label>Número / referencia<input id="number" required placeholder="Ej. B-2026-001"></label><label>Estado<select id="status"></select></label><label>Empresa<input id="company" required list="companyOptions" placeholder="Nombre de empresa"><datalist id="companyOptions"></datalist></label><label>Cliente<input id="client" required placeholder="Nombre del cliente"></label><label>Tipo de instalación<input id="type" placeholder="Ej. eléctrica, térmica…"></label><label>Fecha<input id="date" type="date"></label><label class="full">Dirección de la instalación<input id="address" placeholder="Dirección completa"></label><label class="full">Carpeta o ruta documental del servidor<input id="folder" placeholder="Ej. \\\\SERVIDOR\\Boletines\\Empresa\\Cliente"></label><label class="full">Enlace documental (opcional)<input id="docUrl" type="url" placeholder="https://…"></label><label class="full">Observaciones<textarea id="notes" rows="3" placeholder="Notas del expediente…"></textarea></label></div><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar boletín</button></div></form></dialog>
   <dialog id="companyDialog"><form id="companyForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTORIO</p><h2>Nueva empresa</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><label class="single-label">Nombre de la empresa<input id="companyName" required></label><label class="single-label">Cliente inicial (opcional)<input id="clientName"></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form></dialog>
-  <dialog id="authDialog"><form id="authForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">ACCESO DE EQUIPO</p><h2>Entrar en Boletines Pro</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><label class="single-label">Correo electrónico<input id="authEmail" type="email" required autocomplete="username"></label><label class="single-label">Contraseña<input id="authPassword" type="password" required autocomplete="current-password"></label><p class="page-subtitle">Las cuentas las crea el administrador de Supabase.</p><div class="modal-actions"><button class="btn primary" type="submit">Entrar</button></div></form></dialog>
+
   <dialog id="detailDialog"><form id="detailForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="detailTitle">Detalle del boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><div id="detailMeta"></div><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>

@@ -28,3 +28,12 @@ La tabla existente no muestra una columna separada para la ruta de carpeta. Para
 
 ## Importante
 He adaptado el código a los nombres de columnas que se ven en las capturas que compartiste. No he podido hacer una prueba de escritura contra tu proyecto desde esta sesión porque la conexión de gestión de Supabase no devuelve proyectos disponibles. Antes de usarlo con expedientes reales, comprueba crear, editar, comentar y coger un boletín con dos cuentas de prueba.
+
+
+## Directorio de asociados independiente
+
+La sección **Asociados** mantiene ahora un directorio propio en la tabla `public.asociados`. El botón **Añadir asociado** abre un formulario real y guarda el nombre en Supabase para que lo vean todos los trabajadores. La zona muestra únicamente asociados y el número de boletines de cada uno; ya no muestra una lista de clientes.
+
+Antes de publicar esta versión, entra en **Supabase → SQL Editor → New query**, pega y ejecuta el contenido de `supabase/asociados.sql`. Este script crea la tabla y sus permisos, habilita Realtime e importa automáticamente los nombres de empresa que ya existen en los boletines. No borra ni modifica boletines.
+
+El campo **Cliente** se conserva dentro de cada boletín porque sigue siendo un dato del expediente; simplemente deja de aparecer como sublista en el directorio de asociados.

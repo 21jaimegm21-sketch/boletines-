@@ -72,3 +72,32 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .login-submit{height:clamp(54px,6vh,62px);font-size:17px}
 @media(max-width:620px){.login-screen{padding:24px 17px}.login-content{gap:18px}.aiecs-logo{width:min(100%,520px);max-height:none}.login-divider{margin:13px 0}.login-card{padding:25px 20px 21px;gap:13px}.login-card h2{font-size:27px}.login-card>p{font-size:13px}.login-field{height:53px}.login-submit{height:54px}}
 @media(orientation:landscape) and (max-height:700px){.login-screen{padding:12px 20px}.login-content{gap:8px;width:min(100%,760px)}.login-branding{width:min(100%,620px)}.aiecs-logo{width:min(100%,500px);max-height:none}.login-divider{margin:7px 0}.product-mark{width:40px;height:40px;font-size:24px}.product-brand h1{font-size:23px}.product-brand p{font-size:12px}.login-card{width:min(100%,560px);padding:15px 25px;gap:8px}.login-card h2{font-size:23px}.login-card>p{font-size:12px;margin-bottom:2px}.login-field{height:42px}.login-submit{height:44px}}
+
+/* FIX DEFINITIVO: evitar que el logotipo AIECS se salga del viewport */
+.login-screen { box-sizing:border-box; width:100%; min-height:100vh; min-height:100dvh; overflow-x:hidden; }
+.login-content { box-sizing:border-box; width:min(100%, 680px); min-width:0; }
+.login-branding { box-sizing:border-box; width:min(100%, 560px); min-width:0; }
+.login-branding .aiecs-logo {
+  display:block;
+  box-sizing:border-box;
+  width:min(100%, 440px) !important;
+  max-width:100% !important;
+  height:auto !important;
+  max-height:180px !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+  margin-inline:auto;
+  flex:0 1 auto;
+}
+.login-divider { width:100%; }
+.login-card { box-sizing:border-box; width:min(100%, 560px); min-width:0; }
+@media (max-width:700px) {
+  .login-branding { width:min(100%, 500px); }
+  .login-branding .aiecs-logo { width:min(100%, 390px) !important; max-height:150px !important; }
+}
+@media (max-height:760px) and (min-width:701px) {
+  .login-screen { padding-block:16px; }
+  .login-content { gap:12px; }
+  .login-branding .aiecs-logo { width:min(100%, 380px) !important; max-height:145px !important; }
+  .login-divider { margin:10px 0; }
+}

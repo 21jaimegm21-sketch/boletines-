@@ -1,38 +1,30 @@
-# Boletines Pro · Diseño original + trabajo compartido
+# Boletines Pro · versión corregida para tu Supabase
 
-Esta versión parte del diseño de `boletines-pro-diseno-profesional-corregido`: mantiene la misma interfaz, estructura, colores y CSS responsive. Se sustituye el almacenamiento local por Supabase para que los trabajadores compartan los mismos expedientes.
+Esta versión conserva el diseño original y utiliza las cuatro tablas que ya existen en tu proyecto: `boletines`, `comentarios`, `historial_boletines` y `profiles`. No crea tablas paralelas (`bulletins`, `companies`, etc.).
 
-## Qué incorpora
-- Inicio de sesión por correo y contraseña (cuentas creadas por el administrador; no hay registro público).
-- Base de datos central compartida entre ordenadores y trabajadores.
-- Los cinco estados acordados: **Para preparar**, **Revisar**, **Para tramitar**, **En trámite** y **Facturación**.
-- Identificación de quién preparó, revisó y quién tiene el expediente en trámite.
-- Botón **Coger boletín** para que cualquier trabajador autenticado pueda recoger un expediente en «Para tramitar».
-- Recogida atómica en PostgreSQL: si dos trabajadores pulsan a la vez, solo uno lo consigue.
-- El responsable puede enviar su expediente a «Facturación».
-- Comentarios internos e historial de movimientos.
-- Actualización en tiempo real entre navegadores.
-- Conserva la referencia/ruta/enlace del documento original; no copia documentos a esta aplicación.
-- Diseño responsive para ordenador, iPad vertical/horizontal y móvil.
+## Qué se ha corregido
+- Guardar y editar boletines usando los nombres reales de tus columnas: `referencia`, `empresa`, `cliente`, `direccion_instalacion`, `tipo_instalacion`, `fecha`, `observaciones`, `documento_url` y `estado`.
+- Leer el nombre del trabajador desde `profiles.full_name`.
+- Comentarios en `comentarios` (`boletin_id`, `trabajador_id`, `comentario`).
+- Historial en `historial_boletines` (`boletin_id`, `trabajador_id`, `accion`, `estado_anterior`, `estado_nuevo`).
+- Asignación condicional en una única actualización SQL mediante filtros por estado y trabajador sin asignar. Si dos personas intentan cogerlo, solo una actualización puede devolver el registro.
+- Mensajes de error visibles si falla el guardado, en lugar de dejar el botón sin respuesta.
+- Conserva el diseño, HTML y CSS responsive del paquete original.
 
-## Instalación (una sola vez)
-1. Entra en [Supabase](https://supabase.com/) y crea un proyecto.
-2. Abre **SQL Editor → New query**, pega todo `supabase/schema.sql` y pulsa **Run**.
-3. En **Authentication → Users**, crea una cuenta por trabajador (correo y contraseña). Desactiva el registro público si aparece habilitado. El perfil de cada cuenta se crea automáticamente.
-4. En **Project Settings → API**, copia el **Project URL** y la clave **publishable** (o `anon` heredada).
-5. Haz una copia de `config.example.js` llamada `config.js`. Rellena `SUPABASE_URL` y `SUPABASE_ANON_KEY` con esos dos valores.
-6. Sube a la raíz del repositorio GitHub Pages los archivos `index.html`, `styles.css`, `app.js`, `config.js` y la carpeta `supabase` (esta última se conserva como copia del SQL ejecutado).
-7. En GitHub, abre **Settings → Pages** y comprueba que publica desde la rama/carpeta correcta. Recarga la web.
+## Publicación
+1. Descarga y descomprime este ZIP.
+2. Sube a la raíz de tu repositorio GitHub los archivos `index.html`, `styles.css`, `app.js` y `config.js`, sustituyendo los anteriores.
+3. Mantén la carpeta `supabase` si quieres conservar el SQL de compatibilidad como referencia.
+4. Espera a que GitHub Pages termine de publicar y recarga la web completamente.
+5. Inicia sesión con el usuario creado en Supabase y prueba primero con un boletín ficticio.
 
-## Seguridad importante
-- **Nunca** pongas la clave `service_role` o una clave `secret` en `config.js` ni en GitHub. Solo clave `publishable`/`anon`.
-- La clave pública puede verse en el navegador; el acceso a datos lo controlan las políticas RLS del SQL.
-- Las cuentas deben crearse manualmente para los trabajadores autorizados. No compartas un mismo usuario entre varias personas.
-- El SQL permite que cualquier usuario autenticado de este proyecto lea y cree/edite boletines y empresas; es un espacio de trabajo compartido. Los comentarios e historial solo se pueden añadir con el usuario autenticado.
-- Antes de cargar datos reales, prueba con expedientes ficticios y revisa que la política de acceso de la empresa sea adecuada.
+## Supabase y permisos
+El archivo `config.js` contiene el Project URL y la clave **publishable** que facilitaste. Esa clave está diseñada para usarse en el navegador; no pongas nunca una clave `secret` o `service_role` en GitHub.
 
-## Documentos y carpetas de red
-La web almacena metadatos y referencias documentales, no los archivos originales. Una URL web puede abrirse desde los dispositivos que tengan permiso. Una ruta como `\\SERVIDOR\Boletines\...` no puede ser leída automáticamente desde GitHub Pages; para eso haría falta un servicio interno seguro o un enlace documental accesible en la red de la empresa.
+Si al guardar aparecen errores de permisos/RLS, abre `supabase/compatibility.sql` y ejecútalo en SQL Editor. Añade políticas de acceso para usuarios autenticados sin borrar datos ni cambiar columnas. No lo ejecutes si ya tienes políticas propias más restrictivas y no quieres ampliarlas.
 
-## Estado de conexión
-El paquete queda preparado, pero **no está conectado todavía a un proyecto Supabase real**. `config.js` contiene marcadores de posición hasta que introduzcas los datos de tu proyecto.
+## Nota sobre rutas documentales
+La tabla existente no muestra una columna separada para la ruta de carpeta. Para no inventar columnas ni alterar tu base de datos, la ruta se conserva dentro de `observaciones` con la etiqueta `[Ruta documental: ...]`. El enlace web se guarda en `documento_url`.
+
+## Importante
+He adaptado el código a los nombres de columnas que se ven en las capturas que compartiste. No he podido hacer una prueba de escritura contra tu proyecto desde esta sesión porque la conexión de gestión de Supabase no devuelve proyectos disponibles. Antes de usarlo con expedientes reales, comprueba crear, editar, comentar y coger un boletín con dos cuentas de prueba.

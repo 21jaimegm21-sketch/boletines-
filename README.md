@@ -37,3 +37,10 @@ La sección **Asociados** mantiene ahora un directorio propio en la tabla `publi
 Antes de publicar esta versión, entra en **Supabase → SQL Editor → New query**, pega y ejecuta el contenido de `supabase/asociados.sql`. Este script amplía la tabla existente con los campos de la ficha, configura permisos de lectura, alta y borrado, habilita Realtime e importa automáticamente los nombres de empresa que ya existen en los boletines. No borra ni modifica boletines ni elimina los asociados existentes. Los asociados importados anteriormente aparecerán con los datos nuevos pendientes; puedes pulsar **Editar** en cada ficha para completarlos.
 
 El campo **Cliente** se conserva dentro de cada boletín porque sigue siendo un dato del expediente; simplemente deja de aparecer como sublista en el directorio de asociados.
+
+
+## Identificación de quién crea cada boletín
+
+La aplicación guarda el usuario autenticado en `boletines.creado_por` al crear un boletín. El nombre se muestra en la columna **Creado por** del panel general y en el detalle del expediente, separado del responsable actual, de quien lo prepara y de quien lo revisa.
+
+Antes de publicar esta versión, ejecuta una vez `supabase/creado_por.sql` en Supabase → SQL Editor. Los boletines que ya existían antes de añadir este campo no tienen un creador histórico fiable y aparecerán como **No registrado**; los nuevos sí quedarán identificados.

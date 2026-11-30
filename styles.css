@@ -61,8 +61,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 /* Ajuste de escala: el logo se estaba encogiendo por el límite de altura. */
 .login-screen{padding:clamp(24px,4vh,52px) 24px;overflow-y:auto}
 .login-content{width:min(100%,820px);gap:clamp(18px,2.5vh,30px)}
-.login-branding{width:min(100%,720px)}
-.aiecs-logo{width:min(100%,650px);height:auto;max-height:none;object-fit:contain}
+.login-branding{width:min(100%,720px);overflow:visible}
+.aiecs-logo{display:block;width:min(100%,650px);height:auto;max-height:none;object-fit:contain;object-position:center}
 .login-divider{margin:clamp(14px,2vh,22px) 0}
 .login-card{width:min(100%,640px);padding:clamp(26px,3vw,40px) clamp(24px,4vw,48px) clamp(22px,2.5vw,32px);gap:clamp(13px,1.8vh,18px)}
 .login-card h2{font-size:clamp(27px,2.5vw,34px)}

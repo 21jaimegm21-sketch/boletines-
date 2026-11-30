@@ -32,8 +32,8 @@ He adaptado el código a los nombres de columnas que se ven en las capturas que 
 
 ## Directorio de asociados independiente
 
-La sección **Asociados** mantiene ahora un directorio propio en la tabla `public.asociados`. El botón **Añadir asociado** abre un formulario real y guarda el nombre en Supabase para que lo vean todos los trabajadores. La zona muestra únicamente asociados y el número de boletines de cada uno; ya no muestra una lista de clientes.
+La sección **Asociados** mantiene ahora un directorio propio en la tabla `public.asociados`. El botón **Añadir asociado** abre una ficha obligatoria con código de empresa, razón social, CIF/NIF, dirección, CP, población, comarca, provincia, teléfono, correo electrónico, número de trabajadores y fecha de creación. Los asociados se guardan en Supabase y los ven todos los trabajadores. Cada ficha permite editar sus datos o eliminar el asociado (con confirmación). La zona muestra únicamente asociados; no hay una lista de clientes.
 
-Antes de publicar esta versión, entra en **Supabase → SQL Editor → New query**, pega y ejecuta el contenido de `supabase/asociados.sql`. Este script crea la tabla y sus permisos, habilita Realtime e importa automáticamente los nombres de empresa que ya existen en los boletines. No borra ni modifica boletines.
+Antes de publicar esta versión, entra en **Supabase → SQL Editor → New query**, pega y ejecuta el contenido de `supabase/asociados.sql`. Este script amplía la tabla existente con los campos de la ficha, configura permisos de lectura, alta y borrado, habilita Realtime e importa automáticamente los nombres de empresa que ya existen en los boletines. No borra ni modifica boletines ni elimina los asociados existentes. Los asociados importados anteriormente aparecerán con los datos nuevos pendientes; puedes pulsar **Editar** en cada ficha para completarlos.
 
 El campo **Cliente** se conserva dentro de cada boletín porque sigue siendo un dato del expediente; simplemente deja de aparecer como sublista en el directorio de asociados.

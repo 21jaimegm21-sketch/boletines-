@@ -344,3 +344,18 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .icon-delete:hover{background:#fbd5d7}
 #listView td:last-child,#autoconsumosView td:last-child,#expedientesView td:last-child{min-width:132px}
 @media(max-width:900px){.icon-action{width:34px;height:34px;min-width:34px}.record-actions{gap:5px}}
+
+
+/* Color individual por estado en los selectores de las tablas */
+.state-colored{
+  color:color-mix(in srgb,var(--state-color) 82%,#10243b)!important;
+  background-color:color-mix(in srgb,var(--state-color) 15%,#ffffff)!important;
+  border:1px solid color-mix(in srgb,var(--state-color) 35%,#ffffff)!important;
+  box-shadow:inset 3px 0 0 var(--state-color)!important;
+  font-weight:800!important;
+}
+.state-colored:focus{
+  outline:2px solid color-mix(in srgb,var(--state-color) 30%,transparent)!important;
+  outline-offset:1px;
+}
+.state-colored option{background:#fff;color:#172b43;font-weight:650}

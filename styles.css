@@ -331,3 +331,16 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
  .module-status-cards,.auto-status-cards,.exp-status-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .module-status-card{min-height:90px!important}
 }
+
+
+/* Acciones compactas con iconos: seguimiento, editar y eliminar */
+.record-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}
+.icon-action{width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:9px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+.icon-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon-action:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(20,42,68,.13)}
+.icon-view,.icon-edit{background:#e2f5f3;color:#078c86;border-color:#d3eeeb}
+.icon-view:hover,.icon-edit:hover{background:#c9eeea}
+.icon-delete{background:#fde9e9;color:#c83d46;border-color:#f8dada}
+.icon-delete:hover{background:#fbd5d7}
+#listView td:last-child,#autoconsumosView td:last-child,#expedientesView td:last-child{min-width:132px}
+@media(max-width:900px){.icon-action{width:34px;height:34px;min-width:34px}.record-actions{gap:5px}}

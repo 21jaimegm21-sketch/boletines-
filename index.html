@@ -65,7 +65,6 @@
         <section id="dashboardView">
           <div class="page-heading">
             <div><p class="eyebrow">RESUMEN DE ACTIVIDAD</p><h1>Panel general</h1><p class="page-subtitle">Seguimiento del trabajo y estado de los expedientes.</p></div>
-            <button class="btn primary" id="newBtn"><span>＋</span> Nuevo boletín</button>
           </div>
 
           <div class="analytics-grid" id="analyticsGrid">
@@ -73,13 +72,13 @@
             <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Nuevos asociados</h2></div><span class="chart-total" id="monthlyAssociatesTotal">0</span></div><div class="monthly-chart" id="associatesChart" aria-label="Nuevos asociados por mes"></div></section>
           </div>
           <div class="stats" id="stats"></div>
-          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">AUTOCONSUMOS</p><h2>Resumen de autoconsumos</h2></div><button class="btn primary" id="dashboardNewAuto">＋ Nuevo autoconsumo</button></div>
+          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">AUTOCONSUMOS</p><h2>Resumen de autoconsumos</h2></div></div>
           <div class="analytics-grid">
             <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Autoconsumos por mes</h2></div><span class="chart-total" id="monthlyAutoTotal">0</span></div><div class="monthly-chart" id="autoconsumosChart"></div></section>
             <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Autoconsumos por estado</h2></div></div><div class="status-content"><div class="donut" id="autoDonut"><div class="donut-hole"><strong id="autoDonutTotal">0</strong><span>autoconsumos</span></div></div><div class="status-legend" id="autoStatusLegend"></div></div></section>
           </div>
           <div class="stats" id="autoStats"></div>
-          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">EXPEDIENTES</p><h2>Resumen de expedientes</h2></div><button class="btn primary" id="dashboardNewExp">＋ Nuevo expediente</button></div>
+          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">EXPEDIENTES</p><h2>Resumen de expedientes</h2></div></div>
           <div class="analytics-grid">
             <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Expedientes por mes</h2></div><span class="chart-total" id="monthlyExpTotal">0</span></div><div class="monthly-chart" id="expedientesChart"></div></section>
             <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Expedientes por estado</h2></div></div><div class="status-content"><div class="donut" id="expDonut"><div class="donut-hole"><strong id="expDonutTotal">0</strong><span>expedientes</span></div></div><div class="status-legend" id="expStatusLegend"></div></div></section>
@@ -92,15 +91,6 @@
               <div class="status-content"><div class="donut" id="statusDonut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>boletines</span></div></div><div class="status-legend" id="statusLegend"></div></div>
             </section>
 
-            <section class="panel quick-panel">
-              <div class="panel-head"><div><span class="panel-kicker">ATAJOS</span><h2>Accesos rápidos</h2></div></div>
-              <div class="quick-grid">
-                <button class="quick-card quick-new" id="quickNew"><span class="quick-icon">＋</span><strong>Nuevo boletín</strong><small>Crear expediente</small></button>
-                <button class="quick-card quick-company" data-view="empresas"><span class="quick-icon">▦</span><strong>Asociados</strong><small>Gestionar directorio</small></button>
-                <button class="quick-card quick-list" data-view="boletines"><span class="quick-icon">▤</span><strong>Todos los boletines</strong><small>Consultar expedientes</small></button>
-                <button class="quick-card quick-list" data-view="expedientes"><span class="quick-icon">▤</span><strong>Todos los expedientes</strong><small>Consultar expedientes</small></button>
-              </div>
-            </section>
           </div>
         </section>
 

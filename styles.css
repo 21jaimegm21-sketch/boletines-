@@ -371,3 +371,73 @@ select.status-control.state-colored{
   box-shadow:inset 4px 0 0 var(--state-color)!important;
   font-weight:850!important;
 }
+
+
+/* Barra lateral rediseñada según la referencia Boletines Pro */
+@media(min-width:901px){
+ .app-shell{grid-template-columns:240px minmax(0,1fr)!important}
+ .sidebar{
+   width:240px;min-width:240px;padding:17px 9px 16px!important;
+   background:linear-gradient(180deg,#10243b 0%,#0b1c30 100%)!important;
+   border-right:1px solid rgba(255,255,255,.055);
+ }
+ .brand{
+   min-height:67px;padding:0 9px 17px!important;margin:0 0 10px;
+   display:flex;align-items:center;gap:11px;border-bottom:1px solid rgba(221,235,248,.12);
+ }
+ .brandmark{
+   width:39px!important;height:52px!important;flex:0 0 39px!important;
+   display:grid;place-items:center;background:transparent!important;border:0!important;
+   border-radius:0!important;color:#19c8bc!important;font-size:0!important;
+ }
+ .brandmark svg{width:37px;height:51px;filter:drop-shadow(0 3px 7px rgba(0,210,194,.18))}
+ .brand-copy strong{font-size:18px!important;line-height:1.15;letter-spacing:-.55px}
+ .brand-copy em{color:#20c6bb!important}
+ .brand-copy small{margin-top:3px!important;color:#aab9c9!important;font-size:10px!important;letter-spacing:.7px}
+ .side-group-title{
+   padding:19px 13px 8px!important;color:#8195aa!important;
+   font-size:9px!important;letter-spacing:1.45px!important;font-weight:850!important;
+ }
+ .side-group-title>span{width:16px;text-align:center;color:#6e91ad!important;font-size:13px!important}
+ .archive-title{padding-top:18px!important}
+ .nav-list{gap:4px!important}
+ .nav{
+   min-height:42px;padding:10px 12px!important;gap:11px!important;
+   border-radius:9px!important;color:#d4deea!important;font-size:12px!important;font-weight:650!important;
+ }
+ .nav-icon{width:23px!important;flex:0 0 23px;font-size:19px!important;color:#c0d0df!important}
+ .nav-chevron{margin-left:auto;color:#b8c8d7;font-size:15px!important}
+ .nav:hover{background:rgba(255,255,255,.075)!important;color:#fff!important}
+ .archive-nav .nav.active,.nav.active{
+   background:linear-gradient(100deg,#087d80 0%,#087e83 55%,#126e78 100%)!important;
+   color:#fff!important;box-shadow:0 5px 15px rgba(0,0,0,.16)!important;
+ }
+ .archive-nav .nav.active{box-shadow:inset 3px 0 #28d0c3,0 5px 15px rgba(0,0,0,.16)!important}
+ .nav.active .nav-icon{color:#fff!important}
+ .bulletin-status-nav{
+   margin:3px 0 9px 30px!important;padding:2px 0 2px 8px!important;
+   border-left:0!important;gap:3px!important;
+ }
+ .status-nav-item{
+   min-height:31px!important;padding:6px 8px!important;border-radius:7px!important;
+   gap:8px!important;color:#c8d5e2!important;font-size:10.5px!important;
+ }
+ .status-nav-item:before{
+   content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;
+   background:#20bfb5;box-shadow:0 0 0 3px rgba(32,191,181,.10);
+ }
+ .status-nav-icon{display:none!important}
+ .status-nav-item strong{
+   min-width:20px!important;padding:2px 6px!important;border-radius:12px!important;
+   background:rgba(255,255,255,.11)!important;color:#dce7f1!important;font-size:9px!important;
+ }
+ .status-nav-item.active{background:rgba(16,151,146,.24)!important;color:#fff!important;box-shadow:inset 2px 0 #23c6bb!important}
+ .sidebar-bottom{margin-top:auto!important;padding-top:12px}
+ .sidebar-note{padding:11px 10px!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.055)}
+ .sidebar-note strong{font-size:10px!important}
+ .sidebar-note p{font-size:9px!important}
+ .version{padding:14px 10px 0!important;font-size:8px!important;letter-spacing:1.1px}
+}
+@media(max-width:900px){
+ .brandmark svg{width:31px;height:43px}
+}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -31,22 +31,22 @@
   <div class="app-shell" style="display:none">
     <aside class="sidebar">
       <a class="brand" href="#panel" aria-label="Boletines Pro, panel general" data-view="panel">
-        <span class="brandmark" aria-hidden="true">▤</span>
-        <span class="brand-copy"><strong>Boletines <em>Pro</em></strong><small>Gestión de expedientes</small></span>
+        <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 42 56" role="presentation"><path d="M25 1 4 30h13l-3 25 24-34H24z" fill="currentColor"/></svg></span>
+        <span class="brand-copy"><strong>Boletines <em>Pro</em></strong><small>AIECS</small></span>
       </a>
       <div class="side-group-title"><span>▦</span> DASHBOARDS</div>
       <nav class="nav-list" aria-label="Navegación principal">
-        <button class="nav active" data-view="panel"><span class="nav-icon">▦</span><span>Dashboard General</span></button>
+        <button class="nav active" data-view="panel"><span class="nav-icon" aria-hidden="true">⌂</span><span>Dashboard General</span></button>
       </nav>
       <div class="side-group-title archive-title"><span>▣</span> ARCHIVO</div>
       <nav class="nav-list archive-nav" aria-label="Archivo">
-        <button class="nav" data-view="boletines" id="boletinesNav" aria-expanded="true" aria-controls="bulletinStatusNav"><span class="nav-icon">▤</span><span>Boletines</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
+        <button class="nav" data-view="boletines" id="boletinesNav" aria-expanded="true" aria-controls="bulletinStatusNav"><span class="nav-icon" aria-hidden="true">▤</span><span>Boletines</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
         <div class="bulletin-status-nav" id="bulletinStatusNav" aria-label="Estados de boletines"></div>
-        <button class="nav" data-view="autoconsumos" id="autoconsumosNav" aria-expanded="false" aria-controls="autoconsumoStatusNav"><span class="nav-icon">◉</span><span>Autoconsumo</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
+        <button class="nav" data-view="autoconsumos" id="autoconsumosNav" aria-expanded="false" aria-controls="autoconsumoStatusNav"><span class="nav-icon" aria-hidden="true">▦</span><span>Autoconsumo</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
         <div class="bulletin-status-nav is-collapsed" id="autoconsumoStatusNav" aria-label="Estados de autoconsumos"></div>
-        <button class="nav" data-view="expedientes" id="expedientesNav" aria-expanded="false" aria-controls="expStatusNav"><span class="nav-icon">◉</span><span>Expedientes</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
+        <button class="nav" data-view="expedientes" id="expedientesNav" aria-expanded="false" aria-controls="expStatusNav"><span class="nav-icon" aria-hidden="true">▱</span><span>Expedientes</span><span class="nav-chevron" aria-hidden="true">⌄</span></button>
         <div class="bulletin-status-nav is-collapsed" id="expStatusNav" aria-label="Estados de expedientes"></div>
-        <button class="nav" data-view="empresas"><span class="nav-icon">▦</span><span>Asociados</span></button>
+        <button class="nav" data-view="empresas"><span class="nav-icon" aria-hidden="true">♧</span><span>Asociados</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-note"><span class="note-icon">i</span><div><strong>Tu espacio de trabajo</strong><p>Organiza y consulta tus expedientes desde un mismo lugar.</p></div></div>
@@ -127,6 +127,6 @@
 
   <dialog id="detailDialog"><form id="detailForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="detailTitle">Detalle del boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><div id="detailMeta"></div><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=13"></script>
 </body>
 </html>

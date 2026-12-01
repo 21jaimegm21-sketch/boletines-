@@ -359,3 +359,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
   outline-offset:1px;
 }
 .state-colored option{background:#fff;color:#172b43;font-weight:650}
+
+/* Forzar fondos de estado por encima de los estilos genéricos anteriores */
+#listView select.status-control.state-colored,
+#autoconsumosView select.status-control.state-colored,
+#expedientesView select.status-control.state-colored,
+select.status-control.state-colored{
+  background-color:color-mix(in srgb,var(--state-color) 20%,#fff)!important;
+  color:color-mix(in srgb,var(--state-color) 88%,#10243b)!important;
+  border:1px solid color-mix(in srgb,var(--state-color) 48%,#fff)!important;
+  box-shadow:inset 4px 0 0 var(--state-color)!important;
+  font-weight:850!important;
+}

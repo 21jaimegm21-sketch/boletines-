@@ -64,3 +64,6 @@ Estados disponibles:
 7. Finalizados
 
 En la barra lateral, cada estado muestra únicamente los boletines que están actualmente en ese estado. Al cambiar el estado de un boletín, deja de aparecer en el apartado anterior y aparece en el nuevo.
+
+## Módulo Autoconsumos
+Antes de publicar esta versión, ejecuta una vez `supabase/autoconsumos.sql` en Supabase SQL Editor. Crea tablas independientes para autoconsumos, comentarios e historial, con acceso autenticado y sincronización Realtime. El módulo incluye siete estados, alta/edición, filtros por estado, contadores, seguimiento, comentarios e historial, además de estadísticas propias en el Dashboard General.

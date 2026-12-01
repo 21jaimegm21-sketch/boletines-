@@ -183,3 +183,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 .bulletin-status-nav.is-collapsed{display:none}
 #boletinesNav .nav-chevron{margin-left:auto;color:#9eb0c4;font-size:17px;line-height:1;transition:transform .18s ease}
 #boletinesNav[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}
+
+#autoconsumosNav .nav-chevron{margin-left:auto;color:#9eb0c4;font-size:17px;line-height:1;transition:transform .18s ease}
+#autoconsumosNav[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}

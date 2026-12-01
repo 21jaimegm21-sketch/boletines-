@@ -47,4 +47,4 @@ Antes de publicar esta versión, ejecuta una vez `supabase/creado_por.sql` en Su
 
 
 ## Corrección de nombres de trabajadores
-Antes de publicar esta versión, ejecuta `supabase/nombres_trabajadores.sql` en Supabase SQL Editor. Al iniciar sesión, cada trabajador deberá introducir su nombre y apellidos si su perfil todavía no tiene nombre. Se guardará en `profiles.full_name` y será visible para los demás usuarios autenticados.
+Antes de publicar esta versión, ejecuta `supabase/nombres_trabajadores.sql` en Supabase SQL Editor. Al iniciar sesión, cada trabajador deberá introducir su nombre y apellidos si su perfil todavía no tiene nombre. El SQL crea la tabla `profiles` si aún no existe y configura permisos para que cada usuario guarde su propio nombre, visible para los demás usuarios autenticados. Si aparece un error, se mostrará el motivo en pantalla.

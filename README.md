@@ -45,5 +45,6 @@ La aplicación guarda el usuario autenticado en `boletines.creado_por` al crear 
 
 Antes de publicar esta versión, ejecuta una vez `supabase/creado_por.sql` en Supabase → SQL Editor. Los boletines que ya existían antes de añadir este campo no tienen un creador histórico fiable y aparecerán como **No registrado**; los nuevos sí quedarán identificados.
 
-## Nombres reales de los trabajadores
-Ejecuta `supabase/nombres_trabajadores.sql` una sola vez en Supabase > SQL Editor. Al iniciar sesión, si el usuario aún no tiene nombre, la aplicación le pedirá su nombre y apellidos; se guardará en su perfil y se mostrará en «Creado por», «Preparado por», comentarios e historial. Los usuarios existentes se completan inicialmente con el nombre de sus metadatos o, si no existe, con la parte anterior a `@` de su correo.
+
+## Corrección de nombres de trabajadores
+Antes de publicar esta versión, ejecuta `supabase/nombres_trabajadores.sql` en Supabase SQL Editor. Al iniciar sesión, cada trabajador deberá introducir su nombre y apellidos si su perfil todavía no tiene nombre. Se guardará en `profiles.full_name` y será visible para los demás usuarios autenticados.

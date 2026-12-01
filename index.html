@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -34,10 +34,13 @@
         <span class="brandmark" aria-hidden="true">▤</span>
         <span class="brand-copy"><strong>Boletines <em>Pro</em></strong><small>Gestión de expedientes</small></span>
       </a>
-      <div class="side-label">ESPACIO DE TRABAJO</div>
+      <div class="side-group-title"><span>▦</span> DASHBOARDS</div>
       <nav class="nav-list" aria-label="Navegación principal">
-        <button class="nav active" data-view="panel"><span class="nav-icon">⌂</span><span>Panel general</span></button>
-        <button class="nav" data-view="boletines"><span class="nav-icon">▤</span><span>Todos los boletines</span></button>
+        <button class="nav active" data-view="panel"><span class="nav-icon">▦</span><span>Dashboard General</span></button>
+      </nav>
+      <div class="side-group-title archive-title"><span>▣</span> ARCHIVO</div>
+      <nav class="nav-list archive-nav" aria-label="Archivo">
+        <button class="nav" data-view="boletines"><span class="nav-icon">▤</span><span>Boletines</span><span class="nav-action" id="sidebarNew" title="Añadir boletín">＋</span></button>
         <button class="nav" data-view="empresas"><span class="nav-icon">▦</span><span>Asociados</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -48,6 +51,7 @@
 
     <div class="workspace">
       <header class="topbar">
+        <div class="topbar-context"><span class="context-org">AIECS</span><span class="context-separator">/</span><strong id="topbarTitle">Dashboard General</strong></div>
         <label class="global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Buscar boletín, asociado, cliente o instalación…" autocomplete="off"><kbd>Buscar</kbd></label>
         <div class="top-actions"><span class="today" id="today"></span><span id="userEmail" class="today"></span><button class="btn secondary" id="authBtn">Iniciar sesión</button></div>
       </header>
@@ -59,6 +63,10 @@
             <button class="btn primary" id="newBtn"><span>＋</span> Nuevo boletín</button>
           </div>
 
+          <div class="analytics-grid" id="analyticsGrid">
+            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Boletines</h2></div><span class="chart-total" id="monthlyBulletinsTotal">0</span></div><div class="monthly-chart" id="bulletinsChart" aria-label="Boletines creados por mes"></div></section>
+            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Nuevos asociados</h2></div><span class="chart-total" id="monthlyAssociatesTotal">0</span></div><div class="monthly-chart" id="associatesChart" aria-label="Nuevos asociados por mes"></div></section>
+          </div>
           <div class="stats" id="stats"></div>
 
           <div class="dashboard-grid">

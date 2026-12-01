@@ -48,3 +48,19 @@ Antes de publicar esta versión, ejecuta una vez `supabase/creado_por.sql` en Su
 
 ## Corrección de nombres de trabajadores
 Antes de publicar esta versión, ejecuta `supabase/nombres_trabajadores.sql` en Supabase SQL Editor. Al iniciar sesión, cada trabajador deberá introducir su nombre y apellidos si su perfil todavía no tiene nombre. El SQL crea la tabla `profiles` si aún no existe y configura permisos para que cada usuario guarde su propio nombre, visible para los demás usuarios autenticados. Si aparece un error, se mostrará el motivo en pantalla.
+
+
+## Estados de boletines (actualización)
+Antes de publicar esta versión, ejecuta una sola vez `supabase/estados_boletines.sql` en el SQL Editor de Supabase. Este script convierte los estados anteriores a los ocho estados nuevos y no elimina boletines ni historial.
+
+Estados disponibles:
+0. Falta documentación
+1. Preparar
+2. En preparación
+3. Revisar
+4. Para tramitar
+5. En trámite
+6. Facturación
+7. Finalizados
+
+En la barra lateral, cada estado muestra únicamente los boletines que están actualmente en ese estado. Al cambiar el estado de un boletín, deja de aparecer en el apartado anterior y aparece en el nuevo.

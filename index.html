@@ -41,6 +41,7 @@
       <div class="side-group-title archive-title"><span>▣</span> ARCHIVO</div>
       <nav class="nav-list archive-nav" aria-label="Archivo">
         <button class="nav" data-view="boletines"><span class="nav-icon">▤</span><span>Boletines</span><span class="nav-action" id="sidebarNew" title="Añadir boletín">＋</span></button>
+        <div class="bulletin-status-nav" id="bulletinStatusNav" aria-label="Estados de boletines"></div>
         <button class="nav" data-view="empresas"><span class="nav-icon">▦</span><span>Asociados</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -87,7 +88,7 @@
         </section>
 
         <section id="listView" hidden>
-          <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1>Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
+          <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1 id="listHeading">Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
           <div class="filters"><label class="filter-search"><span>⌕</span><input id="search" placeholder="Buscar por número, asociado, cliente o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select></div>
           <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Asociado</th><th>Cliente</th><th>Instalación</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th>Creado por</th><th>Responsable</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></div>
         </section>

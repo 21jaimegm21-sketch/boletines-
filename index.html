@@ -69,9 +69,15 @@
 
           <div class="analytics-grid" id="analyticsGrid">
             <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Boletines</h2></div><span class="chart-total" id="monthlyBulletinsTotal">0</span></div><div class="monthly-chart" id="bulletinsChart" aria-label="Boletines creados por mes"></div></section>
-            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Nuevos asociados</h2></div><span class="chart-total" id="monthlyAssociatesTotal">0</span></div><div class="monthly-chart" id="associatesChart" aria-label="Nuevos asociados por mes"></div></section>
+            <section class="panel status-panel">
+              <div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Boletines por estado</h2></div></div>
+              <div class="status-content"><div class="donut" id="statusDonut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>boletines</span></div></div><div class="status-legend" id="statusLegend"></div></div>
+            </section>
           </div>
           <div class="stats" id="stats"></div>
+          <div class="analytics-grid" style="margin-top:20px">
+            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Nuevos asociados</h2></div><span class="chart-total" id="monthlyAssociatesTotal">0</span></div><div class="monthly-chart" id="associatesChart" aria-label="Nuevos asociados por mes"></div></section>
+          </div>
           <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">AUTOCONSUMOS</p><h2>Resumen de autoconsumos</h2></div></div>
           <div class="analytics-grid">
             <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Autoconsumos por mes</h2></div><span class="chart-total" id="monthlyAutoTotal">0</span></div><div class="monthly-chart" id="autoconsumosChart"></div></section>
@@ -84,17 +90,7 @@
             <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Expedientes por estado</h2></div></div><div class="status-content"><div class="donut" id="expDonut"><div class="donut-hole"><strong id="expDonutTotal">0</strong><span>expedientes</span></div></div><div class="status-legend" id="expStatusLegend"></div></div></section>
           </div>
           <div class="stats" id="expStats"></div>
-
-          <div class="dashboard-grid">
-            <section class="panel status-panel">
-              <div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Boletines por estado</h2></div></div>
-              <div class="status-content"><div class="donut" id="statusDonut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>boletines</span></div></div><div class="status-legend" id="statusLegend"></div></div>
-            </section>
-
-          </div>
-        </section>
-
-        <section id="listView" hidden>
+        </section><section id="listView" hidden>
           <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1 id="listHeading">Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
           <div class="filters"><label class="filter-search"><span>⌕</span><input id="search" placeholder="Buscar por número, asociado, cliente o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select></div>
           <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º / referencia</th><th>Asociado</th><th>Cliente</th><th>Instalación</th><th>Dirección</th><th>Estado</th><th>Modificado</th><th>Creado por</th><th>Responsable</th><th></th></tr></thead><tbody id="allRows"></tbody></table></div></div>

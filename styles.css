@@ -186,3 +186,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 
 #autoconsumosNav .nav-chevron{margin-left:auto;color:#9eb0c4;font-size:17px;line-height:1;transition:transform .18s ease}
 #autoconsumosNav[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}
+
+/* Expedientes reuses the established archive navigation and dashboard styles. */
+#expStatusNav .nav-chevron{margin-left:auto;color:#9eb0c4;font-size:17px;line-height:1;transition:transform .18s ease}
+#expedientesNav[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}

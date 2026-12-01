@@ -67,3 +67,6 @@ En la barra lateral, cada estado muestra únicamente los boletines que están ac
 
 ## Módulo Autoconsumos
 Antes de publicar esta versión, ejecuta una vez `supabase/autoconsumos.sql` en Supabase SQL Editor. Crea tablas independientes para autoconsumos, comentarios e historial, con acceso autenticado y sincronización Realtime. El módulo incluye siete estados, alta/edición, filtros por estado, contadores, seguimiento, comentarios e historial, además de estadísticas propias en el Dashboard General.
+
+## Módulo Expedientes
+Ejecuta una sola vez `supabase/expedientes.sql` en Supabase SQL Editor antes de publicar esta versión. Crea tablas independientes para expedientes, comentarios e historial. El módulo incluye los once estados definidos por AIECS, filtros y contadores por estado, alta/edición, seguimiento, comentarios, historial y estadísticas en el Dashboard General.

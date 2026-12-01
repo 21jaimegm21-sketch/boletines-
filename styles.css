@@ -190,3 +190,34 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 /* Expedientes reuses the established archive navigation and dashboard styles. */
 #expStatusNav .nav-chevron{margin-left:auto;color:#9eb0c4;font-size:17px;line-height:1;transition:transform .18s ease}
 #expedientesNav[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}
+
+/* Renovación visual de los módulos: Boletines, Autoconsumos y Expedientes */
+:root{--module-ink:#142b46;--module-teal:#079b92;--module-soft:#f5f8fc}
+#listView,#autoconsumosView,#expedientesView{animation:moduleEnter .28s ease both}
+@keyframes moduleEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#listView .page-heading,#autoconsumosView .page-heading,#expedientesView .page-heading{position:relative;align-items:center;margin:0 0 22px;padding:22px 24px;border:1px solid #e4ebf3;border-radius:20px;background:linear-gradient(112deg,#fff 0%,#f8fbff 68%,#eef8f7 100%);box-shadow:0 9px 28px rgba(20,43,70,.055)}
+#listView .page-heading>div,#autoconsumosView .page-heading>div,#expedientesView .page-heading>div{min-width:0}
+#listView .eyebrow,#autoconsumosView .eyebrow,#expedientesView .eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;color:#078e87;font-size:9px;letter-spacing:1.55px}
+#listView .eyebrow:before,#autoconsumosView .eyebrow:before,#expedientesView .eyebrow:before{content:"";width:19px;height:2px;border-radius:4px;background:#17b7ad}
+#listView .page-heading h1,#autoconsumosView .page-heading h1,#expedientesView .page-heading h1{font-size:clamp(25px,2.1vw,32px);font-weight:850;letter-spacing:-1.1px;color:#122943}
+#listView .page-subtitle,#autoconsumosView .page-subtitle,#expedientesView .page-subtitle{font-size:12px;color:#75869b}
+#listView .page-heading>.btn,#autoconsumosView .page-heading>.btn,#expedientesView .page-heading>.btn{padding:12px 19px;border-radius:11px;font-size:12px;box-shadow:0 7px 17px rgba(7,139,131,.18)}
+#listView .filters,#autoconsumosView .filters,#expedientesView .filters{align-items:center;gap:10px;margin:0 0 14px;padding:12px;background:#fff;border:1px solid #e5ecf3;border-radius:15px;box-shadow:0 5px 17px rgba(20,43,70,.035)}
+#listView .filter-search,#autoconsumosView .filter-search,#expedientesView .filter-search{height:42px;border-color:#e0e8f0;border-radius:10px;background:#f9fbfd;padding:0 13px}
+#listView .filters select,#autoconsumosView .filters select,#expedientesView .filters select{height:42px;min-width:185px;border-color:#e0e8f0;border-radius:10px;background:#f9fbfd;font-size:11px}
+#listView>.panel,#autoconsumosView>.panel,#expedientesView>.panel{border:1px solid #e3eaf2;border-radius:17px;box-shadow:0 10px 28px rgba(20,43,70,.06);overflow:hidden}
+#listView .table-wrap,#autoconsumosView .table-wrap,#expedientesView .table-wrap{padding:0 0 2px}
+#listView table,#autoconsumosView table,#expedientesView table{min-width:950px;border-collapse:separate;border-spacing:0}
+#listView thead th,#autoconsumosView thead th,#expedientesView thead th{position:sticky;top:0;padding:14px 12px;background:#f5f8fc;color:#77879a;border-bottom:1px solid #e6edf4;font-size:9px;letter-spacing:.65px}
+#listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{padding:13px 12px;border-bottom:1px solid #edf1f5;color:#53657b;font-size:11px;transition:background .16s}
+#listView tbody tr:nth-child(even),#autoconsumosView tbody tr:nth-child(even),#expedientesView tbody tr:nth-child(even){background:#fcfdff}
+#listView tbody tr:hover td,#autoconsumosView tbody tr:hover td,#expedientesView tbody tr:hover td{background:#f1faf9}
+#listView tbody td:first-child b,#autoconsumosView tbody td:first-child b,#expedientesView tbody td:first-child b{color:#19334f;font-size:11px;font-weight:800}
+#listView .status-control,#autoconsumosView .status-control,#expedientesView .status-control{max-width:190px;min-width:145px;padding:8px 26px 8px 10px;border:1px solid #dfe8ef;border-radius:9px;background:#fff;font-size:10px;font-weight:750;color:#28445f}
+#listView .text-btn,#autoconsumosView .text-btn,#expedientesView .text-btn{padding:7px 9px;border-radius:8px;background:#eaf7f6;color:#087e78;font-size:10px}
+#listView .text-btn:hover,#autoconsumosView .text-btn:hover,#expedientesView .text-btn:hover{background:#d9f1ee}
+#listView .btn.danger,#autoconsumosView .btn.danger,#expedientesView .btn.danger{border-radius:8px;padding:6px 9px;font-size:10px}
+#listView .empty,#autoconsumosView .empty,#expedientesView .empty{padding:35px 18px;color:#8494a7;font-size:12px}
+@media(max-width:900px){#listView .page-heading,#autoconsumosView .page-heading,#expedientesView .page-heading{padding:18px;border-radius:16px}#listView .filters,#autoconsumosView .filters,#expedientesView .filters{flex-wrap:wrap}}
+@media(max-width:620px){#listView .page-heading,#autoconsumosView .page-heading,#expedientesView .page-heading{padding:16px;gap:12px}#listView .page-heading h1,#autoconsumosView .page-heading h1,#expedientesView .page-heading h1{font-size:23px}#listView .page-heading>.btn,#autoconsumosView .page-heading>.btn,#expedientesView .page-heading>.btn{width:100%;justify-content:center}#listView .filters,#autoconsumosView .filters,#expedientesView .filters{padding:9px;border-radius:12px}#listView .filters select,#autoconsumosView .filters select,#expedientesView .filters select{min-width:0;width:100%}#listView .table-wrap,#autoconsumosView .table-wrap,#expedientesView .table-wrap{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){#listView,#autoconsumosView,#expedientesView{animation:none}}

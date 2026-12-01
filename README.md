@@ -44,3 +44,6 @@ El campo **Cliente** se conserva dentro de cada boletín porque sigue siendo un 
 La aplicación guarda el usuario autenticado en `boletines.creado_por` al crear un boletín. El nombre se muestra en la columna **Creado por** del panel general y en el detalle del expediente, separado del responsable actual, de quien lo prepara y de quien lo revisa.
 
 Antes de publicar esta versión, ejecuta una vez `supabase/creado_por.sql` en Supabase → SQL Editor. Los boletines que ya existían antes de añadir este campo no tienen un creador histórico fiable y aparecerán como **No registrado**; los nuevos sí quedarán identificados.
+
+## Nombres reales de los trabajadores
+Ejecuta `supabase/nombres_trabajadores.sql` una sola vez en Supabase > SQL Editor. Al iniciar sesión, si el usuario aún no tiene nombre, la aplicación le pedirá su nombre y apellidos; se guardará en su perfil y se mostrará en «Creado por», «Preparado por», comentarios e historial. Los usuarios existentes se completan inicialmente con el nombre de sus metadatos o, si no existe, con la parte anterior a `@` de su correo.

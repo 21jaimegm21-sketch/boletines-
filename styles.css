@@ -729,21 +729,3 @@ select.status-control.state-colored{
 /* Estado de autenticación: ocultar siempre el panel cuando no hay sesión. */
 .app-shell[hidden]{display:none!important}
 #loginScreen[hidden]{display:none!important}
-
-/* Fecha de facturación editable directamente desde las tablas */
-.table-date-input{width:145px;min-width:132px;padding:8px 7px;border:1px solid var(--border,#d8e0ea);border-radius:9px;background:#fff;color:var(--text,#1d2939);font:inherit;font-size:12px}
-.table-date-input:focus{outline:2px solid rgba(20,160,145,.22);border-color:#159b8d}
-.table-date-input:disabled{opacity:.55;cursor:wait}
-
-/* Corrección de alineación y desplazamiento horizontal de las tablas */
-#listView .panel,#autoconsumosView .panel,#expedientesView .panel{min-width:0;width:100%;max-width:100%}
-#listView .table-wrap,#autoconsumosView .table-wrap,#expedientesView .table-wrap{
-  display:block;width:100%;max-width:100%;min-width:0;
-  overflow-x:auto!important;overflow-y:hidden!important;
-  direction:ltr;overscroll-behavior-x:contain;scrollbar-gutter:stable;
-}
-#listView .table-wrap table,#autoconsumosView .table-wrap table,#expedientesView .table-wrap table{
-  margin:0;table-layout:auto;border-collapse:separate;border-spacing:0;
-  transform:none!important;position:relative;left:0!important;
-}
-#listView thead,#autoconsumosView thead,#expedientesView thead{transform:none!important}

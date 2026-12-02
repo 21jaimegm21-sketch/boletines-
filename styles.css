@@ -747,3 +747,33 @@ select.status-control.state-colored{
   transform:none!important;position:relative;left:0!important;
 }
 #listView thead,#autoconsumosView thead,#expedientesView thead{transform:none!important}
+
+/* Legibilidad: aumento moderado y global del tamaño de letra */
+body{font-size:15px;line-height:1.5}
+button,input,select,textarea{font-size:inherit}
+.nav{font-size:13px}
+.side-group-title,.side-label{font-size:10px}
+.status-nav-item{font-size:11.5px!important}
+.brand-copy small,.sidebar-note p,.sidebar-note strong,.version{font-size:11px}
+.today{font-size:12px}
+.page-subtitle{font-size:14px}
+.eyebrow,.panel-kicker{font-size:10px}
+.btn{font-size:14px}
+.stat .label{font-size:12px}
+.stat .sub{font-size:11px}
+.panel-head h2{font-size:17px}
+.link-btn{font-size:12px}
+#listView .page-subtitle,#autoconsumosView .page-subtitle,#expedientesView .page-subtitle{font-size:14px}
+#listView .eyebrow,#autoconsumosView .eyebrow,#expedientesView .eyebrow{font-size:10px}
+#listView .filters select,#autoconsumosView .filters select,#expedientesView .filters select{font-size:12px}
+.filter-clear{font-size:12px}
+#listView thead th,#autoconsumosView thead th,#expedientesView thead th{font-size:10px}
+#listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{font-size:12px}
+#listView tbody td:first-child b,#autoconsumosView tbody td:first-child b,#expedientesView tbody td:first-child b{font-size:13px}
+#listView .status-control,#autoconsumosView .status-control,#expedientesView .status-control{font-size:11px}
+.table-date-input{font-size:13px}
+.module-status-card .status-card-label{font-size:11px}
+.chart-y-axis{font-size:10px}
+.chart-column small{font-size:9px}
+.pill,.text-btn,.muted-cell{font-size:11px}
+@media(max-width:900px){.app-shell>aside.sidebar .nav{font-size:13px!important}.app-shell>aside.sidebar .status-nav-item{font-size:11px!important}}

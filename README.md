@@ -70,3 +70,7 @@ Antes de publicar esta versión, ejecuta una vez `supabase/autoconsumos.sql` en 
 
 ## Módulo Expedientes
 Ejecuta una sola vez `supabase/expedientes.sql` en Supabase SQL Editor antes de publicar esta versión. Crea tablas independientes para expedientes, comentarios e historial. El módulo incluye los once estados definidos por AIECS, filtros y contadores por estado, alta/edición, seguimiento, comentarios, historial y estadísticas en el Dashboard General.
+
+
+## Fecha manual para el Dashboard
+Ejecuta una sola vez `supabase/fecha_facturacion_dashboard.sql` en Supabase SQL Editor. En la edición de cada boletín, autoconsumo y expediente aparece el campo «Fecha de facturación/finalización». El Dashboard cuenta cada registro una sola vez según ese día.

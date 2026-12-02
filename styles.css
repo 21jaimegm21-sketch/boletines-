@@ -835,3 +835,10 @@ select.status-control.state-colored{
   .app-shell>aside.sidebar .status-nav-item{font-size:12px!important}
   .app-shell>aside.sidebar .status-nav-item strong{font-size:11px!important}
 }
+
+/* Columnas de tramitación y petición en los tres módulos */
+.workflow-date-input{min-width:145px;font-size:14px!important}
+.workflow-petition-input{width:190px;min-width:150px;max-width:240px;padding:8px 9px;border:1px solid var(--border,#d8e0ea);border-radius:8px;background:#fff;color:var(--text,#1d2939);font:inherit;font-size:14px!important}
+.workflow-petition-input:focus{outline:2px solid rgba(20,160,145,.22);border-color:#159b8d}
+#listView table,#autoconsumosView table,#expedientesView table{min-width:980px}
+#listView thead th,#autoconsumosView thead th,#expedientesView thead th{white-space:nowrap}

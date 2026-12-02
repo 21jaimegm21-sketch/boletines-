@@ -810,3 +810,28 @@ select.status-control.state-colored{
   #dashboardView .stat .sub{font-size:12px!important}
   #dashboardView .legend-item{font-size:12px!important}
 }
+
+
+/* Tipografía unificada en la barra lateral */
+.app-shell>aside.sidebar .side-group-title{
+  font-size:11px!important;line-height:1.3!important;letter-spacing:1.2px!important;
+}
+.app-shell>aside.sidebar .nav{
+  font-size:15px!important;line-height:1.35!important;min-height:46px!important;
+}
+.app-shell>aside.sidebar .nav-chevron{font-size:17px!important}
+.app-shell>aside.sidebar .status-nav-item{
+  font-size:13px!important;line-height:1.35!important;min-height:34px!important;
+}
+.app-shell>aside.sidebar .status-nav-item strong{
+  font-size:12px!important;min-width:22px!important;
+}
+.app-shell>aside.sidebar .brand-copy small{font-size:11px!important}
+.app-shell>aside.sidebar .sidebar-note strong{font-size:12px!important}
+.app-shell>aside.sidebar .sidebar-note p{font-size:11px!important;line-height:1.5!important}
+.app-shell>aside.sidebar .version{font-size:9px!important;letter-spacing:1px!important}
+@media(max-width:900px){
+  .app-shell>aside.sidebar .nav{font-size:14px!important}
+  .app-shell>aside.sidebar .status-nav-item{font-size:12px!important}
+  .app-shell>aside.sidebar .status-nav-item strong{font-size:11px!important}
+}

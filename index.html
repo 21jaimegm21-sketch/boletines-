@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -62,34 +62,28 @@
       </header>
 
       <main class="main">
-        <section id="dashboardView">
-          <div class="page-heading">
-            <div><p class="eyebrow">RESUMEN DE ACTIVIDAD</p><h1>Panel general</h1><p class="page-subtitle">Seguimiento del trabajo y estado de los expedientes.</p></div>
+        <section id="dashboardView" class="dashboard-overview">
+          <div class="page-heading dashboard-heading">
+            <div><h1>Dashboard General</h1><p class="page-subtitle">Actividad mensual (Facturación + Finalizados)</p></div>
+            <label class="year-filter">Año: <select id="dashboardYear" aria-label="Seleccionar año"></select></label>
           </div>
-
-          <div class="analytics-grid" id="analyticsGrid">
-            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Boletines</h2></div><span class="chart-total" id="monthlyBulletinsTotal">0</span></div><div class="monthly-chart" id="bulletinsChart" aria-label="Boletines creados por mes"></div></section>
-            <section class="panel status-panel">
-              <div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Boletines por estado</h2></div></div>
-              <div class="status-content"><div class="donut" id="statusDonut"><div class="donut-hole"><strong id="donutTotal">0</strong><span>boletines</span></div></div><div class="status-legend" id="statusLegend"></div></div>
-            </section>
+          <div class="dashboard-kpis">
+            <article class="dashboard-kpi bulletin-kpi"><span class="kpi-symbol">▤</span><div><h2>Boletines</h2><strong id="kpiBulletins">0</strong></div></article>
+            <article class="dashboard-kpi auto-kpi"><span class="kpi-symbol">ϟ</span><div><h2>Autoconsumos</h2><strong id="kpiAutos">0</strong></div></article>
+            <article class="dashboard-kpi exp-kpi"><span class="kpi-symbol">▱</span><div><h2>Expedientes</h2><strong id="kpiExps">0</strong></div></article>
           </div>
-          <div class="stats" id="stats"></div>
-          <div class="analytics-grid" style="margin-top:20px">
-            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Nuevos asociados</h2></div><span class="chart-total" id="monthlyAssociatesTotal">0</span></div><div class="monthly-chart" id="associatesChart" aria-label="Nuevos asociados por mes"></div></section>
-          </div>
-          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">AUTOCONSUMOS</p><h2>Resumen de autoconsumos</h2></div></div>
-          <div class="analytics-grid">
-            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Autoconsumos por mes</h2></div><span class="chart-total" id="monthlyAutoTotal">0</span></div><div class="monthly-chart" id="autoconsumosChart"></div></section>
-            <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Autoconsumos por estado</h2></div></div><div class="status-content"><div class="donut" id="autoDonut"><div class="donut-hole"><strong id="autoDonutTotal">0</strong><span>autoconsumos</span></div></div><div class="status-legend" id="autoStatusLegend"></div></div></section>
-          </div>
-          <div class="stats" id="autoStats"></div>
-          <div class="page-heading" style="margin-top:24px"><div><p class="eyebrow">EXPEDIENTES</p><h2>Resumen de expedientes</h2></div></div>
-          <div class="analytics-grid">
-            <section class="panel chart-panel"><div class="panel-head"><div><span class="panel-kicker">EVOLUCIÓN</span><h2>Expedientes por mes</h2></div><span class="chart-total" id="monthlyExpTotal">0</span></div><div class="monthly-chart" id="expedientesChart"></div></section>
-            <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Expedientes por estado</h2></div></div><div class="status-content"><div class="donut" id="expDonut"><div class="donut-hole"><strong id="expDonutTotal">0</strong><span>expedientes</span></div></div><div class="status-legend" id="expStatusLegend"></div></div></section>
-          </div>
-          <div class="stats" id="expStats"></div>
+          <section class="dashboard-module bulletin-module">
+            <div class="module-summary"><div class="module-title"><span class="module-icon">▤</span><h2>Boletines</h2></div><div class="annual-total"><span>Total año</span><strong id="monthlyBulletinsTotal">0</strong></div></div>
+            <div class="module-chart"><h3>Evolución mensual – Boletines</h3><div class="monthly-chart dashboard-monthly-chart" id="bulletinsChart" aria-label="Boletines que entraron en facturación o finalizados por mes"></div></div>
+          </section>
+          <section class="dashboard-module auto-module">
+            <div class="module-summary"><div class="module-title"><span class="module-icon">ϟ</span><h2>Autoconsumos</h2></div><div class="annual-total"><span>Total año</span><strong id="monthlyAutoTotal">0</strong></div></div>
+            <div class="module-chart"><h3>Evolución mensual – Autoconsumos</h3><div class="monthly-chart dashboard-monthly-chart" id="autoconsumosChart" aria-label="Autoconsumos que entraron en facturación o finalizados por mes"></div></div>
+          </section>
+          <section class="dashboard-module exp-module">
+            <div class="module-summary"><div class="module-title"><span class="module-icon">▱</span><h2>Expedientes</h2></div><div class="annual-total"><span>Total año</span><strong id="monthlyExpTotal">0</strong></div></div>
+            <div class="module-chart"><h3>Evolución mensual – Expedientes</h3><div class="monthly-chart dashboard-monthly-chart" id="expedientesChart" aria-label="Expedientes que entraron en facturar o finalizado por mes"></div></div>
+          </section>
         </section><section id="listView" hidden>
           <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1 id="listHeading">Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
           <div id="bulletinStatusCards" class="module-status-cards" aria-label="Estados de boletines"></div>
@@ -127,6 +121,6 @@
 
   <dialog id="detailDialog"><form id="detailForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="detailTitle">Detalle del boletín</h2></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><div id="detailMeta"></div><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=15"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js?v=17"></script>
 </body>
 </html>

@@ -842,3 +842,12 @@ select.status-control.state-colored{
 .workflow-petition-input:focus{outline:2px solid rgba(20,160,145,.22);border-color:#159b8d}
 #listView table,#autoconsumosView table,#expedientesView table{min-width:980px}
 #listView thead th,#autoconsumosView thead th,#expedientesView thead th{white-space:nowrap}
+
+/* Vista especial de facturación: campos editables */
+.billing-inline-input{width:100%;min-width:125px;max-width:230px;padding:8px 9px;border:1px solid var(--border,#d8e0ea);border-radius:8px;background:#fff;color:var(--text,#1d2939);font:inherit;font-size:14px!important}
+.billing-inline-input:focus{outline:2px solid rgba(20,160,145,.22);border-color:#159b8d}
+.billing-sent-select{min-width:105px;padding:8px 9px;border:1px solid currentColor;border-radius:8px;font:inherit;font-size:14px!important;font-weight:700;cursor:pointer}
+.billing-sent-select.is-sent{color:#087b48;background:#e6f7ee}
+.billing-sent-select.is-not-sent{color:#bd3030;background:#fff0f0}
+.billing-cost-select{min-width:220px;max-width:280px;padding:8px 9px;border:1px solid var(--border,#d8e0ea);border-radius:8px;background:#fff;font:inherit;font-size:13px!important}
+#listView table,#autoconsumosView table,#expedientesView table{min-width:1450px}

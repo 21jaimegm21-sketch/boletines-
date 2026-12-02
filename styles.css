@@ -725,3 +725,7 @@ select.status-control.state-colored{
   .app-shell>aside.sidebar .sidebar-note p{color:#9eb3c5!important;font-size:9px!important;line-height:1.5!important}
   .app-shell>aside.sidebar .version{color:#7890a5!important;font-size:8px!important;letter-spacing:1.2px!important}
 }
+
+/* Estado de autenticación: ocultar siempre el panel cuando no hay sesión. */
+.app-shell[hidden]{display:none!important}
+#loginScreen[hidden]{display:none!important}

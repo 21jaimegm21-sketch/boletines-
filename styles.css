@@ -859,3 +859,7 @@ select.status-control.state-colored{
 .facturado-select.facturado-na{color:#737b86;background:#f0f2f4}
 .facturado-select.facturado-pending{color:#c77700;background:#fff4df}
 #listView table,#autoconsumosView table,#expedientesView table{min-width:1500px}
+
+/* Asegurar que los contadores de comentarios se vean completos en cada módulo */
+.nav .unread-badge{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:22px;height:22px;padding:0 6px;margin-left:8px;align-items:center;justify-content:center;position:relative;z-index:2;border-radius:999px;background:#e53935;color:#fff;font-size:11px;font-weight:800;line-height:1;white-space:nowrap}
+.comment-unread{display:inline-flex!important;flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;margin-left:6px;align-items:center;justify-content:center;border-radius:999px;background:#e53935;color:#fff;font-size:11px;font-weight:800;line-height:1;white-space:nowrap}

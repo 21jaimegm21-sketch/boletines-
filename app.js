@@ -164,7 +164,28 @@ function renderModuleStatusCards(){
  buildStatusCards('expStatusCards',EXP_STATUSES,expRecords,selectedExpStatus,'card-exp',EXP_COLORS);
 }
 
-function render(){/* Primero se actualizan las estadísticas generales para que un error en otro módulo no deje los gráficos de Boletines con sus valores de ejemplo. */renderAnalytics();renderStats();renderStatus();renderModuleStatusCards();renderAutoAnalytics();renderAutoStatusNav();renderAutoTables();renderExpAnalytics();renderExpStatusNav();renderExpTables();$('autoStatusFilter').innerHTML='<option value="">Todos los estados</option>'+AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');renderStatusNav();renderTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');const old=$('statusFilter').value;$('statusFilter').innerHTML='<option value="">Todos los estados</option>'+STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('statusFilter').value=old;renderActivity()}
+function safeRenderTask(task,label){try{task()}catch(error){console.error(`[Boletines Pro] Error al actualizar ${label}:`,error)}}
+function render(){
+ safeRenderTask(renderModuleStatusCards,'tarjetas de estado');
+ safeRenderTask(renderAutoAnalytics,'estadísticas de autoconsumos');
+ safeRenderTask(renderAutoStatusNav,'navegación de autoconsumos');
+ safeRenderTask(renderAutoTables,'tabla de autoconsumos');
+ safeRenderTask(renderExpAnalytics,'estadísticas de expedientes');
+ safeRenderTask(renderExpStatusNav,'navegación de expedientes');
+ safeRenderTask(renderExpTables,'tabla de expedientes');
+ safeRenderTask(()=>{$('autoStatusFilter').innerHTML='<option value="">Todos los estados</option>'+AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('')},'filtro de autoconsumos');
+ /* Las estadísticas de Boletines se actualizan de forma independiente. Un fallo del gráfico mensual o de asociados no debe impedir el donut, la leyenda ni las tablas. */
+ safeRenderTask(renderAnalytics,'gráficos mensuales');
+ safeRenderTask(renderStats,'indicadores de boletines');
+ safeRenderTask(renderStatus,'distribución de boletines por estado');
+ safeRenderTask(renderStatusNav,'navegación de boletines');
+ safeRenderTask(renderTables,'tabla de boletines');
+ safeRenderTask(renderCommentBadges,'avisos de comentarios');
+ safeRenderTask(renderCompanies,'asociados');
+ safeRenderTask(()=>{$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('')},'opciones de asociados');
+ safeRenderTask(()=>{const old=$('statusFilter').value;$('statusFilter').innerHTML='<option value="">Todos los estados</option>'+STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('statusFilter').value=old},'filtro de boletines');
+ safeRenderTask(renderActivity,'actividad reciente');
+}
 function show(v){view=v;$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}window.scrollTo({top:0,behavior:'smooth'})}
 function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');$('boletinDialog').showModal()}
 async function saveBulletin(e){e.preventDefault();const submit=$('boletinForm').querySelector('[type="submit"]');submit.disabled=true;try{const id=$('recordId').value,old=records.find(x=>x.id===id),status=$('status').value;let notes=$('notes').value.trim();const folder=$('folder').value.trim();if(folder)notes+=(notes?'\n':'')+`[Ruta documental: ${folder}]`;const payload={referencia:$('number').value.trim(),estado:status,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,fecha_facturacion:$('billingDate').value?new Date($('billingDate').value+'T12:00:00').toISOString():null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:notes||null,updated_at:new Date().toISOString()};if(!id){payload.creado_por=user.id;if(status==='2. En preparación')payload.preparado_por=user.id}if(status==='3. Revisar'&&old?.status!=='3. Revisar')payload.revisado_por=user.id;let q=id?sb.from('boletines').update(payload).eq('id',id):sb.from('boletines').insert(payload);const {error}=await q;if(error)throw error;if(id&&old?.status!==status)await logHistory(id,`Estado cambiado: ${old.status} → ${status}`,old.status,status);if(!id)toast('Boletín creado correctamente');else toast('Boletín actualizado');$('boletinDialog').close();await load()}catch(err){toast(`No se ha podido guardar: ${err.message||err}`)}finally{submit.disabled=false}}

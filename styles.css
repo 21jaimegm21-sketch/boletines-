@@ -878,3 +878,40 @@ body.chat-open{overflow:hidden}
 .row-chat-button.has-unread:after{display:none!important}
 .row-chat-button.has-comments:not(.has-unread){color:#159b91}
 .row-chat-button.has-comments:not(.has-unread) svg{fill:#159b91;stroke:#159b91}
+
+
+/* Rediseño de tablas inspirado en la vista aprobada de Boletines Pro */
+#listView .panel,#autoconsumosView .panel,#expedientesView .panel{
+  border:1px solid #d6e2ec;border-radius:14px;box-shadow:0 7px 22px rgba(17,48,75,.07);overflow:hidden;background:#fff
+}
+#listView .table-wrap,#autoconsumosView .table-wrap,#expedientesView .table-wrap{overflow:auto;max-width:100%}
+#listView table,#autoconsumosView table,#expedientesView table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;table-layout:auto}
+#listView thead th,#autoconsumosView thead th,#expedientesView thead th{
+  position:relative;background:#173e5b!important;color:#fff!important;padding:17px 13px!important;
+  font-size:11px!important;font-weight:800!important;letter-spacing:.25px!important;text-transform:none!important;
+  border-bottom:0!important;border-right:1px solid rgba(255,255,255,.16)!important;white-space:nowrap
+}
+#listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{
+  padding:15px 13px!important;font-size:12px!important;color:#1c344b!important;
+  border-bottom:1px solid #dce7ef!important;vertical-align:middle;background:#f8fbfd
+}
+#listView tbody tr:nth-child(even) td,#autoconsumosView tbody tr:nth-child(even) td,#expedientesView tbody tr:nth-child(even) td{background:#eaf3f8}
+#listView tbody tr:hover td,#autoconsumosView tbody tr:hover td,#expedientesView tbody tr:hover td{background:#dff4f2!important}
+#listView tbody td:first-child b,#autoconsumosView tbody td:first-child b,#expedientesView tbody td:first-child b{font-size:13px!important}
+#listView .status-control,#autoconsumosView .status-control,#expedientesView .status-control{font-size:11px!important}
+#listView .chat-col,#autoconsumosView .chat-col,#expedientesView .chat-col{width:76px;min-width:76px;text-align:center}
+.resizable-column{position:relative}
+.column-resize-handle{
+  position:absolute;z-index:5;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;touch-action:none;
+  display:flex;align-items:center;justify-content:center;color:#a9d8e3
+}
+.column-resize-handle:after{content:"";width:2px;height:58%;border-radius:3px;background:rgba(207,232,241,.55);transition:background .12s, width .12s}
+.column-resize-handle:hover:after,.column-resize-handle.is-resizing:after{width:3px;background:#26d2c4;box-shadow:0 0 0 3px rgba(38,210,196,.14)}
+.column-resize-handle:hover:before{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:16px;font-weight:900;color:#fff;text-shadow:0 1px 5px #0b263e}
+.column-resize-handle.is-resizing{background:rgba(38,210,196,.12)}
+body.column-resizing{cursor:col-resize!important;user-select:none!important}
+body.column-resizing *{cursor:col-resize!important;user-select:none!important}
+@media(max-width:900px){
+ #listView thead th,#autoconsumosView thead th,#expedientesView thead th{padding:13px 10px!important}
+ #listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{padding:12px 10px!important}
+}

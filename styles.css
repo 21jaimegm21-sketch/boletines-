@@ -1071,3 +1071,75 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 @media(max-width:620px){
   .brandmark:after{font-size:30px!important;letter-spacing:-4px!important}
 }
+
+
+/* ===== CORRECCIÓN DEFINITIVA DE MARCA Y BANNER ===== */
+.brandmark:after{content:none!important;display:none!important}
+.brandmark svg{display:block!important;visibility:visible!important}
+@media(min-width:901px){
+  .brand{
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    gap:8px!important;padding:4px 8px 18px!important;
+    min-height:108px!important;overflow:visible!important;
+  }
+  .brandmark{
+    display:grid!important;place-items:center!important;
+    width:48px!important;height:48px!important;min-width:48px!important;
+    max-width:48px!important;flex:0 0 48px!important;
+    margin:0 auto!important;padding:0!important;
+    overflow:visible!important;background:transparent!important;
+    border:0!important;box-shadow:none!important;border-radius:0!important;
+    color:#16c9f3!important;
+  }
+  .brandmark svg{
+    display:block!important;width:43px!important;height:48px!important;
+    max-width:43px!important;filter:drop-shadow(0 3px 8px rgba(0,190,255,.25))!important;
+  }
+  .brand-copy{
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;text-align:center!important;
+    white-space:nowrap!important;overflow:visible!important;
+  }
+  .brand-copy strong{
+    display:block!important;font-size:19px!important;line-height:1.15!important;
+    letter-spacing:-.55px!important;white-space:nowrap!important;
+  }
+  .brand-copy em{color:#16c8f4!important}
+  .brand-copy small{display:block!important;margin-top:3px!important;font-size:10px!important}
+  #dashboardView>.page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(5,35,83,.92) 0%,rgba(5,55,112,.70) 35%,rgba(5,70,130,.08) 75%,rgba(4,34,81,.16) 100%),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;
+    background-position:center,center center,center!important;
+    background-size:100% 100%,100% 100%,cover!important;
+  }
+}
+@media(max-width:900px){
+  .brand{
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    gap:6px!important;padding:4px 8px 16px!important;min-height:96px!important;
+  }
+  .brandmark{
+    display:grid!important;place-items:center!important;width:40px!important;
+    height:42px!important;min-width:40px!important;flex:0 0 42px!important;
+    overflow:visible!important;background:transparent!important;border:0!important;
+    box-shadow:none!important;color:#16c9f3!important;
+  }
+  .brandmark svg{display:block!important;width:36px!important;height:42px!important}
+  .brand-copy{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important}
+  .brand-copy strong{font-size:17px!important;white-space:nowrap!important}
+  .brand-copy small{display:block!important}
+  #dashboardView>.page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(5,35,83,.92),rgba(5,55,112,.25)),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;background-position:center,center,center!important;
+    background-size:100% 100%,100% 100%,cover!important;
+  }
+}

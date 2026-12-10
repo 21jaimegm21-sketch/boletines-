@@ -1308,3 +1308,157 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
     flex:0 0 124px!important;
   }
 }
+
+
+/* ===== CORRECCIÓN ESTRUCTURAL v24 ===== */
+
+/* Hero fotográfico: solo el encabezado principal del Dashboard */
+#dashboardView > .dashboard-hero{
+  position:relative!important;
+  isolation:isolate!important;
+  display:flex!important;
+  align-items:center!important;
+  min-height:122px!important;
+  padding:22px 32px!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:16px!important;
+  background-color:#06295c!important;
+  background-image:
+    linear-gradient(90deg,rgba(3,25,65,.97) 0%,rgba(4,39,86,.88) 35%,rgba(4,48,100,.32) 68%,rgba(4,34,81,.08) 100%),
+    url("dashboard-building.jpg")!important;
+  background-repeat:no-repeat!important;
+  background-position:center, right center!important;
+  background-size:100% 100%, cover!important;
+  box-shadow:0 10px 26px rgba(5,43,91,.18)!important;
+}
+#dashboardView > .dashboard-hero > div{
+  position:relative!important;
+  z-index:2!important;
+  max-width:70%!important;
+}
+#dashboardView > .dashboard-hero .eyebrow{
+  color:#8eeaff!important;
+  opacity:1!important;
+  text-shadow:0 1px 5px rgba(0,15,45,.8)!important;
+}
+#dashboardView > .dashboard-hero h1{
+  color:#fff!important;
+  opacity:1!important;
+  font-size:29px!important;
+  line-height:1.16!important;
+  font-weight:850!important;
+  text-shadow:0 2px 8px rgba(0,15,45,.72)!important;
+}
+#dashboardView > .dashboard-hero .page-subtitle{
+  color:#f4f9ff!important;
+  opacity:1!important;
+  font-size:14px!important;
+  font-weight:600!important;
+  text-shadow:0 1px 6px rgba(0,15,45,.85)!important;
+}
+
+/* Cabeceras de Autoconsumos y Expedientes: nunca heredan el banner */
+#dashboardView > .dashboard-section-heading{
+  position:relative!important;
+  isolation:auto!important;
+  display:flex!important;
+  align-items:center!important;
+  min-height:72px!important;
+  padding:16px 22px!important;
+  overflow:visible!important;
+  color:#14213f!important;
+  background:#fff!important;
+  background-image:none!important;
+  border:1px solid #e4ebf4!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 14px rgba(13,42,82,.045)!important;
+}
+#dashboardView > .dashboard-section-heading::before,
+#dashboardView > .dashboard-section-heading::after{
+  content:none!important;
+  display:none!important;
+}
+#dashboardView > .dashboard-section-heading .eyebrow{
+  color:#087fe8!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#dashboardView > .dashboard-section-heading h1,
+#dashboardView > .dashboard-section-heading h2{
+  color:#14213f!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-size:23px!important;
+  font-weight:800!important;
+}
+#dashboardView > .dashboard-section-heading .page-subtitle{
+  color:#718198!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+
+/* Donut: geometría cuadrada rígida para evitar cualquier deformación por flex */
+#dashboardView #statusDonut{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:170px!important;
+  height:170px!important;
+  min-width:170px!important;
+  min-height:170px!important;
+  max-width:170px!important;
+  max-height:170px!important;
+  flex:0 0 170px!important;
+  aspect-ratio:1 / 1!important;
+  border-radius:50%!important;
+  padding:0!important;
+  margin:0 auto!important;
+  transform:none!important;
+}
+#dashboardView #statusDonut::after{
+  content:""!important;
+  position:absolute!important;
+  width:140px!important;
+  height:140px!important;
+  min-width:140px!important;
+  min-height:140px!important;
+  max-width:140px!important;
+  max-height:140px!important;
+  inset:50% auto auto 50%!important;
+  transform:translate(-50%,-50%)!important;
+  border-radius:50%!important;
+  background:#fff!important;
+}
+#dashboardView .status-content{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-evenly!important;
+  gap:20px!important;
+}
+#dashboardView .donut-hole{
+  position:relative!important;
+  z-index:2!important;
+}
+@media(max-width:620px){
+  #dashboardView > .dashboard-hero{
+    min-height:116px!important;
+    padding:18px!important;
+    background-position:center,right center!important;
+  }
+  #dashboardView > .dashboard-hero h1{font-size:23px!important}
+  #dashboardView > .dashboard-hero .page-subtitle{font-size:12px!important}
+  #dashboardView > .dashboard-hero > div{max-width:82%!important}
+  #dashboardView #statusDonut{
+    width:132px!important;height:132px!important;
+    min-width:132px!important;min-height:132px!important;
+    max-width:132px!important;max-height:132px!important;
+    flex:0 0 132px!important;
+  }
+  #dashboardView #statusDonut::after{
+    width:108px!important;height:108px!important;
+    min-width:108px!important;min-height:108px!important;
+    max-width:108px!important;max-height:108px!important;
+  }
+}

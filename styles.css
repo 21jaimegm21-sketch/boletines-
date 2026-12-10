@@ -1022,3 +1022,52 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
  #dashboardView>.analytics-grid{grid-template-columns:1fr!important}
  #dashboardView>.analytics-grid[style*="margin-top:20px"]{grid-template-columns:1fr!important}
 }
+
+
+/* ===== AJUSTE FINO: BANNER NÍTIDO + MARCA BP COMPLETA ===== */
+@media (min-width:901px){
+  .brandmark{
+    width:68px!important; min-width:68px!important; max-width:68px!important;
+    height:42px!important; flex:0 0 42px!important;
+    overflow:visible!important; margin:0 auto!important;
+  }
+  .brandmark:after{
+    display:block!important; width:100%!important;
+    font-size:38px!important; line-height:1!important;
+    letter-spacing:-5px!important; white-space:nowrap!important;
+    text-align:center!important; transform:translateX(-1px)!important;
+  }
+  .brand{gap:5px!important;padding-top:2px!important}
+  #dashboardView>.page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(5,35,83,.99) 0%,rgba(5,52,105,.93) 30%,rgba(5,60,115,.32) 57%,rgba(4,34,81,.16) 100%),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;
+    background-position:center, right center, center!important;
+    background-size:100% 100%, auto 100%, cover!important;
+  }
+}
+@media (max-width:900px){
+  .brandmark{
+    width:58px!important;min-width:58px!important;max-width:58px!important;
+    height:38px!important;flex:0 0 38px!important;overflow:visible!important;
+  }
+  .brandmark:after{
+    display:block!important;width:100%!important;font-size:33px!important;
+    line-height:1!important;letter-spacing:-4px!important;white-space:nowrap!important;
+    text-align:center!important;
+  }
+  #dashboardView>.page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(5,35,83,.99),rgba(5,52,105,.48)),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;
+    background-position:center,right center,center!important;
+    background-size:100% 100%,auto 100%,cover!important;
+  }
+}
+@media(max-width:620px){
+  .brandmark:after{font-size:30px!important;letter-spacing:-4px!important}
+}

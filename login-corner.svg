@@ -1,14 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 280" fill="none">
   <defs>
-    <linearGradient id="navy" x1="0" y1="0" x2="620" y2="280" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#123C5B" stop-opacity=".18"/>
-      <stop offset="1" stop-color="#123C5B" stop-opacity=".02"/>
+    <linearGradient id="navy" x1="20" y1="0" x2="430" y2="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#092B50" stop-opacity=".96"/>
+      <stop offset="1" stop-color="#123F70" stop-opacity=".82"/>
     </linearGradient>
-    <linearGradient id="teal" x1="0" y1="0" x2="620" y2="280" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#20B6B7" stop-opacity=".42"/>
-      <stop offset="1" stop-color="#20B6B7" stop-opacity=".04"/>
+    <linearGradient id="teal" x1="0" y1="210" x2="540" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16A9A9" stop-opacity=".96"/>
+      <stop offset=".62" stop-color="#20B8B5" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#20B8B5" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="250" x2="520" y2="10" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5EDBD0" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#5EDBD0" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <path d="M0 0H620C510 22 414 54 328 105C222 168 126 245 0 258V0Z" fill="url(#navy)"/>
-  <path d="M0 0H620C510 22 414 54 328 105C222 168 126 245 0 258V280C132 268 232 190 340 126C430 73 523 43 620 25V0Z" fill="url(#teal)"/>
+  <path d="M0 0H620C520 18 433 48 350 91C242 147 139 236 0 280V0Z" fill="url(#navy)"/>
+  <path d="M0 196C145 158 250 81 343 32C402 1 465 -15 530 -25H620C505 4 421 47 344 91C237 153 136 235 0 280V196Z" fill="url(#teal)"/>
+  <path d="M0 239C153 198 263 116 354 67C423 30 493 7 570 -8H620C507 23 433 62 359 105C256 165 147 248 0 280V239Z" fill="url(#glow)"/>
 </svg>

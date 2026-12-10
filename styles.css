@@ -1462,3 +1462,63 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
     max-width:108px!important;max-height:108px!important;
   }
 }
+
+
+/* ===== LOGIN AIECS: INTEGRACIÓN DEL LOGO Y ACENTOS LATERALES ===== */
+#loginScreen{
+  background:
+    radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.98) 0%,rgba(248,251,253,.97) 42%,rgba(238,244,249,.98) 100%)!important;
+  overflow:hidden!important;
+}
+#loginScreen .login-decoration{
+  width:clamp(210px,31vw,430px)!important;
+  aspect-ratio:620 / 280!important;
+  opacity:.72!important;
+  filter:blur(.15px)!important;
+  background-image:url("login-corner.svg")!important;
+  background-size:100% 100%!important;
+}
+#loginScreen .login-decoration-top{
+  top:0!important;left:0!important;
+  transform:translate(-5%,-8%)!important;
+}
+#loginScreen .login-decoration-bottom{
+  right:0!important;bottom:0!important;
+  transform:rotate(180deg) translate(-5%,-8%)!important;
+}
+#loginScreen .login-content{
+  position:relative!important;
+  z-index:2!important;
+}
+#loginScreen .login-branding .aiecs-logo{
+  display:block!important;
+  width:min(100%,420px)!important;
+  max-width:100%!important;
+  max-height:160px!important;
+  object-fit:contain!important;
+  background:transparent!important;
+  mix-blend-mode:multiply!important;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.18))!important;
+}
+#loginScreen .login-divider{
+  background:linear-gradient(90deg,transparent,rgba(161,181,198,.55) 20%,rgba(32,174,176,.38) 50%,rgba(161,181,198,.55) 80%,transparent)!important;
+}
+#loginScreen .login-card{
+  background:rgba(255,255,255,.78)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:0 20px 55px rgba(32,62,91,.09),0 2px 8px rgba(32,62,91,.035)!important;
+  backdrop-filter:blur(14px)!important;
+}
+@media(max-width:700px){
+  #loginScreen .login-decoration{
+    width:clamp(160px,36vw,260px)!important;
+    opacity:.58!important;
+  }
+  #loginScreen .login-branding .aiecs-logo{
+    width:min(100%,360px)!important;
+    max-height:135px!important;
+  }
+}
+@media(max-width:420px){
+  #loginScreen .login-decoration{width:180px!important;opacity:.5!important}
+}

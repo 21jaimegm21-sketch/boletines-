@@ -1536,14 +1536,73 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 @media(max-width:620px){.daily-motivation{gap:10px;margin:10px 0 16px;padding:12px 13px}.daily-motivation-icon{width:34px;height:34px;flex-basis:34px;font-size:19px}.daily-motivation-copy p{font-size:12px}.daily-motivation-copy small{font-size:9px}.daily-motivation-date{font-size:9px;padding:5px 7px}}
 
 
-/* ===== AJUSTE DE INTENSIDAD: ESQUINAS DEL INICIO DE SESIÓN ===== */
+/* ===== REDISEÑO REAL DE LAS ESQUINAS DEL LOGIN ===== */
+/* Se recuperan bandas sólidas, más grandes y dentro del área visible. */
 #loginScreen .login-decoration{
+  position:absolute!important;
+  z-index:0!important;
+  display:block!important;
+  width:min(66vw,860px)!important;
+  height:310px!important;
   opacity:1!important;
   filter:none!important;
+  background-image:none!important;
+  background-repeat:no-repeat!important;
+  border-radius:0 0 72% 0!important;
+}
+#loginScreen .login-decoration-top{
+  top:-82px!important;
+  left:-105px!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:rotate(-8deg)!important;
+  background:
+    linear-gradient(156deg,
+      #102f48 0 43%,
+      #17b7b5 43% 54%,
+      rgba(23,183,181,.18) 54% 58%,
+      transparent 58% 100%)!important;
+}
+#loginScreen .login-decoration-bottom{
+  right:-105px!important;
+  bottom:-82px!important;
+  left:auto!important;
+  top:auto!important;
+  transform:rotate(-8deg)!important;
+  border-radius:72% 0 0 0!important;
+  background:
+    linear-gradient(156deg,
+      transparent 0 42%,
+      rgba(23,183,181,.18) 42% 46%,
+      #17b7b5 46% 57%,
+      #102f48 57% 100%)!important;
+}
+@media(min-width:1000px){
+  #loginScreen .login-decoration{
+    width:min(64vw,900px)!important;
+    height:340px!important;
+  }
+  #loginScreen .login-decoration-top{
+    top:-88px!important;left:-125px!important;
+  }
+  #loginScreen .login-decoration-bottom{
+    right:-125px!important;bottom:-88px!important;
+  }
 }
 @media(max-width:700px){
-  #loginScreen .login-decoration{opacity:.88!important}
+  #loginScreen .login-decoration{
+    width:76vw!important;
+    height:190px!important;
+  }
+  #loginScreen .login-decoration-top{
+    top:-65px!important;left:-100px!important;
+  }
+  #loginScreen .login-decoration-bottom{
+    right:-100px!important;bottom:-65px!important;
+  }
 }
 @media(max-width:420px){
-  #loginScreen .login-decoration{opacity:.82!important}
+  #loginScreen .login-decoration{
+    width:82vw!important;height:150px!important;
+  }
 }

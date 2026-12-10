@@ -1169,3 +1169,142 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
   position:relative!important;
   z-index:2!important;
 }
+
+
+/* ===== BANNER: CONTRASTE Y LEGIBILIDAD ===== */
+#dashboardView > .page-heading{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background-color:#06295c!important;
+}
+#dashboardView > .page-heading > div{
+  position:relative!important;
+  z-index:2!important;
+}
+#dashboardView > .page-heading .eyebrow{
+  color:#65e4ff!important;
+  opacity:1!important;
+  text-shadow:0 1px 5px rgba(0,20,55,.75)!important;
+  font-weight:800!important;
+}
+#dashboardView > .page-heading h1,
+#dashboardView > .page-heading h2{
+  color:#ffffff!important;
+  opacity:1!important;
+  text-shadow:0 2px 8px rgba(0,18,48,.72)!important;
+  font-weight:850!important;
+}
+#dashboardView > .page-heading .page-subtitle{
+  color:#f2f8ff!important;
+  opacity:1!important;
+  text-shadow:0 1px 6px rgba(0,18,48,.85)!important;
+  font-weight:600!important;
+}
+@media(min-width:901px){
+  #dashboardView > .page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(3,27,69,.96) 0%,rgba(4,42,91,.88) 37%,rgba(4,54,108,.28) 72%,rgba(4,34,81,.12) 100%),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;
+    background-position:center,center center,center!important;
+    background-size:100% 100%,100% 100%,cover!important;
+  }
+  #dashboardView > .page-heading h1{font-size:29px!important;line-height:1.15!important}
+  #dashboardView > .page-heading .page-subtitle{font-size:14px!important}
+}
+@media(max-width:900px){
+  #dashboardView > .page-heading{
+    background-image:
+      linear-gradient(90deg,rgba(3,27,69,.96),rgba(4,42,91,.62)),
+      url("dashboard-building.jpg"),
+      linear-gradient(110deg,#062a60,#078fe0)!important;
+    background-repeat:no-repeat!important;
+    background-position:center,center,center!important;
+    background-size:100% 100%,cover,cover!important;
+  }
+}
+
+
+/* ===== CORRECCIÓN: EL BANNER SOLO PERTENECE AL PRIMER ENCABEZADO ===== */
+#dashboardView > .page-heading:not(:first-child){
+  background:#ffffff!important;
+  background-image:none!important;
+  background-color:#ffffff!important;
+  color:#14213f!important;
+  min-height:unset!important;
+  padding:18px 22px!important;
+  margin:24px 0 12px!important;
+  border:1px solid #e4ebf4!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 14px rgba(13,42,82,.045)!important;
+  overflow:visible!important;
+}
+#dashboardView > .page-heading:not(:first-child)::before,
+#dashboardView > .page-heading:not(:first-child)::after{
+  content:none!important;
+  display:none!important;
+}
+#dashboardView > .page-heading:not(:first-child) .eyebrow{
+  color:#087fe8!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#dashboardView > .page-heading:not(:first-child) h1,
+#dashboardView > .page-heading:not(:first-child) h2{
+  color:#14213f!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-weight:800!important;
+}
+#dashboardView > .page-heading:not(:first-child) .page-subtitle{
+  color:#718198!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+
+
+/* ===== FINAL: BANNER HD SOLO EN DASHBOARD + DONUT PERFECTAMENTE CIRCULAR ===== */
+#dashboardView > .page-heading:first-child{
+  background-color:#06295c!important;
+  background-image:
+    linear-gradient(90deg,rgba(3,27,69,.86) 0%,rgba(4,42,91,.58) 36%,rgba(4,54,108,.04) 74%,rgba(4,34,81,.06) 100%),
+    url("dashboard-building.jpg"),
+    linear-gradient(110deg,#062a60,#078fe0)!important;
+  background-repeat:no-repeat!important;
+  background-position:center,center 52%,center!important;
+  background-size:100% 100%,cover,cover!important;
+}
+#dashboardView > .page-heading:first-child h1,
+#dashboardView > .page-heading:first-child .page-subtitle{
+  color:#fff!important;
+  opacity:1!important;
+  text-shadow:0 2px 7px rgba(0,20,55,.55)!important;
+}
+#dashboardView .status-content .donut{
+  display:grid!important;
+  width:168px!important;
+  height:168px!important;
+  min-width:168px!important;
+  min-height:168px!important;
+  max-width:168px!important;
+  max-height:168px!important;
+  flex:0 0 168px!important;
+  aspect-ratio:1 / 1!important;
+  box-sizing:border-box!important;
+  border-radius:50%!important;
+  align-self:center!important;
+  transform:none!important;
+}
+#dashboardView .status-content .donut:after{
+  border-radius:50%!important;
+}
+@media(max-width:620px){
+  #dashboardView .status-content .donut{
+    width:124px!important;height:124px!important;
+    min-width:124px!important;min-height:124px!important;
+    max-width:124px!important;max-height:124px!important;
+    flex:0 0 124px!important;
+  }
+}

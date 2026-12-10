@@ -915,3 +915,106 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
  #listView thead th,#autoconsumosView thead th,#expedientesView thead th{padding:13px 10px!important}
  #listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{padding:12px 10px!important}
 }
+
+/* ==========================================================
+   BOLETINES PRO · acabado profesional (capa visual segura)
+   Solo estilos: no modifica lógica, datos ni navegación.
+   ========================================================== */
+:root{
+  --bp-ink:#142b45;
+  --bp-muted:#718198;
+  --bp-accent:#0b938b;
+  --bp-accent-strong:#087c76;
+  --bp-surface:#ffffff;
+  --bp-border:#e1e8f0;
+  --bp-soft:#f5f8fc;
+  --bp-shadow:0 10px 28px rgba(17,43,69,.065);
+}
+body{background:linear-gradient(180deg,#f7f9fc 0,#f1f5fa 100%);color:var(--bp-ink)}
+.sidebar{box-shadow:8px 0 28px rgba(9,27,48,.08)}
+.brand{padding-bottom:22px}
+.brandmark{border-radius:15px;box-shadow:0 8px 18px rgba(4,190,177,.18)}
+.brand-copy strong{letter-spacing:-.65px}
+.side-group-title{font-size:9px;letter-spacing:1.35px;text-transform:uppercase}
+.nav{min-height:43px;border:1px solid transparent;letter-spacing:.05px}
+.nav .nav-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.055)}
+.nav .nav-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav.active .nav-icon{background:rgba(255,255,255,.16)}
+.nav:not(.active):hover{border-color:rgba(255,255,255,.08)}
+.topbar{box-shadow:0 3px 14px rgba(19,43,68,.035)}
+.topbar-context strong{letter-spacing:-.2px}
+.global-search{border-radius:12px;background:#f7f9fc;border-color:#e4eaf1;transition:border-color .18s,box-shadow .18s,background .18s}
+.global-search:focus-within{background:#fff;border-color:#8bcfc9;box-shadow:0 0 0 4px rgba(11,147,139,.08)}
+.main{padding-top:31px}
+.page-heading{margin-bottom:22px}
+.page-heading h1{letter-spacing:-1.15px}
+.page-heading .eyebrow{display:flex;align-items:center;gap:8px;color:#0b9189}
+.page-heading .eyebrow:before{content:"";width:19px;height:2px;border-radius:2px;background:#18b4a8}
+.page-subtitle{line-height:1.55}
+.btn{min-height:40px;border-radius:11px;font-weight:750;letter-spacing:.05px;box-shadow:0 2px 5px rgba(17,43,69,.025);transition:transform .16s,box-shadow .16s,border-color .16s,background .16s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 15px rgba(17,43,69,.09);border-color:#cbd8e5}
+.btn.primary{background:linear-gradient(135deg,#0b9e95,#087e78);border-color:#0b9189;box-shadow:0 6px 14px rgba(8,142,133,.18)}
+.btn.primary:hover{box-shadow:0 8px 18px rgba(8,142,133,.24)}
+.btn.secondary{background:#fff;color:#40546c}
+.btn span{font-weight:600}
+.stats{gap:15px}
+.stat{border-radius:16px;border-color:#e4eaf1;box-shadow:0 5px 18px rgba(17,43,69,.045);transition:transform .18s,box-shadow .18s}
+.stat:hover{transform:translateY(-2px);box-shadow:0 11px 25px rgba(17,43,69,.085)}
+.stat-icon{border-radius:14px}
+.stat .num{color:#142b45;font-variant-numeric:tabular-nums}
+.panel{border-color:#e2e9f1;border-radius:16px;box-shadow:0 6px 20px rgba(17,43,69,.045)}
+.panel-head{padding:19px 21px 13px}
+.panel-head h2{color:#18324e;letter-spacing:-.35px}
+.panel-kicker{letter-spacing:1.35px;color:#8a9aab}
+.link-btn{border-radius:8px;padding:7px 9px;transition:background .15s}
+.link-btn:hover{background:#eaf7f5}
+.quick-card{border:1px solid rgba(220,230,240,.7);border-radius:14px}
+.quick-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.68);margin-bottom:4px}
+.activity-mark{border-radius:10px}
+.filters{border-radius:14px}
+#listView .filters,#autoconsumosView .filters,#expedientesView .filters{padding:12px 14px;border-color:#e1e8f0;box-shadow:0 4px 15px rgba(17,43,69,.04)}
+#listView .filter-search:focus-within,#autoconsumosView .filter-search:focus-within,#expedientesView .filter-search:focus-within{border-color:#8bcfc9;box-shadow:0 0 0 3px rgba(11,147,139,.07)}
+.module-status-card{border-radius:14px;box-shadow:0 4px 12px rgba(17,43,69,.045)}
+.module-status-card.is-selected{box-shadow:0 7px 18px rgba(11,147,139,.13)}
+.status-card-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--status-accent) 11%,white);font-size:16px}
+.status-card-top strong{font-variant-numeric:tabular-nums}
+#listView .panel,#autoconsumosView .panel,#expedientesView .panel{border-radius:16px;box-shadow:0 8px 24px rgba(17,43,69,.055)}
+#listView thead th,#autoconsumosView thead th,#expedientesView thead th{background:linear-gradient(180deg,#1b4969,#173e5b)!important}
+#listView tbody tr,#autoconsumosView tbody tr,#expedientesView tbody tr{transition:background .14s}
+#listView tbody td,#autoconsumosView tbody td,#expedientesView tbody td{line-height:1.45}
+.icon-action{border-color:#e5ebf1!important;background:#fff!important;box-shadow:0 1px 3px rgba(17,43,69,.04)}
+.icon-action:hover{border-color:#b9dcd8!important;background:#f0faf8!important;box-shadow:0 5px 12px rgba(17,43,69,.10)}
+.row-chat-button{border-radius:10px;transition:background .15s,transform .15s}
+.row-chat-button:hover{background:#e8f7f5;transform:translateY(-1px)}
+.status-control,.facturado-select,.billing-sent-select,.billing-cost-select{box-shadow:0 1px 2px rgba(17,43,69,.035);transition:border-color .15s,box-shadow .15s}
+.status-control:focus,.facturado-select:focus,.billing-sent-select:focus,.billing-cost-select:focus{outline:0;border-color:#72c8c0;box-shadow:0 0 0 3px rgba(11,147,139,.10)}
+.form-grid input,.form-grid select,.form-grid textarea,.login-field input{border-radius:10px;border-color:#dfe7ef;background:#fbfcfe;transition:border-color .15s,box-shadow .15s,background .15s}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.login-field input:focus{background:#fff;border-color:#7bc9c1;box-shadow:0 0 0 3px rgba(11,147,139,.09);outline:0}
+dialog{border:1px solid #e4eaf1;border-radius:19px;box-shadow:0 28px 90px rgba(11,28,49,.25)}
+dialog form{padding:27px}
+.modal-head{padding-bottom:14px;border-bottom:1px solid #edf1f5}
+.modal-head h2{color:#17324e;letter-spacing:-.55px}
+.icon-btn{border:1px solid #e5ebf1;transition:background .15s,transform .15s}
+.icon-btn:hover{background:#e9f6f4;transform:rotate(3deg)}
+.modal-actions{padding-top:14px;border-top:1px solid #edf1f5}
+.toast{border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 12px 30px rgba(8,26,46,.2)}
+.chat-panel{box-shadow:-18px 0 48px rgba(18,34,52,.18)}
+.chat-panel-head{background:linear-gradient(180deg,#fff,#fbfcfe)}
+.chat-pin{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#e6f7f4}
+.chat-composer{border-top-color:#e4ebf2}
+footer{color:#94a1b1}
+@media(max-width:900px){
+ .sidebar{box-shadow:4px 0 18px rgba(9,27,48,.07)}
+ .main{padding-top:23px}
+ .panel-head{padding:15px 16px 11px}
+}
+@media(max-width:620px){
+ .sidebar{box-shadow:none}
+ .nav{border-radius:8px}
+ .topbar{box-shadow:0 2px 10px rgba(19,43,68,.035)}
+ .page-heading h1{letter-spacing:-.7px}
+ .stat{box-shadow:0 3px 12px rgba(17,43,69,.045)}
+ .panel{border-radius:13px}
+ dialog form{padding:18px}
+ .modal-head h2{font-size:19px}
+}

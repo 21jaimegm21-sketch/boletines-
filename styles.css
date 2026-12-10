@@ -1534,3 +1534,16 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .daily-motivation-copy small{display:block;margin-top:3px;color:#8494a7;font-size:10px}
 .daily-motivation-date{align-self:flex-start;padding:6px 9px;border:1px solid #e3edf4;border-radius:9px;color:#668099;background:rgba(255,255,255,.75);font-size:10px;font-weight:700;white-space:nowrap}
 @media(max-width:620px){.daily-motivation{gap:10px;margin:10px 0 16px;padding:12px 13px}.daily-motivation-icon{width:34px;height:34px;flex-basis:34px;font-size:19px}.daily-motivation-copy p{font-size:12px}.daily-motivation-copy small{font-size:9px}.daily-motivation-date{font-size:9px;padding:5px 7px}}
+
+
+/* ===== AJUSTE DE INTENSIDAD: ESQUINAS DEL INICIO DE SESIÓN ===== */
+#loginScreen .login-decoration{
+  opacity:1!important;
+  filter:none!important;
+}
+@media(max-width:700px){
+  #loginScreen .login-decoration{opacity:.88!important}
+}
+@media(max-width:420px){
+  #loginScreen .login-decoration{opacity:.82!important}
+}

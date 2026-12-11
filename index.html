@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=32">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -57,7 +57,15 @@
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-context"><span class="context-org">AIECS</span><span class="context-separator">/</span><strong id="topbarTitle">Dashboard</strong></div>
-        <label class="global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Buscar boletín, asociado, cliente o instalación…" autocomplete="off"><kbd>Buscar</kbd></label>
+        <form id="globalSearchForm" class="global-search" role="search" aria-label="Búsqueda global">
+          <span aria-hidden="true">⌕</span>
+          <input id="globalSearch" type="search" aria-label="Buscar en los cuatro módulos" aria-controls="globalSearchPanel" placeholder="Boletines, expedientes, autoconsumos y asociados…" autocomplete="off">
+          <button type="submit" id="globalSearchSubmit" aria-expanded="false" aria-controls="globalSearchPanel">Buscar</button>
+          <div id="globalSearchPanel" class="global-search-panel" role="region" aria-label="Resultados de búsqueda" hidden>
+            <p id="globalSearchSummary" class="global-search-summary" role="status" aria-atomic="true"></p>
+            <div id="globalSearchGroups"></div>
+          </div>
+        </form>
         <div class="top-actions"><span class="today" id="today"></span><span id="userEmail" class="today"></span><button class="btn secondary" id="authBtn">Iniciar sesión</button></div>
       </header>
 
@@ -145,6 +153,6 @@
     <form id="chatComposer" class="chat-composer" onsubmit="return false"><span class="chat-emoji">☻</span><textarea id="chatMessageText" rows="1" placeholder="Responder mensaje…" aria-label="Escribir mensaje"></textarea><button type="button" class="chat-attach" title="Adjuntar archivo" disabled>📎</button><button type="button" id="chatSend" class="chat-send" aria-label="Enviar mensaje" disabled>➤</button></form>
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=35"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=36"></script>
 </body>
 </html>

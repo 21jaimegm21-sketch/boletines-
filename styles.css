@@ -1574,3 +1574,20 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 #companyForm .associate-save-message:empty { margin:0; }
 
 #companyDialog { max-height:94vh; }
+
+/* Header search results */
+.global-search{position:relative;min-width:0}
+.global-search:focus-within{border-color:#268c87;outline:2px solid #b2e7e2;outline-offset:1px}
+#globalSearchSubmit{flex-shrink:0;border:1px solid #c5e4e1;border-radius:7px;padding:5px 10px;background:#eaf7f5;color:#116762;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#globalSearchSubmit:hover{background:#d5efeb}
+.global-search-panel{position:absolute;inset-inline:0;top:calc(100% + 8px);z-index:2;max-height:min(58vh,460px);overflow:auto;overscroll-behavior:contain;background:#fff;color:var(--text);border:1px solid #d9e4ee;border-radius:12px;box-shadow:0 12px 28px #122e4b29}
+.global-search-summary{margin:0;padding:12px 14px;border-bottom:1px solid #e4edf3;color:#3f556e;font-size:13px;font-weight:700}
+#globalSearchGroups section{padding:8px 12px;border-bottom:1px solid #e4edf3}
+#globalSearchGroups section:last-child{border-bottom:0}
+#globalSearchGroups h2{margin:4px 0;color:#136b67;font-size:12px;font-weight:800;line-height:1.35}
+#globalSearchGroups ul{margin:0;padding:0;list-style:none}
+#globalSearchGroups button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:7px 8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+#globalSearchGroups button:hover,#globalSearchGroups button:focus-visible{background:#edf7f6}
+#globalSearchGroups button strong{font-size:13px;line-height:1.25}
+#globalSearchGroups button span{font-size:12px;line-height:1.3;color:#485c72}
+.company-card[id^="associate-"]:focus{outline:2px solid #268c87;outline-offset:3px}

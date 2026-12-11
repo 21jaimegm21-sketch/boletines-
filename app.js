@@ -49,7 +49,85 @@ function moduleActionCell(r,kind){
 
 function actionCell(r){return `<div class="record-actions"><button type="button" class="icon-action icon-view" data-detail="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" data-edit="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button><button type="button" class="icon-action icon-delete" data-delete-bulletin="${r.id}" data-delete-label="${esc(r.number)}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div>`}
 function rowRecent(r){const unread=unreadFor(r.id);return `<tr><td><b>${esc(r.number)}</b>${unread?` <span class=\"comment-unread\" title=\"${unread} comentario(s) nuevo(s)\">${unread>9?'9+':unread}</span>`:''}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
-function filtered(){const q=(($('search')?.value||'')+' '+($('globalSearch')?.value||'')).trim().toLowerCase(),s=selectedStatus||$('statusFilter')?.value||'';return records.filter(r=>(!s||r.status===s)&&[r.number,r.company,r.client,r.address,r.type].join(' ').toLowerCase().includes(q))}
+const normalizeGlobalSearch=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+function globalSearchGroups(query){
+  const terms=normalizeGlobalSearch(query).trim().split(/\s+/).filter(Boolean);
+  if(!terms.length||!user)return [];
+  const fileFields=r=>[r.number,r.company,r.client,r.address,r.type];
+  const fileMeta=r=>[r.client,r.company,r.status];
+  const modules=[
+    {title:'Boletines',rows:records,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openDetail},
+    {title:'Expedientes',rows:expRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openExpDetail},
+    {title:'Autoconsumos',rows:autoRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openAutoDetail},
+    {title:'Asociados',rows:associates,fields:r=>[r.nombre,r.codigo_empresa,r.cif_nif,r.direccion,r.cp,r.poblacion],name:r=>r.nombre,meta:r=>[r.codigo_empresa,r.poblacion],open:showAssociateResult}
+  ];
+  return modules.map(group=>({...group,rows:group.rows.filter(row=>{
+    const haystack=normalizeGlobalSearch(group.fields(row).join(' '));
+    return terms.every(term=>haystack.includes(term));
+  })}));
+}
+function showAssociateResult(id){
+  if(!associates.some(a=>a.id===id))return;
+  show('empresas');
+  const card=$(`associate-${id}`);
+  if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'center'});}
+}
+function closeGlobalSearch(){
+  $('globalSearchPanel').hidden=true;
+  $('globalSearchSubmit').setAttribute('aria-expanded','false');
+}
+function renderGlobalSearch({submitted=false}={}){
+  const query=$('globalSearch').value.trim(),panel=$('globalSearchPanel');
+  if(!query&&!submitted){closeGlobalSearch();return;}
+  const groups=globalSearchGroups(query), host=$('globalSearchGroups');
+  const count=groups.reduce((sum,group)=>sum+group.rows.length,0);
+  $('globalSearchSummary').textContent=!query?'Escribe lo que quieres buscar.':count===0?'No hay resultados en los cuatro módulos.':`${count} ${count===1?'resultado':'resultados'}`;
+  const fragment=document.createDocumentFragment();
+  for(const group of groups){
+    const section=document.createElement('section');
+    const heading=document.createElement('h2');
+    heading.textContent=`${group.title} (${group.rows.length})`;
+    section.append(heading);
+    if(group.rows.length){
+      const list=document.createElement('ul');
+      for(const row of group.rows){
+        const item=document.createElement('li'), button=document.createElement('button');
+        button.type='button';
+        const name=document.createElement('strong'), meta=document.createElement('span');
+        name.textContent=group.name(row)||'Sin nombre';
+        meta.textContent=group.meta(row).filter(Boolean).join(' · ');
+        button.append(name,meta);
+        button.addEventListener('click',()=>{
+          $('globalSearch').focus();
+          closeGlobalSearch();
+          group.open(row.id);
+        });
+        item.append(button);
+        list.append(item);
+      }
+      section.append(list);
+    }
+    fragment.append(section);
+  }
+  host.replaceChildren(fragment);
+  panel.hidden=false;
+  panel.scrollTop=0;
+  $('globalSearchSubmit').setAttribute('aria-expanded','true');
+}
+$('globalSearch').addEventListener('input',()=>renderGlobalSearch());
+$('globalSearch').addEventListener('focus',()=>renderGlobalSearch());
+$('globalSearchForm').addEventListener('submit',e=>{e.preventDefault();renderGlobalSearch({submitted:true});});
+$('globalSearchForm').addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('globalSearchPanel').hidden){e.preventDefault();$('globalSearch').focus();closeGlobalSearch();}
+});
+$('globalSearchForm').addEventListener('focusout',e=>{
+  if(e.relatedTarget&&!$('globalSearchForm').contains(e.relatedTarget))closeGlobalSearch();
+});
+document.addEventListener('pointerdown',e=>{
+  if(!$('globalSearchForm').contains(e.target))closeGlobalSearch();
+});
+
+function filtered(){const q=($('search')?.value||'').trim().toLowerCase(),s=selectedStatus||$('statusFilter')?.value||'';return records.filter(r=>(!s||r.status===s)&&[r.number,r.company,r.client,r.address,r.type].join(' ').toLowerCase().includes(q))}
 function billingDateControl(id,value,kind){const date=value?String(value).slice(0,10):'';return `<input class="table-date-input" type="date" value="${esc(date)}" data-billing-date="${kind}" data-record-id="${id}" aria-label="Fecha de facturación" title="Fecha de facturación">`}
 async function saveBillingDate(kind,id,value,control){const table=kind==='bulletin'?'boletines':kind==='auto'?'autoconsumos':'expedientes';control.disabled=true;try{const {error}=await sb.from(table).update({fecha_facturacion:value?new Date(value+'T12:00:00').toISOString():null,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await load();toast(value?'Fecha de facturación guardada':'Fecha de facturación eliminada')}catch(err){toast(`No se pudo guardar la fecha: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
 
@@ -128,7 +206,7 @@ async function saveWorkflowField(kind,id,field,value,control){const table=kind==
 
 function renderTables(){renderModuleStatusCards();const h=$('listHeading');if(h)h.textContent=selectedStatus||'Todos los boletines';workflowHeader('bulletin');const rows=filtered();$('allRows').innerHTML=rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr><td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${esc(r.company)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join('')||`<tr><td colspan="${(isBillingMode('bulletin')||isFinalizedMode('bulletin'))?12:9}" class="empty">No hay resultados.</td></tr>`;setupResizableColumns($('allRows').closest('section'))}
 async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
-function renderCompanies(){const names=associates; $('companyList').innerHTML=names.map(a=>{const count=records.filter(r=>r.company.toLowerCase()===String(a.nombre||'').toLowerCase()).length;const details=[['Código empresa',a.codigo_empresa],['CIF/NIF',a.cif_nif],['Dirección',a.direccion],['CP / Población',[a.cp,a.poblacion].filter(Boolean).join(' ')],['Comarca',a.comarca],['Provincia',a.provincia],['Teléfono',a.telefono_contacto],['Correo',a.correo_electronico],['Trabajadores',a.numero_trabajadores],['Fecha creación',a.fecha_creacion]];return `<article class="company-card"><div class="company-card-head"><div><h3>▦ ${esc(a.nombre||'Asociado sin razón social')}</h3><div class="company-code">${esc(a.codigo_empresa||'Código pendiente')} · ${count} ${count===1?'boletín':'boletines'}</div></div><div class="company-actions"><button class="btn secondary small" data-edit-associate="${a.id}">Editar</button><button class="btn danger small" data-delete-associate="${a.id}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div></div><div class="associate-details">${details.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('')}</div></article>`}).join('')||'<div class="panel empty">Todavía no hay asociados registrados. Pulsa «Añadir asociado» para crear el primero.</div>'}
+function renderCompanies(){const names=associates; $('companyList').innerHTML=names.map(a=>{const count=records.filter(r=>r.company.toLowerCase()===String(a.nombre||'').toLowerCase()).length;const details=[['Código empresa',a.codigo_empresa],['CIF/NIF',a.cif_nif],['Dirección',a.direccion],['CP / Población',[a.cp,a.poblacion].filter(Boolean).join(' ')],['Comarca',a.comarca],['Provincia',a.provincia],['Teléfono',a.telefono_contacto],['Correo',a.correo_electronico],['Trabajadores',a.numero_trabajadores],['Fecha creación',a.fecha_creacion]];return `<article class="company-card" id="associate-${esc(a.id)}" tabindex="-1"><div class="company-card-head"><div><h3>▦ ${esc(a.nombre||'Asociado sin razón social')}</h3><div class="company-code">${esc(a.codigo_empresa||'Código pendiente')} · ${count} ${count===1?'boletín':'boletines'}</div></div><div class="company-actions"><button class="btn secondary small" data-edit-associate="${a.id}">Editar</button><button class="btn danger small" data-delete-associate="${a.id}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div></div><div class="associate-details">${details.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('')}</div></article>`}).join('')||'<div class="panel empty">Todavía no hay asociados registrados. Pulsa «Añadir asociado» para crear el primero.</div>'}
 
 
 
@@ -317,7 +395,7 @@ function renderDailyMotivation(){
 }
 async function startApp(){const {data,error}=await sb.auth.getUser();if(error)throw error;user=data.user;if(!user){$('appShell').hidden=true;$('loginScreen').hidden=false;return}await ensureWorkerProfile();renderDailyMotivation();$('loginScreen').hidden=true;$('appShell').hidden=false;$('userEmail').textContent=user.email;$('authBtn').textContent='Cerrar sesión';$('authBtn').onclick=async()=>{await sb.auth.signOut();$('appShell').hidden=true;$('loginScreen').hidden=false;location.reload()};await load();if(channel)sb.removeChannel(channel);const refreshOpenCommentPanel=(kind)=>{if(kind==='bulletin'&&activeDetail&&$('detailDialog').open)openDetail(activeDetail);if(kind==='auto'&&activeAutoDetail&&$('autoDetailDialog').open)openAutoDetail(activeAutoDetail);if(kind==='exp'&&activeExpDetail&&$('expDetailDialog').open)openExpDetail(activeExpDetail)};channel=sb.channel('boletines-pro-live').on('postgres_changes',{event:'*',schema:'public',table:'boletines'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'autoconsumos'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'expedientes'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'comentarios'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('bulletin');refreshOpenChat('bulletin')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_autoconsumos'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('auto');refreshOpenChat('auto')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_expedientes'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('exp');refreshOpenChat('exp')}).on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>load().catch(e=>toast(e.message))).subscribe()}
 $('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{$('chatSend').disabled=!$('chatMessageText').value.trim()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>renderChatTab(b.dataset.chatTab)));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
-['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus='';renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus='';renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus='';renderStatusNav();renderTables()});$('globalSearch').addEventListener('input',()=>{if($('globalSearch').value&&view!=='boletines')show('boletines');renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=new Date().toISOString().slice(0,10);$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
+['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus='';renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus='';renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus='';renderStatusNav();renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=new Date().toISOString().slice(0,10);$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
 for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
   $(id).addEventListener('blur',()=>validateAssociateField(id));
   $(id).addEventListener('input',()=>{if($(id).getAttribute('aria-invalid')==='true')validateAssociateField(id)});

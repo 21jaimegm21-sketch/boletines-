@@ -1564,3 +1564,13 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
     width:clamp(180px,42vw,280px)!important;
   }
 }
+
+
+/* Mensajes de validación del directorio de asociados. */
+#companyForm .associate-form-grid { row-gap:10px; }
+#companyForm .associate-field-error { color:#b42332; font-size:12px; line-height:1.35; }
+#companyForm [aria-invalid="true"] { border-color:#b42332; }
+#companyForm .associate-save-message { color:#b42332; font-weight:600; margin:12px 0 0; }
+#companyForm .associate-save-message:empty { margin:0; }
+
+#companyDialog { max-height:94vh; }

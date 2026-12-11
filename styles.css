@@ -1845,3 +1845,65 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .module-date>span{pointer-events:none}
 :is(#listView,#autoconsumosView,#expedientesView) .module-date input{position:absolute;inset:0;width:100%!important;min-width:0!important;height:100%;border:0;color:transparent;background:transparent;box-shadow:none}
 :is(#listView,#autoconsumosView,#expedientesView) .module-date input:focus{color:#17283f;background:#fff}
+
+/* Los estados no compiten con los accesos de módulo en una misma fila. */
+@media (max-width:900px){
+ .app-shell > aside.sidebar .archive-nav{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px!important;
+  overflow:visible;
+ }
+ .app-shell > aside.sidebar .archive-nav > .nav{
+  grid-row:1;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  padding:6px!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+ }
+ .app-shell > aside.sidebar .archive-nav > .bulletin-status-nav{
+  grid-column:1/-1;
+  display:flex;
+  gap:6px;
+  align-items:stretch;
+  margin:0;
+  padding:3px 1px 6px;
+  border:0;
+  overflow-x:auto;
+  scrollbar-color:#75aebf transparent;
+ }
+ .app-shell > aside.sidebar .archive-nav > .bulletin-status-nav.is-collapsed{display:none}
+ .app-shell > aside.sidebar .archive-nav .status-nav-item{
+  flex:0 0 auto;
+  width:auto;
+  max-width:min(260px,80%);
+  min-height:44px!important;
+  white-space:normal;
+  text-align:left;
+ }
+}
+@media (max-width:620px){
+ .app-shell > aside.sidebar .archive-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell > aside.sidebar .archive-nav > .nav:nth-of-type(n+3){grid-row:2}
+ :is(#listView,#autoconsumosView,#expedientesView) .module-register .filters{flex-direction:row}
+ :is(#listView,#autoconsumosView,#expedientesView) .module-register .filters .filter-search{width:100%}
+}
+.module-empty-message{margin:0;padding:9px 13px 14px;color:#334d62;font-size:13px}
+.module-empty-message:empty,.module-list-empty .table-wrap,.module-list-empty .module-scroll-hint{display:none!important}
+.save-notice:not([hidden]){
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px 16px;
+ margin:0 0 12px;
+ padding:10px 13px;
+ border:1px solid #d5a648;
+ border-radius:9px;
+ background:#fff5db;
+ color:#684400;
+}
+.save-notice p{flex:1 1 230px;margin:0;font-size:14px;line-height:1.45}
+.save-notice button{min-height:44px}

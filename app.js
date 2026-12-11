@@ -50,18 +50,34 @@ function moduleActionCell(r,kind){
 function actionCell(r){return `<div class="record-actions"><button type="button" class="icon-action icon-view" data-detail="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" data-edit="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button><button type="button" class="icon-action icon-delete" data-delete-bulletin="${r.id}" data-delete-label="${esc(r.number)}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div>`}
 function rowRecent(r){const unread=unreadFor(r.id);return `<tr><td><b>${esc(r.number)}</b>${unread?` <span class=\"comment-unread\" title=\"${unread} comentario(s) nuevo(s)\">${unread>9?'9+':unread}</span>`:''}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
 const normalizeGlobalSearch=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const searchScopeLabels={
+  boletines:'boletines',
+  expedientes:'expedientes',
+  autoconsumos:'autoconsumos',
+  empresas:'asociados'
+};
+function updateHeaderSearchScope(){
+  const scope=searchScopeLabels[view],input=$('globalSearch');
+  input.value='';
+  input.placeholder=scope?`Buscar en ${scope}…`:'Boletines, expedientes, autoconsumos y asociados…';
+  input.setAttribute('aria-label',scope?`Buscar en ${scope}`:'Buscar en los cuatro módulos');
+  $('globalSearchForm').setAttribute('aria-label',scope?`Búsqueda en ${scope}`:'Búsqueda global');
+  closeGlobalSearch();
+  $('globalSearchGroups').replaceChildren();
+  $('globalSearchSummary').textContent='';
+}
 function globalSearchGroups(query){
   const terms=normalizeGlobalSearch(query).trim().split(/\s+/).filter(Boolean);
   if(!terms.length||!user)return [];
   const fileFields=r=>[r.number,r.company,r.client,r.address,r.type];
   const fileMeta=r=>[r.client,r.company,r.status];
   const modules=[
-    {title:'Boletines',rows:records,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openDetail},
-    {title:'Expedientes',rows:expRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openExpDetail},
-    {title:'Autoconsumos',rows:autoRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openAutoDetail},
-    {title:'Asociados',rows:associates,fields:r=>[r.nombre,r.codigo_empresa,r.cif_nif,r.direccion,r.cp,r.poblacion],name:r=>r.nombre,meta:r=>[r.codigo_empresa,r.poblacion],open:showAssociateResult}
+    {view:'boletines',title:'Boletines',rows:records,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openDetail},
+    {view:'expedientes',title:'Expedientes',rows:expRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openExpDetail},
+    {view:'autoconsumos',title:'Autoconsumos',rows:autoRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openAutoDetail},
+    {view:'empresas',title:'Asociados',rows:associates,fields:r=>[r.nombre,r.codigo_empresa,r.cif_nif,r.direccion,r.cp,r.poblacion],name:r=>r.nombre,meta:r=>[r.codigo_empresa,r.poblacion],open:showAssociateResult}
   ];
-  return modules.map(group=>({...group,rows:group.rows.filter(row=>{
+  return modules.filter(group=>view==='panel'||group.view===view).map(group=>({...group,rows:group.rows.filter(row=>{
     const haystack=normalizeGlobalSearch(group.fields(row).join(' '));
     return terms.every(term=>haystack.includes(term));
   })}));
@@ -81,7 +97,8 @@ function renderGlobalSearch({submitted=false}={}){
   if(!query&&!submitted){closeGlobalSearch();return;}
   const groups=globalSearchGroups(query), host=$('globalSearchGroups');
   const count=groups.reduce((sum,group)=>sum+group.rows.length,0);
-  $('globalSearchSummary').textContent=!query?'Escribe lo que quieres buscar.':count===0?'No hay resultados en los cuatro módulos.':`${count} ${count===1?'resultado':'resultados'}`;
+  const scope=searchScopeLabels[view];
+  $('globalSearchSummary').textContent=!query?'Escribe lo que quieres buscar.':count===0?`No hay resultados en ${scope||'los cuatro módulos'}.`:`${count} ${count===1?'resultado':'resultados'}`;
   const fragment=document.createDocumentFragment();
   for(const group of groups){
     const section=document.createElement('section');
@@ -244,7 +261,7 @@ function renderModuleStatusCards(){
 }
 
 function render(){renderStatus();renderModuleStatusCards();renderAutoAnalytics();renderAutoStatusNav();renderAutoTables();renderExpAnalytics();renderExpStatusNav();renderExpTables();$('autoStatusFilter').innerHTML='<option value="">Todos los estados</option>'+AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');renderAnalytics();renderStats();renderStatusNav();renderTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');const old=$('statusFilter').value;$('statusFilter').innerHTML='<option value="">Todos los estados</option>'+STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('statusFilter').value=old;renderActivity()}
-function show(v){view=v;$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}window.scrollTo({top:0,behavior:'smooth'})}
+function show(v){const changed=view!==v;view=v;if(changed)updateHeaderSearchScope();$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}window.scrollTo({top:0,behavior:'smooth'})}
 function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');$('boletinDialog').showModal()}
 async function saveBulletin(e){e.preventDefault();const submit=$('boletinForm').querySelector('[type="submit"]');submit.disabled=true;try{const id=$('recordId').value,old=records.find(x=>x.id===id),status=$('status').value;let notes=$('notes').value.trim();const folder=$('folder').value.trim();if(folder)notes+=(notes?'\n':'')+`[Ruta documental: ${folder}]`;const payload={referencia:$('number').value.trim(),estado:status,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,fecha_facturacion:$('billingDate').value?new Date($('billingDate').value+'T12:00:00').toISOString():null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:notes||null,updated_at:new Date().toISOString()};if(!id){payload.creado_por=user.id;if(status==='2. En preparación')payload.preparado_por=user.id}if(status==='3. Revisar'&&old?.status!=='3. Revisar')payload.revisado_por=user.id;let q=id?sb.from('boletines').update(payload).eq('id',id):sb.from('boletines').insert(payload);const {error}=await q;if(error)throw error;if(id&&old?.status!==status)await logHistory(id,`Estado cambiado: ${old.status} → ${status}`,old.status,status);if(!id)toast('Boletín creado correctamente');else toast('Boletín actualizado');$('boletinDialog').close();await load()}catch(err){toast(`No se ha podido guardar: ${err.message||err}`)}finally{submit.disabled=false}}
 const ASSOCIATE_FORMAT_ERRORS={

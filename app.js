@@ -168,8 +168,80 @@ function render(){renderStatus();renderModuleStatusCards();renderAutoAnalytics()
 function show(v){view=v;$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}window.scrollTo({top:0,behavior:'smooth'})}
 function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');$('boletinDialog').showModal()}
 async function saveBulletin(e){e.preventDefault();const submit=$('boletinForm').querySelector('[type="submit"]');submit.disabled=true;try{const id=$('recordId').value,old=records.find(x=>x.id===id),status=$('status').value;let notes=$('notes').value.trim();const folder=$('folder').value.trim();if(folder)notes+=(notes?'\n':'')+`[Ruta documental: ${folder}]`;const payload={referencia:$('number').value.trim(),estado:status,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,fecha_facturacion:$('billingDate').value?new Date($('billingDate').value+'T12:00:00').toISOString():null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:notes||null,updated_at:new Date().toISOString()};if(!id){payload.creado_por=user.id;if(status==='2. En preparación')payload.preparado_por=user.id}if(status==='3. Revisar'&&old?.status!=='3. Revisar')payload.revisado_por=user.id;let q=id?sb.from('boletines').update(payload).eq('id',id):sb.from('boletines').insert(payload);const {error}=await q;if(error)throw error;if(id&&old?.status!==status)await logHistory(id,`Estado cambiado: ${old.status} → ${status}`,old.status,status);if(!id)toast('Boletín creado correctamente');else toast('Boletín actualizado');$('boletinDialog').close();await load()}catch(err){toast(`No se ha podido guardar: ${err.message||err}`)}finally{submit.disabled=false}}
-async function saveAssociate(e){e.preventDefault();const form=$('companyForm'),btn=form.querySelector('[type=submit]'),id=$('companyId').value;const nombre=$('companyName').value.trim();if(!form.reportValidity())return;btn.disabled=true;const payload={nombre,codigo_empresa:$('companyCode').value.trim(),cif_nif:$('companyTaxId').value.trim(),direccion:$('companyAddress').value.trim(),cp:$('companyPostal').value.trim(),poblacion:$('companyTown').value.trim(),comarca:$('companyRegion').value.trim(),provincia:$('companyProvince').value.trim(),telefono_contacto:$('companyPhone').value.trim(),correo_electronico:$('companyEmail').value.trim(),numero_trabajadores:Number($('companyWorkers').value),fecha_creacion:$('companyCreatedDate').value};try{const existing=associates.find(a=>a.id!==id&&(a.nombre.toLocaleLowerCase()===nombre.toLocaleLowerCase()||String(a.codigo_empresa||'').toLocaleLowerCase()===payload.codigo_empresa.toLocaleLowerCase()||String(a.cif_nif||'').toLocaleLowerCase()===payload.cif_nif.toLocaleLowerCase()));if(existing)throw new Error('Ya existe un asociado con la misma razón social, código de empresa o CIF/NIF.');let query=id?sb.from('asociados').update(payload).eq('id',id):sb.from('asociados').insert({...payload,created_by:user.id});const {error}=await query;if(error){if(error.code==='23505')throw new Error('Ya existe un asociado con ese código, razón social o CIF/NIF.');throw error}$('companyDialog').close();form.reset();$('companyId').value='';await load();toast(id?'Ficha del asociado actualizada':'Asociado añadido correctamente')}catch(err){toast(`No se pudo guardar el asociado: ${err.message||err}`)}finally{btn.disabled=false}}
-function editAssociate(id){const a=associates.find(x=>x.id===id);if(!a)return;const fields={companyId:a.id,companyCode:a.codigo_empresa,companyName:a.nombre,companyTaxId:a.cif_nif,companyAddress:a.direccion,companyPostal:a.cp,companyTown:a.poblacion,companyRegion:a.comarca,companyProvince:a.provincia,companyPhone:a.telefono_contacto,companyEmail:a.correo_electronico,companyWorkers:a.numero_trabajadores,companyCreatedDate:a.fecha_creacion};$('companyForm').reset();Object.entries(fields).forEach(([key,value])=>$(key).value=value??'');$('companyModalTitle').textContent='Editar asociado';$('companyDialog').showModal()}
+const ASSOCIATE_FORMAT_ERRORS={
+  companyTaxId:{
+    valid:value=>/^(?:\d{8}[A-Z]|[XYZ]\d{7}[A-Z]|[KLM][A-Z0-9]{7}[A-Z]|[ABCDEFGHJNPQRSUVW]\d{7}[A-Z0-9])$/.test(value.toUpperCase()),
+    message:'Introduce un CIF, NIF o NIE con un formato válido (9 caracteres).'
+  },
+  companyPostal:{valid:value=>/^\d{5}$/.test(value),message:'El código postal debe tener 5 cifras.'},
+  companyPhone:{valid:value=>{
+    const compact=value.replace(/[\s().-]/g,'');
+    return /^\d{9}$/.test(compact)||/^(?:\+|00)[1-9]\d{7,14}$/.test(compact);
+  },message:'Escribe 9 cifras o añade el prefijo internacional, por ejemplo +34.'}
+};
+function setAssociateFormatError(id,message){
+  const input=$(id),error=$(`${id}Error`);
+  input.setCustomValidity(message);
+  if(message)input.setAttribute('aria-invalid','true');
+  else input.removeAttribute('aria-invalid');
+  error.textContent=message;
+  error.hidden=!message;
+}
+function validateAssociateField(id,required=false){
+  const {valid,message}=ASSOCIATE_FORMAT_ERRORS[id],value=$(id).value.trim();
+  const error=value?(valid(value)?'':message):(required?'Completa este campo.':'');
+  setAssociateFormatError(id,error);
+  return !error;
+}
+function resetAssociateForm(){
+  $('companyForm').reset();
+  Object.keys(ASSOCIATE_FORMAT_ERRORS).forEach(id=>setAssociateFormatError(id,''));
+  $('companySaveMessage').textContent='';
+}
+async function saveAssociate(e){
+  e.preventDefault();
+  const form=$('companyForm'),btn=form.querySelector('[type=submit]'),id=$('companyId').value;
+  const message=$('companySaveMessage');
+  if(btn.disabled)return;
+  message.textContent='';
+  Object.keys(ASSOCIATE_FORMAT_ERRORS).forEach(key=>validateAssociateField(key,true));
+  if(!form.reportValidity())return;
+  const payload={
+    nombre:$('companyName').value.trim(),codigo_empresa:$('companyCode').value.trim(),
+    cif_nif:$('companyTaxId').value.trim().toUpperCase(),direccion:$('companyAddress').value.trim(),
+    cp:$('companyPostal').value.trim(),poblacion:$('companyTown').value.trim(),
+    comarca:$('companyRegion').value.trim(),provincia:$('companyProvince').value.trim(),
+    telefono_contacto:$('companyPhone').value.trim(),correo_electronico:$('companyEmail').value.trim(),
+    numero_trabajadores:Number($('companyWorkers').value),fecha_creacion:$('companyCreatedDate').value
+  };
+  btn.disabled=true;
+  try{
+    const same=(a,b)=>String(a??'').trim().toLocaleLowerCase()===b.toLocaleLowerCase();
+    const existing=associates.find(a=>a.id!==id&&(same(a.nombre,payload.nombre)||same(a.codigo_empresa,payload.codigo_empresa)||same(a.cif_nif,payload.cif_nif)));
+    if(existing)throw new Error('Ya existe un asociado con la misma razón social, código de empresa o CIF/NIF.');
+    const query=id?sb.from('asociados').update(payload).eq('id',id):sb.from('asociados').insert({...payload,created_by:user.id});
+    const {data:saved,error}=await query.select('id').maybeSingle();
+    if(error){
+      if(error.code==='23505')throw new Error('Ya existe un asociado con ese código, razón social o CIF/NIF.');
+      if(error.code==='42501')throw new Error('Tu cuenta no tiene permiso para guardar esta ficha.');
+      throw error;
+    }
+    if(!saved?.id||(id&&saved.id!==id))throw new Error('Puede que la ficha ya no exista o que tu cuenta no tenga permiso para editarla.');
+    $('companyDialog').close();
+    resetAssociateForm();
+    try{
+      await load();
+    }catch{
+      toast('Se guardó la ficha, pero no se pudo actualizar el directorio. Recarga la página.');
+      return;
+    }
+    toast(id?'Ficha del asociado actualizada':'Asociado añadido correctamente');
+  }catch(err){
+    message.textContent=`No se pudo guardar el asociado. ${err.message||err}`;
+    message.scrollIntoView({block:'nearest'});
+  }finally{btn.disabled=false}
+}
+function editAssociate(id){const a=associates.find(x=>x.id===id);if(!a)return;const fields={companyId:a.id,companyCode:a.codigo_empresa,companyName:a.nombre,companyTaxId:a.cif_nif,companyAddress:a.direccion,companyPostal:a.cp,companyTown:a.poblacion,companyRegion:a.comarca,companyProvince:a.provincia,companyPhone:a.telefono_contacto,companyEmail:a.correo_electronico,companyWorkers:a.numero_trabajadores,companyCreatedDate:a.fecha_creacion};resetAssociateForm();Object.entries(fields).forEach(([key,value])=>$(key).value=value??'');$('companyModalTitle').textContent='Editar asociado';$('companyDialog').showModal()}
 async function deleteBulletin(id,label,button){if(!confirm(`¿Seguro que quieres eliminar el boletín «${label}»? También se borrarán sus comentarios e historial. Esta acción no se puede deshacer.`))return;if(button)button.disabled=true;try{for(const table of ['comentarios','historial_boletines']){const {error}=await sb.from(table).delete().eq('boletin_id',id);if(error)throw error}const {error}=await sb.from('boletines').delete().eq('id',id);if(error)throw error;if(activeDetail===id){$('detailDialog')?.close();activeDetail=null}await load();toast('Boletín eliminado correctamente')}catch(err){toast(`No se pudo eliminar el boletín: ${err.message||err}`);if(button)button.disabled=false}}
 async function deleteAuto(id,label,button){if(!confirm(`¿Seguro que quieres eliminar el autoconsumo «${label}»? También se borrarán sus comentarios e historial. Esta acción no se puede deshacer.`))return;if(button)button.disabled=true;try{for(const table of ['comentarios_autoconsumos','historial_autoconsumos']){const {error}=await sb.from(table).delete().eq('autoconsumo_id',id);if(error)throw error}const {error}=await sb.from('autoconsumos').delete().eq('id',id);if(error)throw error;if(activeAutoDetail===id){$('autoDetailDialog')?.close();activeAutoDetail=null}await load();toast('Autoconsumo eliminado correctamente')}catch(err){toast(`No se pudo eliminar el autoconsumo: ${err.message||err}`);if(button)button.disabled=false}}
 async function deleteExp(id,label,button){if(!confirm(`¿Seguro que quieres eliminar el expediente «${label}»? También se borrarán sus comentarios e historial. Esta acción no se puede deshacer.`))return;if(button)button.disabled=true;try{for(const table of ['comentarios_expedientes','historial_expedientes']){const {error}=await sb.from(table).delete().eq('expediente_id',id);if(error)throw error}const {error}=await sb.from('expedientes').delete().eq('id',id);if(error)throw error;if(activeExpDetail===id){$('expDetailDialog')?.close();activeExpDetail=null}await load();toast('Expediente eliminado correctamente')}catch(err){toast(`No se pudo eliminar el expediente: ${err.message||err}`);if(button)button.disabled=false}}
@@ -244,7 +316,12 @@ function renderDailyMotivation(){
 }
 async function startApp(){const {data,error}=await sb.auth.getUser();if(error)throw error;user=data.user;if(!user){$('appShell').hidden=true;$('loginScreen').hidden=false;return}await ensureWorkerProfile();renderDailyMotivation();$('loginScreen').hidden=true;$('appShell').hidden=false;$('userEmail').textContent=user.email;$('authBtn').textContent='Cerrar sesión';$('authBtn').onclick=async()=>{await sb.auth.signOut();$('appShell').hidden=true;$('loginScreen').hidden=false;location.reload()};await load();if(channel)sb.removeChannel(channel);const refreshOpenCommentPanel=(kind)=>{if(kind==='bulletin'&&activeDetail&&$('detailDialog').open)openDetail(activeDetail);if(kind==='auto'&&activeAutoDetail&&$('autoDetailDialog').open)openAutoDetail(activeAutoDetail);if(kind==='exp'&&activeExpDetail&&$('expDetailDialog').open)openExpDetail(activeExpDetail)};channel=sb.channel('boletines-pro-live').on('postgres_changes',{event:'*',schema:'public',table:'boletines'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'autoconsumos'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'expedientes'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'comentarios'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('bulletin');refreshOpenChat('bulletin')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_autoconsumos'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('auto');refreshOpenChat('auto')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_expedientes'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('exp');refreshOpenChat('exp')}).on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>load().catch(e=>toast(e.message))).subscribe()}
 $('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{$('chatSend').disabled=!$('chatMessageText').value.trim()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>renderChatTab(b.dataset.chatTab)));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
-['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus='';renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus='';renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus='';renderStatusNav();renderTables()});$('globalSearch').addEventListener('input',()=>{if($('globalSearch').value&&view!=='boletines')show('boletines');renderTables()});$('addCompany').addEventListener('click',()=>{$('companyForm').reset();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=new Date().toISOString().slice(0,10);$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
+['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus='';renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus='';renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus='';renderStatusNav();renderTables()});$('globalSearch').addEventListener('input',()=>{if($('globalSearch').value&&view!=='boletines')show('boletines');renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=new Date().toISOString().slice(0,10);$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
+for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
+  $(id).addEventListener('blur',()=>validateAssociateField(id));
+  $(id).addEventListener('input',()=>{if($(id).getAttribute('aria-invalid')==='true')validateAssociateField(id)});
+}
+
 
 // Exportación independiente de registros en Facturación por módulo y rango de fecha de facturación.
 let exportBillingKind='bulletin';

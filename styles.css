@@ -1774,3 +1774,74 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
   .app-shell > aside.sidebar :is(.nav, .nav-chevron) { transition: none !important; }
   .app-shell > aside.sidebar .nav:hover { transform: none; }
 }
+
+/* Los tres listados: filtros agrupados y más espacio para los registros. */
+.module-refresh{--ink:#102943;--muted:#526881;--thin:#dce6ef;--teal:#086b67;--pale:#e4f6f4;min-width:0;container-type:inline-size}
+.module-register-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px 7px;min-width:0;color:var(--ink)}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filters{padding:0!important;gap:7px!important;margin:0 12px 8px!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-width:0}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register :is(.filter-search,.filters select,.filter-clear){min-height:44px!important;height:44px!important;max-width:100%;border-radius:8px;background:#f8fbfd!important;border-color:#dce6ef!important;color:var(--ink)!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filter-search{min-width:160px;padding-left:9px!important;gap:5px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filter-search input{font-size:12px!important;min-width:0}
+.module-search-icon{display:grid;place-items:center!important;flex:0 0 18px;color:#52708c!important}
+.module-search-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filters select{font-size:12px!important;padding:5px 8px;min-width:132px;width:min(36%,205px)}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filter-clear{font-size:12px!important;padding:0 9px!important;background:#e9f7f4!important;color:#096560!important}
+.module-scroll-hint{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:#4c647b;padding:0 12px 7px;font-size:10px;font-weight:650}
+.module-scroll-hint span{font-size:13px;line-height:1;color:#136c77}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .table-wrap{scrollbar-gutter:auto;scrollbar-color:#a7bdcf #eef4f7}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register table{min-width:935px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register thead th{background:#16435b!important;color:#fff!important;border-right:1px solid #294f63!important;border-bottom:1px solid #294f63!important;padding:9px 9px!important;white-space:normal;font-size:11px!important;letter-spacing:0!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register tbody td{background:#fff!important;border-bottom:1px solid #e4edf3!important;padding:6px 9px!important;font-size:12px!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register tbody tr:nth-child(even) td{background:#f7fafc!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .chat-col{padding:3px!important;width:46px!important;min-width:46px!important;max-width:46px!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .table-date-input{width:120px!important;min-width:120px!important;min-height:32px!important;padding:4px 5px!important;font-size:12px!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register select.status-control{min-width:138px!important;max-width:185px!important;width:100%;min-height:30px!important;padding:4px 18px 4px 7px!important;font-size:11px!important}
+.module-register .row-associate-email{gap:2px;min-width:123px}.module-register .row-associate-name{font-size:12px;font-weight:720}.module-register .row-email-button{min-height:25px;font-size:10px;padding:2px 5px;gap:4px}
+.module-register .row-email-button svg{width:13px;height:13px}
+.module-register .workflow-petition-input{width:126px;min-width:110px;font-size:12px!important}
+.module-register .column-resize-handle:after{height:42%;background:#8fa8ba;width:1px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero{background:none;box-shadow:none;margin-bottom:12px;border-radius:0}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero h1{color:#102943!important;font-size:36px!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero .page-subtitle{color:#526881!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero>.btn.primary{background:#08746d!important;color:#fff!important;box-shadow:none!important;border-color:transparent!important}
+.module-register .column-resize-handle:after{background:#9bb7ca}
+.module-register :is(td,th):nth-child(4){font-weight:800!important}
+.module-row-status{position:relative;background:color-mix(in srgb,var(--module-state) 13%,white);color:#183c57;border-radius:9px;border:1px solid color-mix(in srgb,var(--module-state) 44%,white);box-shadow:inset 3px 0 var(--module-state);min-height:35px;display:flex;align-items:center;min-width:142px;width:100%;max-width:189px}
+.module-row-status:focus-within{outline:2px solid #08746d;outline-offset:2px}
+.module-row-status .status-value{display:block;pointer-events:none;white-space:normal;font-size:11px;line-height:1.2;font-weight:750;padding:5px 20px 5px 9px;hyphens:none;word-break:normal;overflow-wrap:normal;min-width:0}
+.module-row-status::after{content:'';position:absolute;right:8px;top:calc(50% - 4px);height:5px;width:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);pointer-events:none}
+.module-row-status .status-control{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important}
+.module-register .filters input::placeholder{color:#5d7388;opacity:1}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero{min-height:88px!important;gap:12px;padding:8px 0!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero .eyebrow{color:#176a63;letter-spacing:.15em;font-size:10px}
+.module-hero .eyebrow span{padding:0 3px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero h1{line-height:1.11;margin:0 0 5px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero .page-subtitle{font-size:13px!important;margin:0}
+:is(#listView,#autoconsumosView,#expedientesView) .module-hero>.btn.primary{min-height:44px;flex:none;white-space:nowrap}
+.module-register-head h2{font-size:16px;letter-spacing:-.02em;margin:0;color:#122943}
+.module-active-filter{font-size:11px;color:#0c5d57;background:#e6f6f3;padding:3px 8px;border-radius:6px;font-weight:720;text-align:right}
+.module-register .module-scroll-hint[hidden],.module-active-filter[hidden]{display:none!important}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filters{flex-wrap:wrap}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register .filter-clear{width:auto}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register :is(.filter-search,.filters select,.filter-clear,.billing-export-btn){min-height:44px!important}
+.module-register .filters [data-export-billing]{min-height:44px}
+:is(#listView,#autoconsumosView,#expedientesView) .module-register tbody tr:hover td{background:#eaf8f6!important}
+:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(4){white-space:normal;min-width:110px}
+:is(#listView,#autoconsumosView,#expedientesView).module-special .module-register table{min-width:1150px}
+@container (max-width:565px){
+ :is(#listView,#autoconsumosView,#expedientesView) .module-hero{flex-wrap:wrap;justify-content:space-between}
+ :is(#listView,#autoconsumosView,#expedientesView) .module-hero h1{font-size:30px!important}
+ :is(#listView,#autoconsumosView,#expedientesView) .module-register .filters .filter-search{flex-basis:100%}
+ :is(#listView,#autoconsumosView,#expedientesView) .module-register .filters select{flex:1;width:auto;min-width:100px}
+ .module-register-head{flex-wrap:wrap}
+}
+@media(forced-colors:active){.module-row-status .status-control{position:static;opacity:1}.module-row-status .status-value,.module-row-status:after{display:none}}
+
+.module-register .table-wrap:focus-visible{outline:2px solid #147c76!important;outline-offset:-2px}
+
+:is(#listView,#autoconsumosView,#expedientesView) .panel.module-register{padding:0!important;border-radius:14px!important;border:1px solid #dce6ef!important;box-shadow:0 3px 16px #12294b08!important}
+:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(4){min-width:125px}
+.module-date{position:relative;display:inline-flex;align-items:center;min-width:120px;min-height:36px;padding:0 9px;background:#fff;border-radius:9px;box-shadow:inset 0 0 0 1px #d8e3ed;vertical-align:middle;white-space:nowrap}
+.module-date>span{pointer-events:none}
+:is(#listView,#autoconsumosView,#expedientesView) .module-date input{position:absolute;inset:0;width:100%!important;min-width:0!important;height:100%;border:0;color:transparent;background:transparent;box-shadow:none}
+:is(#listView,#autoconsumosView,#expedientesView) .module-date input:focus{color:#17283f;background:#fff}

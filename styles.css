@@ -1664,3 +1664,113 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .tracking-document{display:grid!important;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:8px;margin:0!important;padding:6px 0;border-top:1px solid #e3eaf2}.tracking-document select{margin:0!important;min-height:36px;padding:4px 6px;width:100%}.checklist-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}.checklist-actions [hidden]{display:none!important}.checklist-actions span{color:#536a86;font-size:12px}
 @media(max-width:720px){.tracking-grid{grid-template-columns:1fr}.tracking-panel{padding:13px}.tracking-work,.tracking-queue{min-height:44px}}
 @media(max-width:420px){.tracking-document{grid-template-columns:minmax(0,1fr) 143px}.tracking-work{align-items:flex-start}}
+
+/* Navegación: textura diagonal, marca luminosa y selección turquesa. */
+.app-shell > aside.sidebar {
+  box-shadow: inset -1px 0 rgba(174, 228, 246, .12) !important;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 46px, rgba(164, 218, 247, .07) 46px 47px),
+    radial-gradient(ellipse at 94% 8%, rgba(31, 189, 214, .22), transparent 45%),
+    radial-gradient(ellipse at 8% 72%, rgba(42, 113, 210, .25), transparent 42%),
+    linear-gradient(159deg, #0c1e39 4%, #0d2a4d 55%, #0d455b 100%) !important;
+}
+.app-shell > aside.sidebar::before,
+.app-shell > aside.sidebar::after { content: none !important; }
+.app-shell > aside.sidebar .brand {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-height: 0 !important;
+  gap: 11px !important;
+  padding: 5px 8px 14px !important;
+  margin: 0 0 5px !important;
+  border-bottom: 0 !important;
+}
+.app-shell > aside.sidebar .brandmark {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  flex: 0 0 44px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(140deg, #29d2e4, #0cb0c7 63%, #0895a8) !important;
+  color: #062b40 !important;
+  box-shadow: inset 0 1px rgba(213, 255, 255, .36), 0 6px 18px rgba(6, 207, 233, .35) !important;
+}
+.app-shell > aside.sidebar .brandmark svg {
+  width: 19px !important;
+  height: 25px !important;
+  filter: drop-shadow(0 2px 1px rgba(1, 44, 57, .25)) !important;
+}
+.app-shell > aside.sidebar .brand-copy {
+  width: auto !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+}
+.app-shell > aside.sidebar .brand-copy strong {
+  font-size: 19px !important;
+  letter-spacing: -.4px !important;
+}
+.app-shell > aside.sidebar .brand-copy em { color: #4cdeea !important; }
+.app-shell > aside.sidebar .brand-copy small {
+  color: #9be0ee !important;
+  font-weight: 750;
+  letter-spacing: .22em !important;
+}
+.app-shell > aside.sidebar .side-group-title {
+  color: #a0b9cf !important;
+  letter-spacing: .19em !important;
+}
+.app-shell > aside.sidebar .side-group-title > .group-mark { display: none !important; }
+.app-shell > aside.sidebar .nav { border-radius: 12px !important; }
+.app-shell > aside.sidebar .nav.active,
+.app-shell > aside.sidebar .archive-nav .nav.active {
+  background: linear-gradient(105deg, #24cce2, #24bacf 53%, #22acbf) !important;
+  color: #072c40 !important;
+  box-shadow: 0 6px 18px rgba(18, 204, 228, .25), inset 0 1px rgba(225, 252, 255, .28) !important;
+}
+.app-shell > aside.sidebar .nav.active::before { content: none !important; }
+.app-shell > aside.sidebar .nav.active :is(.nav-icon, .nav-chevron) { color: inherit !important; }
+.app-shell > aside.sidebar :is(.brand, .nav, .status-nav-item):focus-visible {
+  outline: 2px solid #b6f5ff;
+  outline-offset: 2px;
+}
+.app-shell > aside.sidebar .sidebar-note {
+  padding: 12px !important;
+  border: 1px solid rgba(192, 234, 247, .18) !important;
+  border-radius: 14px !important;
+  background: rgba(177, 227, 244, .10) !important;
+}
+.app-shell > aside.sidebar .sidebar-note p { color: #bdd4e5 !important; }
+.app-shell > aside.sidebar .note-icon { color: #6ff0e9; border-color: rgba(111, 240, 233, .62); }
+.app-shell > aside.sidebar .version { color: #a0b9cf !important; }
+@media screen and (min-width: 901px) {
+  .app-shell > aside.sidebar {
+    width: 250px !important;
+    min-width: 250px !important;
+    max-width: 250px !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    padding: 18px 13px 14px !important;
+  }
+}
+@media (max-width: 900px) {
+  .app-shell > aside.sidebar .brand { padding: 2px 4px 4px !important; margin: 0 !important; }
+  .app-shell > aside.sidebar .brandmark {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    flex-basis: 36px !important;
+    border-radius: 11px !important;
+  }
+  .app-shell > aside.sidebar .brandmark svg { width: 15px !important; height: 20px !important; }
+  .app-shell > aside.sidebar .brand-copy strong { font-size: 17px !important; }
+  .app-shell > aside.sidebar .nav:focus-visible { outline-offset: -3px; outline-color: #0a3547; box-shadow: 0 0 0 2px #b6f5ff inset !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell > aside.sidebar :is(.nav, .nav-chevron) { transition: none !important; }
+  .app-shell > aside.sidebar .nav:hover { transform: none; }
+}

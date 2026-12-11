@@ -880,6 +880,7 @@ select.status-control.state-colored{
 /* Asegurar que los contadores de comentarios se vean completos en cada módulo */
 .nav .unread-badge{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:22px;height:22px;padding:0 6px;margin-left:8px;align-items:center;justify-content:center;position:relative;z-index:2;border-radius:999px;background:#e53935;color:#fff;font-size:11px;font-weight:800;line-height:1;white-space:nowrap}
 .comment-unread{display:inline-flex!important;flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;margin-left:6px;align-items:center;justify-content:center;border-radius:999px;background:#e53935;color:#fff;font-size:11px;font-weight:800;line-height:1;white-space:nowrap}
+.comment-unread[hidden]{display:none!important}
 
 /* Chat lateral por registro, inspirado en la referencia aportada */
 .row-chat-button{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;position:relative;border:0;border-radius:8px;background:transparent;color:#159b91;cursor:pointer;padding:7px}

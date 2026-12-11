@@ -8,7 +8,7 @@ const STATUS_COLORS=['#e46b63','#2783df','#16a6a0','#e46b63','#f2b63d','#8a63dc'
 let selectedStatus='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb=null,user=null,records=[],profiles={},associates=[],view='panel',channel=null,activeDetail=null,activeChatKind=null,activeChatId=null,activeChatHistory=[],commentsByBulletin={},commentsByAuto={},commentsByExp={};
+let sb=null,user=null,records=[],profiles={},associates=[],view='panel',channel=null,activeDetail=null,activeChatKind=null,activeChatId=null,commentsByBulletin={},commentsByAuto={},commentsByExp={};
 const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),3500)};
 $('today').textContent=new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 function configured(){const c=window.BOLETINES_CONFIG;return !!(c?.SUPABASE_URL?.startsWith('https://')&&c.SUPABASE_ANON_KEY&&!c.SUPABASE_ANON_KEY.includes('TU-CLAVE'))}
@@ -22,21 +22,72 @@ function fromDb(r){const raw=r.observaciones||'';const m=raw.match(/(?:^|\r?\n|\
 function person(id){return id?(profiles[id]||'Nombre pendiente'):'—'}
 function commentMap(kind){return kind==='bulletin'?commentsByBulletin:kind==='auto'?commentsByAuto:commentsByExp}
 function readMarker(kind,id){const prefix=kind==='bulletin'?'bp-comments-seen':kind==='auto'?'bp-auto-comments-seen':'bp-exp-comments-seen';try{return Number(localStorage.getItem(`${prefix}:${user.id}:${id}`)||0)}catch{return 0}}
-function unreadFor(kind,id){return (commentMap(kind)[id]||[]).filter(x=>x.trabajador_id!==user.id&&new Date(x.created_at).getTime()>readMarker(kind,id)).length}
-function commentUnreadBadge(kind,id){const n=unreadFor(kind,id);return n?` <span class="comment-unread" title="${n} comentario(s) nuevo(s)">${n>9?'9+':n}</span>`:''}
+function unreadFor(kind,id){const seen=readMarker(kind,id);return (commentMap(kind)[id]||[]).filter(x=>x.trabajador_id!==user.id&&new Date(x.created_at).getTime()>seen).length}
+function commentUnreadBadge(kind,id){const n=unreadFor(kind,id);return ` <span ${n?'':'hidden'} class="comment-unread" data-comment-badge="${kind}" data-record-id="${esc(id)}" title="${n} comentario(s) nuevo(s)">${n>9?'9+':n||''}</span>`}
 function renderCommentBadges(){
  const specs=[['bulletin',commentsByBulletin,'boletines'],['auto',commentsByAuto,'autoconsumos'],['exp',commentsByExp,'expedientes']];
  specs.forEach(([kind,map,viewName])=>{const total=Object.keys(map).reduce((n,id)=>n+unreadFor(kind,id),0);const nav=document.querySelector(`.nav[data-view="${viewName}"]`);if(!nav)return;let b=nav.querySelector('.unread-badge');if(total){if(!b){b=document.createElement('span');b.className='unread-badge';const chev=nav.querySelector('.nav-chevron');if(chev)nav.insertBefore(b,chev);else nav.appendChild(b)}b.textContent=total>99?'99+':String(total);b.hidden=false}else if(b)b.remove()})
+ for(const button of document.querySelectorAll('[data-chat-open]')){
+  const {chatOpen:kind,recordId:id}=button.dataset,count=(commentMap(kind)[id]||[]).length,n=unreadFor(kind,id);
+  button.classList.toggle('has-comments',count>0);button.classList.toggle('has-unread',n>0);
+  button.title=count?`${count} comentario(s)`:'Abrir chat';
+  let amount=button.querySelector('i');
+  if(n){if(!amount){amount=document.createElement('i');button.append(amount);}amount.textContent=n>9?'9+':String(n);}
+  else amount?.remove();
+ }
+ for(const badge of document.querySelectorAll('[data-comment-badge]')){
+  const n=unreadFor(badge.dataset.commentBadge,badge.dataset.recordId);
+  badge.hidden=!n;badge.title=n?`${n} comentario(s) nuevo(s)`:'';badge.textContent=n>9?'9+':String(n||'');
+ }
 }
+// An immutable unique key avoids reordering during edits. The exact counts detect
+// truncation and most changes in membership; this is not a database snapshot.
+async function readComplete(table,columns='*',filter=q=>q){
+ const pageSize=250,rows=[];
+ let lastId,expected,pages=0;
+ for(;;){
+  let query=filter(sb.from(table).select(columns,lastId===undefined?{count:'exact'}:undefined));
+  if(lastId!==undefined)query=query.gt('id',lastId);
+  const {data,error,count}=await query.order('id',{ascending:true}).limit(pageSize);
+  if(error)throw error;
+  pages++;
+  if(lastId===undefined)expected=count;
+  if(!Number.isSafeInteger(expected)||expected<0||!Array.isArray(data))throw new Error('No se pudo comprobar el número total de registros.');
+  for(const row of data){
+   if(row.id==null||(lastId!==undefined&&row.id<=lastId))throw new Error('No se pudo comprobar el orden de todos los registros.');
+   rows.push(row);lastId=row.id;
+  }
+  if(rows.length>expected||(!data.length&&rows.length!==expected))throw new Error('Los registros cambiaron durante la consulta. Vuelve a intentarlo.');
+  if(rows.length===expected)break;
+ }
+ // For multiple pages, reject a list whose membership count changed while paging.
+ if(pages>1){
+  const {error,count}=await filter(sb.from(table).select('id',{count:'exact',head:true}));
+  if(error)throw error;
+  if(count!==expected)throw new Error('Los registros cambiaron durante la consulta. Vuelve a intentarlo.');
+ }
+ return rows;
+}
+const byRecent=(a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''));
 // Never let a slower, older load overwrite an already applied snapshot.
 let loadRequestId=0,lastAppliedLoadId=0;
 async function load(){
  const requestId=++loadRequestId;
- const [b,p,c,a,au,ex,ac,ec]=await Promise.all([sb.from('boletines').select('*').order('updated_at',{ascending:false}),sb.from('profiles').select('id,full_name'),sb.from('comentarios').select('boletin_id,trabajador_id,created_at').order('created_at',{ascending:false}),sb.from('asociados').select('*').order('nombre'),sb.from('autoconsumos').select('*').order('updated_at',{ascending:false}),sb.from('expedientes').select('*').order('updated_at',{ascending:false}),sb.from('comentarios_autoconsumos').select('autoconsumo_id,trabajador_id,created_at').order('created_at',{ascending:false}),sb.from('comentarios_expedientes').select('expediente_id,trabajador_id,created_at').order('created_at',{ascending:false})]);
+ const readAssociates=readComplete('asociados').catch(error=>{throw new Error(`No se pudo cargar el directorio de asociados: ${error.message||error}`);});
+ const [b,au,ex,p,a]=await Promise.all([
+  readComplete('boletines'),readComplete('autoconsumos'),readComplete('expedientes'),
+  readComplete('profiles','id,full_name'),readAssociates
+ ]);
  if(requestId<lastAppliedLoadId)return;
- if(b.error)throw b.error;if(p.error)throw p.error;if(c.error)throw c.error;if(a.error)throw new Error(`No se pudo cargar el directorio de asociados. Ejecuta primero supabase/asociados.sql. ${a.error.message}`);if(au.error)throw new Error(`No se pudieron cargar los autoconsumos. Ejecuta supabase/autoconsumos.sql. ${au.error.message}`);if(ex.error)throw new Error(`No se pudieron cargar los expedientes. Ejecuta supabase/expedientes.sql. ${ex.error.message}`);if(ac.error)throw new Error(`No se pudieron cargar los comentarios de autoconsumos: ${ac.error.message}`);if(ec.error)throw new Error(`No se pudieron cargar los comentarios de expedientes: ${ec.error.message}`);
  lastAppliedLoadId=requestId;
- autoRecords=(au.data||[]).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));expRecords=(ex.data||[]).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));records=(b.data||[]).map(fromDb);profiles=Object.fromEntries((p.data||[]).filter(x=>x.full_name).map(x=>[x.id,x.full_name]));associates=a.data||[];commentsByBulletin={};commentsByAuto={};commentsByExp={};(c.data||[]).forEach(x=>(commentsByBulletin[x.boletin_id]??=[]).push(x));(ac.data||[]).forEach(x=>(commentsByAuto[x.autoconsumo_id]??=[]).push(x));(ec.data||[]).forEach(x=>(commentsByExp[x.expediente_id]??=[]).push(x));render()}
+ autoRecords=au.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));expRecords=ex.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));
+ records=b.sort(byRecent).map(fromDb);profiles=Object.fromEntries(p.filter(x=>x.full_name).map(x=>[x.id,x.full_name]));
+ associates=a.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'','es'));render();
+ // Unread indicators do not block fetching or saving records.
+ for(const kind of Object.keys(RELATED_TABLES))void refreshCommentMeta(kind);
+}
+
+
 function countsByStatus(){return STATUSES.map(s=>records.filter(r=>r.status===s).length)}
 function renderStatusNav(){
   const host=$('bulletinStatusNav'); if(!host)return;
@@ -57,7 +108,7 @@ function moduleActionCell(r,kind){
 }
 
 function actionCell(r){return `<div class="record-actions"><button type="button" class="icon-action icon-view" data-detail="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" data-edit="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button><button type="button" class="icon-action icon-delete" data-delete-bulletin="${r.id}" data-delete-label="${esc(r.number)}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div>`}
-function rowRecent(r){const unread=unreadFor(r.id);return `<tr><td><b>${esc(r.number)}</b>${unread?` <span class=\"comment-unread\" title=\"${unread} comentario(s) nuevo(s)\">${unread>9?'9+':unread}</span>`:''}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
+function rowRecent(r){return `<tr><td><b>${esc(r.number)}</b>${commentUnreadBadge('bulletin',r.id)}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
 const normalizeSearch=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const searchTerms=query=>normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
 function matchSearch(terms,fields){
@@ -225,7 +276,7 @@ $('dismissSaveNotice').addEventListener('click',()=>{
  if(target){target.setAttribute('tabindex','-1');target.focus();}
  $('saveNotice').hidden=true;$('saveNoticeText').textContent='';
 });
-async function saveInitialHistory(table,values){
+async function saveHistory(table,values){
  try{const {error}=await sb.from(table).insert(values);return !error;}
  catch{return false;}
 }
@@ -235,7 +286,8 @@ async function finishRecordSave(kind,dialogId,{createdId,isNew=Boolean(createdId
  try{await load();if(createdId)filtersCleared=revealNewRecord(kind,createdId);}
  catch{refreshed=false;}
  if(!historySaved){
-  showSaveNotice(`Se guardó ${label}, pero no se pudo registrar el historial inicial. No vuelvas a crear la ficha.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
+  if(isNew)showSaveNotice(`Se guardó ${label}, pero no se pudo registrar el historial inicial. No vuelvas a crear la ficha.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
+  else showSaveNotice(`Se guardaron los cambios, pero no se pudo confirmar el movimiento en el historial. No repitas el cambio.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
   return;
  }
  if(!refreshed){toast('Cambios guardados. Recarga la página para actualizar la lista.');return;}
@@ -313,7 +365,15 @@ const AUTO_SERVICE_COST_OPTIONS=["AUTO 01 sin preparación de memoria","AUTO 02 
 function billingCostControl(kind,id,value){const options=kind==='auto'?AUTO_SERVICE_COST_OPTIONS:SERVICE_COST_OPTIONS;return `<select class="billing-cost-select" data-billing-cost="${kind}" data-record-id="${id}" aria-label="Coste servicio"><option value="">Seleccionar coste…</option>${options.map(x=>`<option value="${esc(x)}" ${value===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
 function billingHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="chat-col">Chat</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Coste servicio</th><th>Notas</th><th>Estado</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
 function billingRow(r,kind){const createdBy=person(r.created_by)||'No registrado';const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr><td class="chat-col">${chatButton(kind,r)}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${billingTextField(kind,r.id,'notas_facturacion',r.notas_facturacion,'Escribir notas…')}</td><td>${billingStatusControl(r,kind)}</td><td>${esc(createdBy)}</td><td>${action}</td></tr>`}
-async function saveBillingData(kind,id,field,value,control){control.disabled=true;try{await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value});await load();toast('Dato de facturación guardado')}catch(err){toast(`No se pudo guardar: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
+async function saveBillingData(kind,id,field,value,control){
+ control.disabled=true;
+ try{
+  await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value});
+  try{await load();toast('Dato de facturación guardado');}
+  catch{showSaveNotice('El dato de facturación se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.');}
+ }catch(err){toast(`No se pudo guardar: ${err.message||err}`);await load().catch(()=>{});}
+ finally{control.disabled=false;}
+}
 
 
 function resizeStorageKey(){return `bp-column-widths:${user?.id||'local'}`}
@@ -395,7 +455,7 @@ function renderCompanies(){
 
 
 let activeAutoDetail=null;
-async function openAutoDetail(id,refresh=false){if(!refresh)activeAutoDetail=id;const r=autoRecords.find(x=>x.id===id);if(!r)return;$('autoDetailTitle').textContent=`${r.number} · ${r.company}`;$('autoDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;let data;try{data=await fetchRecordComments('auto',id)}catch(err){$('autoCommentsList').innerHTML=`<div class="empty">${esc(err.message)}</div>`;toast(err.message);return}if(activeAutoDetail!==id||(refresh&&!$('autoDetailDialog').open))return;commentsByAuto[id]=data.comments;markRecordCommentsRead('auto',id,data.comments);renderCommentBadges();renderAutoTables();$('autoCommentsList').innerHTML=renderCommentItems(data.comments);$('autoHistoryList').innerHTML=renderHistoryItems(data.history);if(!refresh){$('autoCommentText').value='';$('autoDetailDialog').showModal()}}
+async function openAutoDetail(id,refresh=false){if(refresh&&!detailParts('auto').dialog.open)return;const r=autoRecords.find(x=>x.id===id);if(!r){if(refresh)detailParts('auto').dialog.close();return;}if(!refresh)activeAutoDetail=id;$('autoDetailTitle').textContent=`${r.number} · ${r.company}`;$('autoDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;await openDetailSections('auto',id,refresh)}
 async function addAutoComment(){
  const button=$('addAutoComment'),input=$('autoCommentText'),raw=input.value,id=activeAutoDetail;
  if(!raw.trim()||!id||button.disabled)return;
@@ -434,15 +494,15 @@ async function saveAuto(e){
    const result=await sb.from(RECORD_TABLES.auto).insert({...patch,updated_at:new Date().toISOString()}).select('id').single();
    if(result.error)throw result.error;
    createdId=result.data.id;
-   historySaved=await saveInitialHistory('historial_autoconsumos',{autoconsumo_id:createdId,trabajador_id:user.id,accion:'Autoconsumo creado',estado_nuevo:status});
+   historySaved=await saveHistory('historial_autoconsumos',{autoconsumo_id:createdId,trabajador_id:user.id,accion:'Autoconsumo creado',estado_nuevo:status});
   }
-  if(id&&patch.estado!==undefined)await sb.from('historial_autoconsumos').insert({autoconsumo_id:id,trabajador_id:user.id,accion:`Estado cambiado: ${old.status} → ${status}`,estado_anterior:old.status,estado_nuevo:status});
+  if(id&&patch.estado!==undefined)historySaved=await logStateChange('auto',id,old.status,status);
   await finishRecordSave('auto','autoconsumoDialog',{createdId,historySaved,label:'el autoconsumo',updated:'Autoconsumo actualizado'});
  }catch(err){showSaveError('autoconsumoForm',err);load().catch(()=>{})}finally{submit.disabled=false}
 }
 async function changeAutoStatus(id,status,control){await changeModuleStatus('auto',id,status,control)}
 let activeExpDetail=null;
-async function openExpDetail(id,refresh=false){if(!refresh)activeExpDetail=id;const r=expRecords.find(x=>x.id===id);if(!r)return;$('expDetailTitle').textContent=`${r.number} · ${r.company}`;$('expDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;let data;try{data=await fetchRecordComments('exp',id)}catch(err){$('expCommentsList').innerHTML=`<div class="empty">${esc(err.message)}</div>`;toast(err.message);return}if(activeExpDetail!==id||(refresh&&!$('expDetailDialog').open))return;commentsByExp[id]=data.comments;markRecordCommentsRead('exp',id,data.comments);renderCommentBadges();renderExpTables();$('expCommentsList').innerHTML=renderCommentItems(data.comments);$('expHistoryList').innerHTML=renderHistoryItems(data.history);if(!refresh){$('expCommentText').value='';$('expDetailDialog').showModal()}}
+async function openExpDetail(id,refresh=false){if(refresh&&!detailParts('exp').dialog.open)return;const r=expRecords.find(x=>x.id===id);if(!r){if(refresh)detailParts('exp').dialog.close();return;}if(!refresh)activeExpDetail=id;$('expDetailTitle').textContent=`${r.number} · ${r.company}`;$('expDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;await openDetailSections('exp',id,refresh)}
 async function addExpComment(){
  const button=$('addExpComment'),input=$('expCommentText'),raw=input.value,id=activeExpDetail;
  if(!raw.trim()||!id||button.disabled)return;
@@ -479,9 +539,9 @@ async function saveExp(e){
    const result=await sb.from(RECORD_TABLES.exp).insert({...patch,updated_at:new Date().toISOString()}).select('id').single();
    if(result.error)throw result.error;
    createdId=result.data.id;
-   historySaved=await saveInitialHistory('historial_expedientes',{expediente_id:createdId,trabajador_id:user.id,accion:'Expediente creado',estado_nuevo:status});
+   historySaved=await saveHistory('historial_expedientes',{expediente_id:createdId,trabajador_id:user.id,accion:'Expediente creado',estado_nuevo:status});
   }
-  if(id&&patch.estado!==undefined)await sb.from('historial_expedientes').insert({expediente_id:id,trabajador_id:user.id,accion:`Estado cambiado: ${old.status} → ${status}`,estado_anterior:old.status,estado_nuevo:status});
+  if(id&&patch.estado!==undefined)historySaved=await logStateChange('exp',id,old.status,status);
   await finishRecordSave('exp','expedienteDialog',{createdId,historySaved,label:'el expediente',updated:'Expediente actualizado'});
  }catch(err){showSaveError('expedienteForm',err);load().catch(()=>{})}finally{submit.disabled=false}
 }
@@ -505,7 +565,7 @@ for(const section of document.querySelectorAll('.module-refresh')){
  }
 }
 
-function render(){renderStatus();renderAutoAnalytics();renderAutoStatusNav();renderAutoTables();renderExpAnalytics();renderExpStatusNav();renderExpTables();renderAnalytics();renderStats();renderStatusNav();renderTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity();if(view==='panel')void refreshTracking()}
+function render(){renderStatus();renderAutoAnalytics();renderAutoStatusNav();renderExpAnalytics();renderExpStatusNav();renderAnalytics();renderStats();renderStatusNav();if(view==='boletines')renderTables();if(view==='autoconsumos')renderAutoTables();if(view==='expedientes')renderExpTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity();if(view==='panel')void refreshTracking()}
 function refreshDashboard(){
  if(!user||$('appShell').hidden||view!=='panel'||document.visibilityState!=='visible')return;
  load().catch(()=>{if(view==='panel'&&!$('appShell').hidden&&document.visibilityState==='visible')toast('No se pudieron actualizar las estadísticas. Se muestran los últimos datos cargados.');});
@@ -535,13 +595,16 @@ async function saveBulletin(e){
   if(!id)patch.creado_por=user.id;
   if(patch.estado==='2. En preparación')patch.preparado_por=user.id;
   if(patch.estado==='3. Revisar')patch.revisado_por=user.id;
+  let createdId=null,historySaved=true;
   if(id)await guardedUpdate(RECORD_TABLES.bulletin,old,patch,conditions);
   else{
-   const result=await sb.from(RECORD_TABLES.bulletin).insert({...patch,updated_at:new Date().toISOString()});
+   const result=await sb.from(RECORD_TABLES.bulletin).insert({...patch,updated_at:new Date().toISOString()}).select('id').single();
    if(result.error)throw result.error;
+   if(!result.data?.id)throw new Error('No se pudo confirmar que se creó la ficha.');
+   createdId=result.data.id;
   }
-  if(id&&patch.estado!==undefined)await logHistory(id,`Estado cambiado: ${old.status} → ${status}`,old.status,status);
-  await finishRecordSave('bulletin','boletinDialog',{isNew:!id,label:'el boletín',updated:'Boletín actualizado'});
+  if(id&&patch.estado!==undefined)historySaved=await logStateChange('bulletin',id,old.status,status);
+  await finishRecordSave('bulletin','boletinDialog',{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
  }catch(err){showSaveError('boletinForm',err);load().catch(()=>{})}finally{submit.disabled=false}
 }
 const ASSOCIATE_FORMAT_ERRORS={
@@ -643,8 +706,28 @@ async function deleteModuleRecord(kind,id,label,button,noun){
 async function deleteBulletin(id,label,button){if(await deleteModuleRecord('bulletin',id,label,button,'boletín')){if(activeDetail===id){$('detailDialog')?.close();activeDetail=null}}}
 async function deleteAuto(id,label,button){if(await deleteModuleRecord('auto',id,label,button,'autoconsumo')){if(activeAutoDetail===id){$('autoDetailDialog')?.close();activeAutoDetail=null}}}
 async function deleteExp(id,label,button){if(await deleteModuleRecord('exp',id,label,button,'expediente')){if(activeExpDetail===id){$('expDetailDialog')?.close();activeExpDetail=null}}}
-async function deleteAssociate(id,name,button){if(!confirm(`¿Seguro que quieres eliminar el asociado «${name}»? Los boletines existentes no se borrarán.`))return;if(button)button.disabled=true;try{const {error}=await sb.from('asociados').delete().eq('id',id);if(error)throw error;await load();toast('Asociado eliminado correctamente')}catch(err){toast(`No se pudo eliminar el asociado: ${err.message||err}`);if(button)button.disabled=false}}
-async function logHistory(id,action,from,to){const {error}=await sb.from('historial_boletines').insert({boletin_id:id,trabajador_id:user.id,accion:action,estado_anterior:from||null,estado_nuevo:to||null});if(error)console.warn('No se pudo registrar el historial',error)}
+async function deleteAssociate(id,name,button){
+ if(button?.disabled||!confirm(`¿Seguro que quieres eliminar el asociado «${name}»? Los boletines existentes no se borrarán.`))return;
+ if(button)button.disabled=true;
+ try{
+  const {data,error}=await sb.from('asociados').delete().eq('id',id).select('id').maybeSingle();
+  if(error)throw error;
+  if(data?.id!==id)throw new Error('La ficha ya no está disponible o tu cuenta no tiene permiso para borrarla.');
+  try{await load();toast('Asociado eliminado correctamente');}
+  catch{toast('Asociado eliminado. Recarga la página para actualizar el directorio.');}
+ }catch(err){toast(`No se pudo confirmar el borrado del asociado: ${err.message||err}`);}
+ finally{if(button)button.disabled=false;}
+}
+function logStateChange(kind,id,from,to,action=`Estado cambiado: ${from} → ${to}`){
+ const {history,key}=RELATED_TABLES[kind];
+ return saveHistory(history,{[key]:id,trabajador_id:user.id,accion:action,estado_anterior:from,estado_nuevo:to});
+}
+async function finishStatusWrite(historySaved,success){
+ let refreshed=true;
+ try{await load();}catch{refreshed=false;}
+ if(!historySaved)showSaveNotice(`El estado se guardó, pero no se pudo confirmar el movimiento en el historial. No repitas el cambio.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
+ else toast(refreshed?success:'El estado se guardó. Recarga la página para actualizar el listado.');
+}
 async function saveServiceCost(id,value,control){if(value&&!SERVICE_COST_OPTIONS.includes(value)){toast('Selecciona un coste de servicio válido.');return}control.disabled=true;try{await guardedUpdate('boletines',moduleRecord('bulletin',id),{coste_servicio:value||null});await load();toast('Coste de servicio guardado')}catch(err){toast(`No se pudo guardar el coste: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
 
 async function changeModuleStatus(kind,id,status,control){
@@ -656,13 +739,8 @@ async function changeModuleStatus(kind,id,status,control){
   if(kind==='bulletin'&&status==='2. En preparación')payload.preparado_por=user.id;
   if(kind==='bulletin'&&status==='3. Revisar')payload.revisado_por=user.id;
   await guardedUpdate(RECORD_TABLES[kind],old,payload,conditions);
-  const action=`Estado cambiado: ${old.status} → ${status}`;
-  if(kind==='bulletin')await logHistory(id,action,old.status,status);
-  else {
-   const fk=kind==='auto'?'autoconsumo_id':'expediente_id';
-   await sb.from(`historial_${RECORD_TABLES[kind]}`).insert({[fk]:id,trabajador_id:user.id,accion:action,estado_anterior:old.status,estado_nuevo:status});
-  }
-  await load();toast(`Estado actualizado a «${status}»`);
+  const historySaved=await logStateChange(kind,id,old.status,status);
+  await finishStatusWrite(historySaved,`Estado actualizado a «${status}»`);
  }catch(err){toast(`No se pudo cambiar el estado: ${err.message||err}`);await load().catch(()=>{})}
  finally{if(control)control.disabled=false}
 }
@@ -673,7 +751,8 @@ async function nextStatus(id){
   if(old?.status!=='5. En trámite'||old.trabajador_asignado!==user.id)throw new Error('Solo el trabajador asignado puede enviarlo a Facturación.');
   const patch={estado:status},conditions=applyBillingTransition('bulletin',old,patch);
   await guardedUpdate('boletines',old,patch,{...conditions,trabajador_asignado:user.id});
-  await logHistory(id,'Enviado a Facturación','5. En trámite',status);await load();toast('Boletín enviado a Facturación');
+  const historySaved=await logStateChange('bulletin',id,old.status,status,'Enviado a Facturación');
+  await finishStatusWrite(historySaved,'Boletín enviado a Facturación');
  }catch(err){toast(err.message||String(err));await load().catch(()=>{})}
 }
 
@@ -684,48 +763,131 @@ function renderCommentItems(rows){
 function renderHistoryItems(rows){
  return (rows||[]).map(x=>`<div class="history-item"><strong>${esc(x.accion)}</strong><div>${esc(x.estado_anterior||'')} ${x.estado_nuevo?'→ '+esc(x.estado_nuevo):''}</div><small>${esc(person(x.trabajador_id))} · ${new Date(x.created_at).toLocaleString('es-ES')}</small></div>`).join('')||'<div class="empty">Sin movimientos registrados.</div>';
 }
-async function fetchRecordComments(kind,id){
- const cfg=kind==='bulletin'?['comentarios','boletin_id','historial_boletines','boletin_id']:kind==='auto'?['comentarios_autoconsumos','autoconsumo_id','historial_autoconsumos','autoconsumo_id']:['comentarios_expedientes','expediente_id','historial_expedientes','expediente_id'];
- const [comments,history]=await Promise.all([
-  sb.from(cfg[0]).select('id,trabajador_id,comentario,created_at').eq(cfg[1],id).order('created_at',{ascending:false}),
-  sb.from(cfg[2]).select('*').eq(cfg[3],id).order('created_at',{ascending:false})
- ]);
- if(comments.error)throw new Error(`No se pudieron cargar los comentarios: ${comments.error.message}`);
- if(history.error)throw new Error(`No se pudo cargar el historial: ${history.error.message}`);
- return {comments:comments.data||[],history:history.data||[]};
+const RELATED_TABLES={
+ bulletin:{comments:'comentarios',history:'historial_boletines',key:'boletin_id',prefix:''},
+ auto:{comments:'comentarios_autoconsumos',history:'historial_autoconsumos',key:'autoconsumo_id',prefix:'auto'},
+ exp:{comments:'comentarios_expedientes',history:'historial_expedientes',key:'expediente_id',prefix:'exp'}
+};
+const commentMetaRevision={};
+async function refreshCommentMeta(kind){
+ const {comments,key}=RELATED_TABLES[kind],revision=commentMetaRevision[kind]=(commentMetaRevision[kind]||0)+1;
+ try{
+  const rows=await readComplete(comments,`id,${key},trabajador_id,created_at`);
+  if(revision!==commentMetaRevision[kind])return;
+  const map=Object.create(null);
+  for(const row of rows)(map[row[key]]??=[]).push(row);
+  if(kind==='bulletin')commentsByBulletin=map;else if(kind==='auto')commentsByAuto=map;else commentsByExp=map;
+  renderCommentBadges();
+ }catch{/* Keep the last available indicators. See the individual chat for a read error. */}
 }
+function readRelated(kind,id,section){
+ const spec=RELATED_TABLES[kind];
+ return readComplete(spec[section],'*',q=>q.eq(spec.key,id)).then(rows=>rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)));
+}
+function detailParts(kind){
+ const {prefix}=RELATED_TABLES[kind];
+ const named=base=>$(prefix?prefix+base[0].toUpperCase()+base.slice(1):base);
+ return {dialog:named('detailDialog'),comments:named('commentsList'),history:named('historyList'),input:named('commentText')};
+}
+const detailRevision={};
+async function openDetailSections(kind,id,refresh){
+ const {dialog,comments,history,input}=detailParts(kind),revision=detailRevision[kind]=(detailRevision[kind]||0)+1;
+ if(!refresh){
+  comments.textContent='Consultando comentarios…';history.textContent='Consultando historial…';input.value='';
+  if(!dialog.open)dialog.showModal();
+  if(kind==='bulletin')void readBulletinChecklist(id);
+ }
+ const current=()=>dialog.open&&detailRevision[kind]===revision;
+ await Promise.all([
+  readRelated(kind,id,'comments').then(rows=>{
+   if(!current())return;
+   commentMap(kind)[id]=rows;markRecordCommentsRead(kind,id,rows);renderCommentBadges();comments.innerHTML=renderCommentItems(rows);
+  },()=>{if(current())comments.innerHTML='<div class="empty" role="status">No se pudieron cargar los comentarios.</div>'; }),
+  readRelated(kind,id,'history').then(rows=>{
+   if(current())history.innerHTML=renderHistoryItems(rows);
+  },()=>{if(current())history.innerHTML='<div class="empty" role="status">No se pudo cargar el historial.</div>'; })
+ ]);
+}
+for(const kind of ['bulletin','auto','exp'])detailParts(kind).dialog.addEventListener('close',()=>{
+ // A native close event is queued, so don't invalidate a session already reopened.
+ if(!detailParts(kind).dialog.open)detailRevision[kind]=(detailRevision[kind]||0)+1;
+});
 
 function currentChatRecord(){return activeChatKind==='bulletin'?records.find(x=>x.id===activeChatId):activeChatKind==='auto'?autoRecords.find(x=>x.id===activeChatId):expRecords.find(x=>x.id===activeChatId)}
-function renderChatMessages(rows){const ordered=[...(rows||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));if(!ordered.length)return '<div class="chat-empty">Todavía no hay mensajes. Escribe el primero.</div>';let lastDay='';return ordered.map(x=>{const d=new Date(x.created_at),day=d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}),own=x.trabajador_id===user.id,who=own?'Tú':person(x.trabajador_id);let sep='';if(day!==lastDay){sep=`<div class="chat-day"><span>${day}</span></div>`;lastDay=day}return `${sep}<div class="chat-message ${own?'mine':'theirs'}"><div class="chat-author">${esc(who)}</div><div class="chat-bubble">${esc(x.comentario).replace(/\n/g,'<br>')}</div><div class="chat-time">${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</div></div>`}).join('')}
-function renderChatTab(tab){const record=currentChatRecord();if(!record)return;document.querySelectorAll('.chat-tab').forEach(b=>b.classList.toggle('active',b.dataset.chatTab===tab));$('chatMessages').hidden=tab!=='chat';$('chatComposer').hidden=tab!=='chat';$('chatFiles').hidden=tab!=='files';if(tab==='chat'){$('chatMessages').innerHTML=renderChatMessages(commentMap(activeChatKind)[activeChatId]||[]);$('chatMessages').scrollTop=$('chatMessages').scrollHeight}else if(tab==='files'){$('chatFiles').innerHTML=`${record.docUrl&&/^https?:\/\//i.test(record.docUrl)?`<a class="chat-file-link" href="${esc(record.docUrl)}" target="_blank" rel="noopener">📎 Abrir documento adjunto</a>`:''}${record.folder?`<div class="chat-file-path"><strong>Carpeta documental</strong><span>${esc(record.folder)}</span></div>`:''}${!record.docUrl&&!record.folder?'<div class="chat-empty">Este registro no tiene archivos ni ruta documental asociada.</div>':''}`}}
+function renderChatMessages(rows){const ordered=[...(rows||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));if(!ordered.length)return '<div class="chat-empty">Todavía no hay mensajes. Escribe el primero.</div>';let lastDay='';return ordered.map(x=>{const d=new Date(x.created_at),day=d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}),own=x.trabajador_id===user.id,who=own?'Tú':person(x.trabajador_id);let sep='';if(day!==lastDay){sep=`<div class="chat-day"><span>${day}</span></div>`;lastDay=day}return `${sep}<div data-chat-message="${esc(x.id)}" class="chat-message ${own?'mine':'theirs'}"><div class="chat-author">${esc(who)}</div><div class="chat-bubble">${esc(x.comentario).replace(/\n/g,'<br>')}</div><div class="chat-time">${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</div></div>`}).join('')}
+function renderChatTab(tab,{preserve=false,forceBottom=false}={}){
+ const record=currentChatRecord();if(!record)return;
+ document.querySelectorAll('.chat-tab').forEach(b=>b.classList.toggle('active',b.dataset.chatTab===tab));
+ const host=$('chatMessages'),wasHidden=host.hidden;
+ host.hidden=tab!=='chat';$('chatComposer').hidden=tab!=='chat';$('chatFiles').hidden=tab!=='files';
+ if(tab==='chat'){
+  const atEnd=wasHidden||host.scrollHeight-host.clientHeight-host.scrollTop<=40;
+  const top=host.scrollTop,hostTop=host.getBoundingClientRect().top;
+  const anchor=preserve&&!atEnd&&[...host.querySelectorAll('[data-chat-message]')].find(el=>el.getBoundingClientRect().bottom>hostTop);
+  const offset=anchor?anchor.getBoundingClientRect().top-hostTop:0;
+  const alert=chatLoadError?'<div class="chat-empty" role="status">No se pudieron actualizar los mensajes. Cierra y vuelve a abrir el chat para reintentar.</div>':'';
+  host.innerHTML=(chatRows===null?(chatLoadError?'':'<div class="chat-empty" role="status">Consultando mensajes…</div>'):renderChatMessages(chatRows))+alert;
+  if(!preserve||forceBottom||atEnd)host.scrollTop=host.scrollHeight;
+  else{
+   const next=anchor&&[...host.querySelectorAll('[data-chat-message]')].find(el=>el.dataset.chatMessage===anchor.dataset.chatMessage);
+   host.scrollTop=next?host.scrollTop+next.getBoundingClientRect().top-hostTop-offset:top;
+  }
+ }else if(tab==='files'){
+  $('chatFiles').innerHTML=`${record.docUrl&&/^https?:\/\//i.test(record.docUrl)?`<a class="chat-file-link" href="${esc(record.docUrl)}" target="_blank" rel="noopener">📎 Abrir documento adjunto</a>`:''}${record.folder?`<div class="chat-file-path"><strong>Carpeta documental</strong><span>${esc(record.folder)}</span></div>`:''}${!record.docUrl&&!record.folder?'<div class="chat-empty">Este registro no tiene archivos ni ruta documental asociada.</div>':''}`;
+ }
+}
 const chatDrafts=new Map(),chatSending=new Set();
-let chatGeneration=0,chatFetch=0;
+let chatGeneration=0,chatFetch=0,chatRows=null,chatLoadError=false,chatTrigger=null;
 function chatKey(kind=activeChatKind,id=activeChatId){return `${kind}:${id}`}
 function updateChatSend(){const input=$('chatMessageText');$('chatSend').disabled=!activeChatId||!input.value.trim()||chatSending.has(chatKey())}
 function activeChatTab(){return document.querySelector('.chat-tab.active')?.dataset.chatTab||'chat'}
-async function refreshChatContents(kind,id){
- const generation=chatGeneration,request=++chatFetch;
- try{
-  const data=await fetchRecordComments(kind,id);
-  if(generation!==chatGeneration||request!==chatFetch)return;
-  commentMap(kind)[id]=data.comments;activeChatHistory=data.history;
-  if(activeChatTab()==='chat')markRecordCommentsRead(kind,id,data.comments);
-  renderCommentBadges();
-  // Update in place; redrawing the record table can interrupt its active input.
-  if(activeChatTab()==='chat')renderChatTab('chat');
- }catch(err){if(generation===chatGeneration&&request===chatFetch)toast(err.message||String(err))}
+function markOpenChatRead(){
+ if(chatRows&&activeChatKind&&activeChatId){markRecordCommentsRead(activeChatKind,activeChatId,chatRows);renderCommentBadges();}
 }
-async function openChat(kind,id){
+async function refreshChatContents(kind,id,{forceBottom=false}={}){
+ const generation=chatGeneration,request=++chatFetch;
+ const current=()=>generation===chatGeneration&&request===chatFetch;
+ try{
+  const rows=await readRelated(kind,id,'comments');
+  if(!current())return;
+  chatRows=rows;chatLoadError=false;commentMap(kind)[id]=rows;
+  if(activeChatTab()==='chat')markOpenChatRead();else renderCommentBadges();
+ }catch{if(!current())return;chatLoadError=true;}
+ if(activeChatTab()==='chat')renderChatTab('chat',{preserve:true,forceBottom});
+}
+async function openChat(kind,id,trigger){
  ++chatGeneration;activeChatKind=kind;activeChatId=id;
- const record=currentChatRecord();if(!record){closeChat();return}
+ const record=currentChatRecord();if(!record){closeChat();return;}
+ chatTrigger=trigger;chatRows=null;chatLoadError=false;
  $('chatPanelTitle').textContent=kind==='bulletin'?'Boletines':kind==='auto'?'Autoconsumos':'Expedientes';
  $('chatRecordSubtitle').textContent=`${record.number||record.client||'Registro'} · ${record.client||record.company||''}`;
- document.body.classList.add('chat-open');$('chatBackdrop').hidden=false;$('chatPanel').classList.add('open');$('chatPanel').setAttribute('aria-hidden','false');
- $('chatMessageText').value=chatDrafts.get(chatKey())||'';updateChatSend();renderChatTab('chat');await refreshChatContents(kind,id);
+ const panel=$('chatPanel');
+ document.body.classList.add('chat-open');$('chatBackdrop').hidden=false;panel.classList.add('open');
+ panel.inert=false;panel.removeAttribute('aria-hidden');
+ $('chatMessageText').value=chatDrafts.get(chatKey())||'';updateChatSend();renderChatTab('chat');
+ $('chatClose').focus();$('appShell').inert=true;
+ await refreshChatContents(kind,id);
 }
 function closeChat(){
- ++chatGeneration;document.body.classList.remove('chat-open');$('chatPanel').classList.remove('open');$('chatPanel').setAttribute('aria-hidden','true');$('chatBackdrop').hidden=true;activeChatKind=null;activeChatId=null;activeChatHistory=[];updateChatSend();
+ ++chatGeneration;
+ const panel=$('chatPanel'),kind=activeChatKind,id=activeChatId;
+ const target=chatTrigger?.isConnected&&chatTrigger.getClientRects().length?chatTrigger:[...document.querySelectorAll('[data-chat-open]')].find(b=>b.dataset.chatOpen===kind&&b.dataset.recordId===id&&b.getClientRects().length);
+ $('appShell').inert=false;
+ const fallback=document.querySelector('main > section:not([hidden]) h1');
+ if(!target&&fallback)fallback.tabIndex=-1;
+ (target||fallback)?.focus({preventScroll:true});
+ panel.inert=true;panel.classList.remove('open');panel.setAttribute('aria-hidden','true');
+ document.body.classList.remove('chat-open');$('chatBackdrop').hidden=true;
+ activeChatKind=null;activeChatId=null;chatRows=null;chatLoadError=false;chatTrigger=null;updateChatSend();
 }
+$('chatPanel').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();closeChat();return;}
+ if(e.key!=='Tab')return;
+ const stops=[...$('chatPanel').querySelectorAll('button:not(:disabled), textarea:not(:disabled), a[href]')].filter(el=>el.getClientRects().length);
+ const first=stops[0],last=stops.at(-1);
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+ if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+});
 async function sendChatMessage(){
  const kind=activeChatKind,id=activeChatId,key=chatKey(kind,id),raw=$('chatMessageText').value,body=raw.trim();
  if(!body||!kind||!id||chatSending.has(key))return;
@@ -735,14 +897,14 @@ async function sendChatMessage(){
   const {error}=await sb.from(cfg[0]).insert({[cfg[1]]:id,trabajador_id:user.id,comentario:body});
   if(error)throw error;
   if(chatDrafts.get(key)===raw){chatDrafts.delete(key);if(chatKey()===key)$('chatMessageText').value=''}
-  if(chatKey()===key)await refreshChatContents(kind,id);
+  if(chatKey()===key)await refreshChatContents(kind,id,{forceBottom:true});
   toast('Mensaje enviado');
  }catch(err){toast(`No se pudo enviar el mensaje: ${err.message||err}`)}
  finally{chatSending.delete(key);updateChatSend()}
 }
 async function refreshOpenChat(kind){if(activeChatKind===kind&&activeChatId&&$('chatPanel').classList.contains('open'))await refreshChatContents(kind,activeChatId)}
 
-async function openDetail(id,refresh=false){if(!refresh)activeDetail=id;const r=records.find(x=>x.id===id);if(!r)return;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;let data;try{data=await fetchRecordComments('bulletin',id)}catch(err){$('commentsList').innerHTML=`<div class="empty">${esc(err.message)}</div>`;toast(err.message);return}if(activeDetail!==id||(refresh&&!$('detailDialog').open))return;commentsByBulletin[id]=data.comments;markRecordCommentsRead('bulletin',id,data.comments);renderCommentBadges();renderTables();$('commentsList').innerHTML=renderCommentItems(data.comments);$('historyList').innerHTML=renderHistoryItems(data.history);if(!refresh){$('commentText').value='';$('detailDialog').showModal();void readBulletinChecklist(id)}}
+async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;await openDetailSections('bulletin',id,refresh)}
 async function addComment(){
  const button=$('addComment'),input=$('commentText'),raw=input.value,id=activeDetail;
  if(!raw.trim()||!id||button.disabled)return;
@@ -768,10 +930,31 @@ function renderDailyMotivation(){
   const quote=$('dailyQuoteText'),date=$('dailyQuoteDate');
   if(quote)quote.textContent=quotes[index];
 }
-async function startApp(){const {data,error}=await sb.auth.getUser();if(error&&error.name!=='AuthSessionMissingError'&&error.code!=='session_not_found')throw error;user=error?null:data?.user;if(!user){$('appShell').hidden=true;$('loginScreen').hidden=false;return}await ensureWorkerProfile();renderDailyMotivation();$('loginScreen').hidden=true;$('appShell').hidden=false;$('userEmail').textContent=user.email;$('authBtn').textContent='Cerrar sesión';$('authBtn').onclick=async()=>{await sb.auth.signOut();$('appShell').hidden=true;$('loginScreen').hidden=false;location.reload()};await load();if(channel)sb.removeChannel(channel);const refreshOpenCommentPanel=(kind)=>{if(kind==='bulletin'&&activeDetail&&$('detailDialog').open)openDetail(activeDetail,true);if(kind==='auto'&&activeAutoDetail&&$('autoDetailDialog').open)openAutoDetail(activeAutoDetail,true);if(kind==='exp'&&activeExpDetail&&$('expDetailDialog').open)openExpDetail(activeExpDetail,true)};channel=sb.channel('boletines-pro-live').on('postgres_changes',{event:'*',schema:'public',table:'boletines'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'autoconsumos'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'expedientes'},()=>load().catch(e=>toast(e.message))).on('postgres_changes',{event:'*',schema:'public',table:'comentarios'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('bulletin');refreshOpenChat('bulletin')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_autoconsumos'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('auto');refreshOpenChat('auto')}).on('postgres_changes',{event:'*',schema:'public',table:'comentarios_expedientes'},()=>{load().catch(e=>toast(e.message));refreshOpenCommentPanel('exp');refreshOpenChat('exp')}).on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>load().catch(e=>toast(e.message))).subscribe()}
+async function startApp(){const {data,error}=await sb.auth.getUser();if(error&&error.name!=='AuthSessionMissingError'&&error.code!=='session_not_found')throw error;user=error?null:data?.user;if(!user){$('appShell').hidden=true;$('loginScreen').hidden=false;return}await ensureWorkerProfile();renderDailyMotivation();$('loginScreen').hidden=true;$('appShell').hidden=false;$('userEmail').textContent=user.email;$('authBtn').textContent='Cerrar sesión';$('authBtn').onclick=async()=>{await sb.auth.signOut();$('appShell').hidden=true;$('loginScreen').hidden=false;location.reload()};await load();if(channel)sb.removeChannel(channel);channel=sb.channel('boletines-pro-live');
+ const refreshDetail=kind=>{
+  if(kind==='bulletin'&&activeDetail&&$('detailDialog').open)return openDetail(activeDetail,true);
+  if(kind==='auto'&&activeAutoDetail&&$('autoDetailDialog').open)return openAutoDetail(activeAutoDetail,true);
+  if(kind==='exp'&&activeExpDetail&&$('expDetailDialog').open)return openExpDetail(activeExpDetail,true);
+ };
+ const warnList=()=>toast('No se pudo actualizar el listado. Se muestran los últimos datos cargados.');
+ for(const [kind,{comments,history}] of Object.entries(RELATED_TABLES)){
+  channel.on('postgres_changes',{event:'*',schema:'public',table:RECORD_TABLES[kind]},()=>{
+   void load().then(()=>{
+    void refreshDetail(kind);
+    if(activeChatKind===kind&&activeChatId&&!currentChatRecord())closeChat();
+   },warnList);
+  }).on('postgres_changes',{event:'*',schema:'public',table:history},()=>{
+   void refreshDetail(kind);
+   if(view==='panel'){void renderActivity();void refreshTracking();}
+  }).on('postgres_changes',{event:'*',schema:'public',table:comments},()=>{
+   void refreshCommentMeta(kind);void refreshDetail(kind);void refreshOpenChat(kind);
+  });
+ }
+ channel.on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>void load().catch(warnList)).subscribe();
+}
 for(const [id,states] of [['statusFilter',STATUSES],['autoStatusFilter',AUTO_STATUSES],['expStatusFilter',EXP_STATUSES]]){const filter=$(id);filter.replaceChildren(new Option('Todos los estados',''),...states.map(s=>new Option(s,s)));}
-$('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{if(activeChatId){const draft=$('chatMessageText').value;if(draft)chatDrafts.set(chatKey(),draft);else chatDrafts.delete(chatKey())}updateChatSend()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>renderChatTab(b.dataset.chatTab)));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
-['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus=$('expStatusFilter').value;renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus=$('autoStatusFilter').value;renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus=$('statusFilter').value;renderStatusNav();renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=new Date().toISOString().slice(0,10);$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
+$('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{if(activeChatId){const draft=$('chatMessageText').value;if(draft)chatDrafts.set(chatKey(),draft);else chatDrafts.delete(chatKey())}updateChatSend()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>{renderChatTab(b.dataset.chatTab);if(b.dataset.chatTab==='chat')markOpenChatRead();}));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
+['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus=$('expStatusFilter').value;renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus=$('autoStatusFilter').value;renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus=$('statusFilter').value;renderStatusNav();renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=billingDay(new Date());$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
 for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
   $(id).addEventListener('blur',()=>validateAssociateField(id));
   $(id).addEventListener('input',()=>{if($(id).getAttribute('aria-invalid')==='true')validateAssociateField(id)});
@@ -781,10 +964,14 @@ for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
 // Exportación independiente de registros en Facturación por módulo y rango de fecha de facturación.
 let exportBillingKind='bulletin';
 const EXPORT_COLUMNS=[['client','Nombre del cliente'],['fecha_tramitacion','Fecha tramitación'],['registro','Registro'],['expediente','Expediente'],['company','Empresa instaladora'],['peticion','Petición']];
-function exportModuleData(kind){return kind==='bulletin'?records:kind==='auto'?autoRecords:expRecords}
 function exportModuleLabel(kind){return kind==='bulletin'?'Boletines':kind==='auto'?'Autoconsumos':'Expedientes'}
 function exportDateValue(value){if(!value)return '';const d=String(value).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''}
-function getBillingExportRows(kind,from,to){const status=billingStatusFor(kind);return exportModuleData(kind).filter(r=>r.status===status).filter(r=>{const d=billingDay(r.fecha_facturacion);return d&&d>=from&&d<=to}).sort((a,b)=>billingDay(a.fecha_facturacion).localeCompare(billingDay(b.fecha_facturacion)))}
+async function getBillingExportRows(kind,from,to){
+ // Query the current billing records, independent of the visible list and its filters.
+ const rows=await readComplete(RECORD_TABLES[kind],'id,cliente,fecha_tramitacion,registro,expediente,empresa,peticion,fecha_facturacion',q=>q.eq('estado',billingStatusFor(kind)));
+ return rows.map(r=>({...r,client:r.cliente,company:r.empresa,exportDay:billingDay(r.fecha_facturacion)}))
+  .filter(r=>r.exportDay&&r.exportDay>=from&&r.exportDay<=to).sort((a,b)=>a.exportDay.localeCompare(b.exportDay));
+}
 function exportCell(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')}
 function exportDateLabel(value){if(!value)return '';const [y,m,d]=value.split('-');return `${d}/${m}/${y}`}
 function exportDocument(kind,rows,from,to){const title=`${exportModuleLabel(kind)} en facturación`;const body=rows.map(r=>`<tr>${EXPORT_COLUMNS.map(([key])=>`<td>${exportCell(key==='fecha_tramitacion'?exportDateLabel(exportDateValue(r[key])):r[key])}</td>`).join('')}</tr>`).join('');return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;color:#172b45;padding:24px}h1{font-size:20px;margin:0 0 6px}p{font-size:11px;color:#52657b;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#102b4b;color:#fff;text-align:left}th,td{border:1px solid #cbd5e1;padding:7px;vertical-align:top}tbody tr:nth-child(even){background:#eaf3fa}@media print{body{padding:0}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body><h1>${title}</h1><p>Fecha de facturación: ${exportDateLabel(from)} — ${exportDateLabel(to)} · Total: ${rows.length}</p><table><thead><tr>${EXPORT_COLUMNS.map(([,label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="6">No hay registros en facturación dentro de este rango.</td></tr>`}</tbody></table></body></html>`}
@@ -822,26 +1009,47 @@ function billingWorkbook(kind,rows){
   'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><cols>${[29,19,23,25,32,27].map((width,i)=>`<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join('')}</cols><sheetData>${cells}</sheetData></worksheet>`
  }).map(([path,xml])=>[path,declaration+xml]));
 }
-function exportBillingRows(format){
- const from=$('exportFrom').value,to=$('exportTo').value;
- if(!from||!to){toast('Indica las dos fechas para continuar.');return}
- if(from>to){toast('La fecha «Desde» no puede ser posterior a «Hasta».');return}
- const rows=getBillingExportRows(exportBillingKind,from,to),name=`${exportModuleLabel(exportBillingKind).toLowerCase()}-facturacion-${from}-${to}`;
- if(format==='pdf'){
-  const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir el informe.');return}
-  w.document.open();w.document.write(exportDocument(exportBillingKind,rows,from,to));w.document.close();w.focus();setTimeout(()=>w.print(),250);
- }else{
-  const url=URL.createObjectURL(billingWorkbook(exportBillingKind,rows)),a=document.createElement('a');a.href=url;a.download=`${name}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- }
- $('exportFinalizedDialog').close();toast(`${rows.length} registros preparados para exportar.`);
+let exportRevision=0;
+function exportBusy(busy){$('exportFinalizedExcel').disabled=busy;$('exportFinalizedPdf').disabled=busy;}
+async function exportBillingRows(format){
+ const dialog=$('exportFinalizedDialog'),status=$('exportFinalizedCount'),from=$('exportFrom').value,to=$('exportTo').value,kind=exportBillingKind;
+ if(!dialog.open||$('exportFinalizedExcel').disabled)return;
+ if(!from||!to){status.textContent='Indica las dos fechas para continuar.';return;}
+ if(from>to){status.textContent='La fecha «Desde» no puede ser posterior a «Hasta».';return;}
+ const w=format==='pdf'?window.open('','_blank'):null;
+ if(format==='pdf'&&!w){status.textContent='Permite las ventanas emergentes para imprimir el informe.';return;}
+ const revision=++exportRevision;
+ if(w)w.document.body.textContent='Consultando todos los registros de facturación…';
+ status.textContent='Consultando todos los registros de facturación…';exportBusy(true);
+ try{
+  const rows=await getBillingExportRows(kind,from,to),name=`${exportModuleLabel(kind).toLowerCase()}-facturacion-${from}-${to}`;
+  if(!dialog.open||revision!==exportRevision){w?.close();return;}
+  if(w){
+   if(w.closed){status.textContent='Se cerró la ventana del informe. Vuelve a pulsar Imprimir / PDF.';return;}
+   w.document.open();w.document.write(exportDocument(kind,rows,from,to));w.document.close();w.focus();setTimeout(()=>{if(!w.closed)w.print();},250);
+  }else{
+   const url=URL.createObjectURL(billingWorkbook(kind,rows)),a=document.createElement('a');a.href=url;a.download=`${name}.xlsx`;
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  dialog.close();toast(`${rows.length} registros preparados para exportar.`);
+ }catch{
+  w?.close();
+  if(dialog.open&&revision===exportRevision)status.textContent='No se pudo verificar que el informe esté completo. No se ha exportado ningún archivo. Vuelve a intentarlo.';
+ }finally{if(revision===exportRevision)exportBusy(false);}
 }
-function openBillingExport(kind){exportBillingKind=kind;$('exportFinalizedTitle').textContent=`Exportar ${exportModuleLabel(kind).toLowerCase()} en facturación`;$('exportFrom').value='';$('exportTo').value='';$('exportFinalizedCount').textContent='Se incluirán solo los registros que estén en Facturación y cuya fecha de facturación esté dentro del rango.';$('exportFinalizedDialog').showModal()}
+function openBillingExport(kind){
+ ++exportRevision;exportBillingKind=kind;exportBusy(false);
+ $('exportFinalizedTitle').textContent=`Exportar ${exportModuleLabel(kind).toLowerCase()} en facturación`;
+ $('exportFrom').value='';$('exportTo').value='';
+ $('exportFinalizedCount').textContent='Se incluirán solo los registros que estén en Facturación y cuya fecha de facturación esté dentro del rango.';
+ $('exportFinalizedDialog').showModal();
+}
 function removeLegacyFinalizedExportButtons(){document.querySelectorAll('button,a,[role=button]').forEach(el=>{const label=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();const legacy=label.includes('exportar finalizados')||el.matches('[data-export-finalized],[data-export-finalised],[data-export-finalized-button]');if(legacy)el.remove()})}
 function syncBillingExportButton(kind){removeLegacyFinalizedExportButtons();const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const filters=document.querySelector(`${root} .filters`);if(!filters)return;let button=filters.querySelector('[data-export-billing]');if(isBillingMode(kind)){if(!button){button=document.createElement('button');button.type='button';button.className='btn secondary';button.dataset.exportBilling=kind;button.textContent='⇩ Crear Excel de facturación';filters.appendChild(button)}}else button?.remove()}
 
 document.addEventListener('click',async e=>{
  const exportBtn=e.target.closest('[data-export-billing]');if(exportBtn){openBillingExport(exportBtn.dataset.exportBilling);return}
- const chatOpen=e.target.closest('[data-chat-open]');if(chatOpen){await openChat(chatOpen.dataset.chatOpen,chatOpen.dataset.recordId);return}
+ const chatOpen=e.target.closest('[data-chat-open]');if(chatOpen){await openChat(chatOpen.dataset.chatOpen,chatOpen.dataset.recordId,chatOpen);return}
 
  const clb=e.target.closest('[data-clear-bulletins]');if(clb){selectedStatus='';$('search').value='';$('statusFilter').value='';renderTables();renderStatusNav();return}
  const cla=e.target.closest('[data-clear-autos]');if(cla){selectedAutoStatus='';$('autoSearch').value='';$('autoStatusFilter').value='';renderAutoTables();renderAutoStatusNav();return}
@@ -936,9 +1144,9 @@ function installDocumentationHandoff(){
   refreshOpen();
  }
  function renderOptions(){
-  const q=normalize(el('Filter').value),selected=el('Associate').value;
+  const terms=searchTerms(el('Filter').value),selected=el('Associate').value;
   el('Associate').replaceChildren(new Option('Elige un asociado',''));
-  const matches=associates.filter(a=>q ? normalize(`${a.nombre||''} ${a.codigo_empresa||''}`).includes(q) : normalize(a.nombre)===normalize(current.company));
+  const matches=associates.filter(a=>terms.length ? matchSearch(terms,[a.nombre,a.codigo_empresa]) : normalize(a.nombre)===normalize(current.company));
   for(const a of matches.slice(0,35)){
    const address=documentationEmail(a.correo_electronico);
    const o=new Option([a.nombre,a.codigo_empresa,address||'Sin correo válido'].filter(Boolean).join(' · '),a.id);

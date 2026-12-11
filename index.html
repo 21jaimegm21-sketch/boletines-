@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=38">
+  <link rel="stylesheet" href="styles.css?v=39">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -115,24 +115,21 @@
             <section class="panel status-panel"><div class="panel-head"><div><span class="panel-kicker">DISTRIBUCIÓN</span><h2>Expedientes por estado</h2></div></div><div class="status-content"><div class="donut" id="expDonut"><div class="donut-hole"><strong id="expDonutTotal">0</strong><span>expedientes</span></div></div><div class="status-legend" id="expStatusLegend"></div></div></section>
           </div>
           <div class="stats" id="expStats"></div>
-        </section><section id="listView" hidden>
-          <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1 id="listHeading">Todos los boletines</h1><p class="page-subtitle">Busca, filtra y actualiza tus boletines.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
-          <div id="bulletinStatusCards" class="module-status-cards" aria-label="Estados de boletines"></div>
-          <div class="filters"><label class="filter-search"><span>⌕</span><input id="search" placeholder="Buscar por número, asociado, cliente o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-bulletins>× Limpiar</button></div>
-          <div class="panel"><div class="table-wrap"><table><thead><tr><th>N.º boletín</th><th>Asociado</th><th>Cliente</th><th>Tipo</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Coste servicio</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="allRows"></tbody></table></div></div>
+        </section><section id="listView" class="module-refresh" hidden>
+          <div class="page-heading module-hero"><div class="module-hero-copy"><p class="eyebrow">ARCHIVO <span> / </span> BOLETINES</p><h1 id="listHeading">Boletines</h1><p class="page-subtitle">Gestiona tus boletines y consulta en qué estado están.</p></div><button class="btn primary" id="newBtn2"><span>＋</span> Nuevo boletín</button></div>
+          <div class="panel module-register"><div class="module-register-head"><h2>Listado</h2><span class="module-active-filter" hidden></span></div><div class="filters"><label class="filter-search"><span class="module-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg></span><input aria-label="Buscar en boletines" id="search" placeholder="Buscar por número, cliente, asociado o dirección…"></label><select id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-bulletins>× Limpiar</button></div>
+          <div class="module-scroll-hint" aria-hidden="true">Desliza para ver más columnas <span>↔</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Listado con desplazamiento horizontal"><table><thead><tr><th>N.º boletín</th><th>Asociado</th><th>Cliente</th><th>Tipo</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Coste servicio</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="allRows"></tbody></table></div></div>
         </section>
 
-        <section id="autoconsumosView" hidden>
-          <div class="page-heading"><div><p class="eyebrow">AUTOCONSUMOS</p><h1 id="autoListHeading">Todos los autoconsumos</h1><p class="page-subtitle">Gestiona y sigue cada expediente de autoconsumo.</p></div><button class="btn primary" id="newAutoBtn">＋ Nuevo autoconsumo</button></div>
-          <div id="autoStatusCards" class="module-status-cards auto-status-cards" aria-label="Estados de autoconsumos"></div>
-          <div class="filters"><label class="filter-search"><span>⌕</span><input id="autoSearch" placeholder="Buscar por referencia, asociado, cliente o dirección…"></label><select id="autoStatusFilter"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-autos>× Limpiar</button></div>
-          <div class="panel"><div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Asociado</th><th>Cliente</th><th>Tipo de instalación</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="autoRows"></tbody></table></div></div>
+        <section id="autoconsumosView" class="module-refresh" hidden>
+          <div class="page-heading module-hero"><div class="module-hero-copy"><p class="eyebrow">ARCHIVO <span> / </span> AUTOCONSUMOS</p><h1 id="autoListHeading">Autoconsumos</h1><p class="page-subtitle">Consulta el estado de cada instalación y su tramitación.</p></div><button class="btn primary" id="newAutoBtn">＋ Nuevo autoconsumo</button></div>
+          <div class="panel module-register"><div class="module-register-head"><h2>Listado</h2><span class="module-active-filter" hidden></span></div><div class="filters"><label class="filter-search"><span class="module-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg></span><input aria-label="Buscar en autoconsumos" id="autoSearch" placeholder="Buscar por referencia, cliente, asociado o dirección…"></label><select id="autoStatusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-autos>× Limpiar</button></div>
+          <div class="module-scroll-hint" aria-hidden="true">Desliza para ver más columnas <span>↔</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Listado con desplazamiento horizontal"><table><thead><tr><th>Referencia</th><th>Asociado</th><th>Cliente</th><th>Tipo de instalación</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="autoRows"></tbody></table></div></div>
         </section>
-        <section id="expedientesView" hidden>
-          <div class="page-heading"><div><p class="eyebrow">EXPEDIENTES</p><h1 id="expListHeading">Todos los expedientes</h1><p class="page-subtitle">Gestiona y sigue cada expediente.</p></div><button class="btn primary" id="newExpBtn">＋ Nuevo expediente</button></div>
-          <div id="expStatusCards" class="module-status-cards exp-status-cards" aria-label="Estados de expedientes"></div>
-          <div class="filters"><label class="filter-search"><span>⌕</span><input id="expSearch" placeholder="Buscar por referencia, asociado, cliente o dirección…"></label><select id="expStatusFilter"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-exps>× Limpiar</button></div>
-          <div class="panel"><div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Asociado</th><th>Cliente</th><th>Tipo de instalación</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="expRows"></tbody></table></div></div>
+        <section id="expedientesView" class="module-refresh" hidden>
+          <div class="page-heading module-hero"><div class="module-hero-copy"><p class="eyebrow">ARCHIVO <span> / </span> EXPEDIENTES</p><h1 id="expListHeading">Expedientes</h1><p class="page-subtitle">Sigue cada expediente desde la apertura hasta la facturación.</p></div><button class="btn primary" id="newExpBtn">＋ Nuevo expediente</button></div>
+          <div class="panel module-register"><div class="module-register-head"><h2>Listado</h2><span class="module-active-filter" hidden></span></div><div class="filters"><label class="filter-search"><span class="module-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg></span><input aria-label="Buscar en expedientes" id="expSearch" placeholder="Buscar por referencia, cliente, asociado o dirección…"></label><select id="expStatusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select><button type="button" class="filter-clear" data-clear-exps>× Limpiar</button></div>
+          <div class="module-scroll-hint" aria-hidden="true">Desliza para ver más columnas <span>↔</span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Listado con desplazamiento horizontal"><table><thead><tr><th>Referencia</th><th>Asociado</th><th>Cliente</th><th>Tipo de instalación</th><th>Dirección</th><th>Estado</th><th>Fecha de facturación</th><th>Última actualización</th><th>Creado por</th><th>Acciones</th></tr></thead><tbody id="expRows"></tbody></table></div></div>
         </section>
         <section id="companiesView" hidden>
           <div class="page-heading"><div><p class="eyebrow">DIRECTORIO</p><h1>Asociados</h1><p class="page-subtitle">Directorio independiente de asociados registrados.</p></div><button class="btn primary" id="addCompany">＋ Añadir asociado</button></div>
@@ -160,6 +157,6 @@
     <form id="chatComposer" class="chat-composer" onsubmit="return false"><span class="chat-emoji">☻</span><textarea id="chatMessageText" rows="1" placeholder="Responder mensaje…" aria-label="Escribir mensaje"></textarea><button type="button" class="chat-attach" title="Adjuntar archivo" disabled>📎</button><button type="button" id="chatSend" class="chat-send" aria-label="Enviar mensaje" disabled>➤</button></form>
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=44"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=45"></script>
 </body>
 </html>

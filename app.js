@@ -411,7 +411,7 @@ function renderModuleStatusCards(){
  buildStatusCards('expStatusCards',EXP_STATUSES,expRecords,selectedExpStatus,'card-exp',EXP_COLORS);
 }
 
-function render(){renderStatus();renderModuleStatusCards();renderAutoAnalytics();renderAutoStatusNav();renderAutoTables();renderExpAnalytics();renderExpStatusNav();renderExpTables();renderAnalytics();renderStats();renderStatusNav();renderTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity()}
+function render(){renderStatus();renderModuleStatusCards();renderAutoAnalytics();renderAutoStatusNav();renderAutoTables();renderExpAnalytics();renderExpStatusNav();renderExpTables();renderAnalytics();renderStats();renderStatusNav();renderTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity();if(view==='panel')void refreshTracking()}
 function refreshDashboard(){
  if(!user||$('appShell').hidden||view!=='panel'||document.visibilityState!=='visible')return;
  load().catch(()=>{if(view==='panel'&&!$('appShell').hidden&&document.visibilityState==='visible')toast('No se pudieron actualizar las estadísticas. Se muestran los últimos datos cargados.');});
@@ -526,7 +526,7 @@ async function saveAssociate(e){
 }
 function editAssociate(id){const a=associates.find(x=>x.id===id);if(!a)return;const fields={companyId:a.id,companyCode:a.codigo_empresa,companyName:a.nombre,companyTaxId:a.cif_nif,companyAddress:a.direccion,companyPostal:a.cp,companyTown:a.poblacion,companyRegion:a.comarca,companyProvince:a.provincia,companyPhone:a.telefono_contacto,companyEmail:a.correo_electronico,companyWorkers:a.numero_trabajadores,companyCreatedDate:a.fecha_creacion};resetAssociateForm();Object.entries(fields).forEach(([key,value])=>$(key).value=value??'');rememberForm('companyForm',a,associateFormPayload());$('companyModalTitle').textContent='Editar asociado';$('companyDialog').showModal()}
 async function deleteModuleRecord(kind,id,label,button,noun){
- if(button?.disabled||!confirm(`¿Seguro que quieres eliminar el ${noun} «${label}»? También se borrarán sus comentarios e historial. Esta acción no se puede deshacer.`))return false;
+ if(button?.disabled||!confirm(`¿Seguro que quieres eliminar el ${noun} «${label}»? También se borrarán ${kind==='bulletin'?'sus comentarios, su historial y las marcas de sus cuatro documentos':'sus comentarios e historial'}. Esta acción no se puede deshacer.`))return false;
  if(button)button.disabled=true;
  try{
   // Foreign keys cascade within this one transaction. Never delete children separately.
@@ -641,7 +641,7 @@ async function sendChatMessage(){
 }
 async function refreshOpenChat(kind){if(activeChatKind===kind&&activeChatId&&$('chatPanel').classList.contains('open'))await refreshChatContents(kind,activeChatId)}
 
-async function openDetail(id,refresh=false){if(!refresh)activeDetail=id;const r=records.find(x=>x.id===id);if(!r)return;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;let data;try{data=await fetchRecordComments('bulletin',id)}catch(err){$('commentsList').innerHTML=`<div class="empty">${esc(err.message)}</div>`;toast(err.message);return}if(activeDetail!==id||(refresh&&!$('detailDialog').open))return;commentsByBulletin[id]=data.comments;markRecordCommentsRead('bulletin',id,data.comments);renderCommentBadges();renderTables();$('commentsList').innerHTML=renderCommentItems(data.comments);$('historyList').innerHTML=renderHistoryItems(data.history);if(!refresh){$('commentText').value='';$('detailDialog').showModal()}}
+async function openDetail(id,refresh=false){if(!refresh)activeDetail=id;const r=records.find(x=>x.id===id);if(!r)return;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;let data;try{data=await fetchRecordComments('bulletin',id)}catch(err){$('commentsList').innerHTML=`<div class="empty">${esc(err.message)}</div>`;toast(err.message);return}if(activeDetail!==id||(refresh&&!$('detailDialog').open))return;commentsByBulletin[id]=data.comments;markRecordCommentsRead('bulletin',id,data.comments);renderCommentBadges();renderTables();$('commentsList').innerHTML=renderCommentItems(data.comments);$('historyList').innerHTML=renderHistoryItems(data.history);if(!refresh){$('commentText').value='';$('detailDialog').showModal();void readBulletinChecklist(id)}}
 async function addComment(){
  const button=$('addComment'),input=$('commentText'),raw=input.value,id=activeDetail;
  if(!raw.trim()||!id||button.disabled)return;
@@ -914,4 +914,151 @@ function installDocumentationHandoff(){
  });
 }
 installDocumentationHandoff();
+// Seguimiento: describe recorded work; no forecast, inferred receipt or default deadline.
+const TRACKING_MODULES=[
+ {kind:'bulletin',view:'boletines',name:'Boletines',single:'Boletín',table:'historial_boletines',key:'boletin_id',states:STATUSES},
+ {kind:'auto',view:'autoconsumos',name:'Autoconsumos',single:'Autoconsumo',table:'historial_autoconsumos',key:'autoconsumo_id',states:AUTO_STATUSES},
+ {kind:'exp',view:'expedientes',name:'Expedientes',single:'Expediente',table:'historial_expedientes',key:'expediente_id',states:EXP_STATUSES}
+];
+const trackingRows=k=>k==='bulletin'?records:k==='auto'?autoRecords:expRecords;
+let trackingGeneration=0,trackingEntries=new Map(),trackingUnavailable=false,trackingLoading=false;
+function stageEntries(events,key){
+ const output=new Map();
+ for(const event of events){
+  if(!event.estado_nuevo||event.estado_anterior===event.estado_nuevo)continue;
+  const date=Date.parse(event.created_at||'');
+  if(!Number.isFinite(date))continue;
+  const id=event[key],present=output.get(id);
+  if(!present||date>present.date)output.set(id,{date,state:event.estado_nuevo,ambiguous:false});
+  else if(date===present.date&&event.estado_nuevo!==present.state)present.ambiguous=true;
+ }
+ return output;
+}
+function trackingStageDate(record,entry,now){
+ const created=Date.parse(record.created_at||'');
+ return entry&&!entry.ambiguous&&entry.state===record.status&&entry.date<=now&&(!Number.isFinite(created)||entry.date>=created)?entry.date:null;
+}
+async function fetchTrackingHistory(spec){
+ const events=[],page=250;
+ // Use the provider's exact count so an unexpected server range limit is not mistaken for complete data.
+ let offset=0;
+ for(;;){
+  const {data,error,count}=await sb.from(spec.table).select(`id,${spec.key},estado_anterior,estado_nuevo,created_at`,{count:'exact'}).not('estado_nuevo','is',null).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+page-1);
+  if(error||!Number.isSafeInteger(count)||(!data?.length&&offset<count))throw new Error('Historial no disponible');
+  events.push(...data);offset+=data.length;
+  if(offset>=count)break;
+ }
+ return stageEntries(events,spec.key);
+}
+async function refreshTracking(){
+ const generation=++trackingGeneration;
+ trackingLoading=true;trackingUnavailable=false;renderTracking();
+ const results=await Promise.allSettled(TRACKING_MODULES.map(fetchTrackingHistory));
+ if(generation!==trackingGeneration)return;
+ trackingLoading=false;trackingUnavailable=results.some(r=>r.status==='rejected');
+ trackingEntries=new Map(TRACKING_MODULES.flatMap((m,i)=>results[i].status==='fulfilled'?[[m.kind,results[i].value]]:[]));
+ renderTracking();
+}
+function trackingAge(date,now){
+ const hours=Math.floor((now-date)/3600000);
+ if(hours<1)return 'Menos de 1 h';
+ if(hours<24)return `${hours} h`;
+ const days=Math.floor(hours/24);
+ return `${days} ${days===1?'día':'días'}`;
+}
+function renderTracking(){
+ const host=$('workTracking');if(!host)return;
+ const now=Date.now();let unknown=0;const timed=[],allQueues=[],summary=[];
+ for(const spec of TRACKING_MODULES){
+  const rows=trackingRows(spec.kind),entries=trackingEntries.get(spec.kind),counts=new Map();let billing=0,completed=0;
+  for(const r of rows){
+   if(r.status===billingStatusFor(spec.kind)){billing++;continue;}
+   if(r.status===finalizedStatusFor(spec.kind)){completed++;continue;}
+   counts.set(r.status,(counts.get(r.status)||0)+1);
+   const date=trackingStageDate(r,entries?.get(r.id),now);
+   if(date===null)unknown++;else timed.push({spec,record:r,date});
+  }
+  for(const [state,count] of counts)allQueues.push({spec,state,count});
+  summary.push(`${spec.name}: ${billing} en facturación · ${completed} ${completed===1?'finalizado':'finalizados'}`);
+ }
+ timed.sort((a,b)=>a.date-b.date||String(a.record.number).localeCompare(String(b.record.number),'es')||String(a.record.id).localeCompare(String(b.record.id)));
+ allQueues.sort((a,b)=>b.count-a.count||a.spec.name.localeCompare(b.spec.name,'es')||a.state.localeCompare(b.state,'es'));
+ const max=allQueues[0]?.count||1;
+ const waiting=$('trackingWaiting'),queue=$('trackingQueue');
+ const oldWait=waiting.querySelector('details')?.open,oldQueue=queue.querySelector('details')?.open;
+ const waitRow=({spec,record,date})=>`<button class="tracking-work" type="button" data-tracking-record="${esc(record.id)}" data-tracking-kind="${spec.kind}"><span><strong>${spec.single} · ${esc(record.number||'Sin referencia')}</strong><small>${esc(record.status)}</small></span><span class="tracking-age">${trackingAge(date,now)}</span></button>`;
+ const queueRow=({spec,state,count})=>`<button class="tracking-queue" type="button" data-tracking-state="${esc(state)}" data-tracking-kind="${spec.kind}"><span>${spec.name} · ${esc(state)}</span><strong>${count}</strong><span class="tracking-bar" aria-hidden="true"><i style="width:${100*count/max}%"></i></span></button>`;
+ const section=(rows,row,open)=>rows.slice(0,5).map(row).join('')+(rows.length>5?`<details${open?' open':''}><summary>Ver ${rows.length-5} más</summary>${rows.slice(5).map(row).join('')}</details>`:'');
+ const active=document.activeElement,dataset=active?.dataset||{};
+ const focus=host.contains(active)?{record:dataset.trackingRecord,state:dataset.trackingState,kind:dataset.trackingKind,summary:active.matches('summary')?active.closest('#trackingWaiting,#trackingQueue')?.id:null}:null;
+ waiting.innerHTML=timed.length?section(timed,waitRow,oldWait):`<p class="tracking-empty">${trackingLoading?'Consultando el historial…':'No hay trabajos con una fecha de entrada conocida.'}</p>`;
+ queue.innerHTML=allQueues.length?section(allQueues,queueRow,oldQueue):'<p class="tracking-empty">No hay trabajos abiertos en el listado.</p>';
+ $('trackingCoverage').textContent=trackingLoading?'Consultando las fechas de entrada.':trackingUnavailable?`No se pudo consultar todo el historial. ${unknown} sin fecha de entrada confirmada.`:unknown?`${unknown} ${unknown===1?'trabajo sin fecha de entrada confirmada':'trabajos sin fecha de entrada confirmada'}. No se calcula la espera.`:'La espera se cuenta desde la última entrada registrada en el estado.';
+ $('trackingSummary').textContent=summary.join('  /  ');
+ if(focus){const next=focus.summary?$(focus.summary)?.querySelector('summary'):[...host.querySelectorAll('[data-tracking-kind]')].find(b=>b.dataset.trackingKind===focus.kind&&b.dataset.trackingRecord===focus.record&&b.dataset.trackingState===focus.state);next?.focus({preventScroll:true});}
+}
+$('workTracking').addEventListener('click',e=>{
+ const target=e.target.closest('[data-tracking-kind]');if(!target)return;
+ const mod=TRACKING_MODULES.find(m=>m.kind===target.dataset.trackingKind);if(!mod)return;
+ if(target.dataset.trackingRecord){({bulletin:openDetail,auto:openAutoDetail,exp:openExpDetail})[mod.kind](target.dataset.trackingRecord);return;}
+ const state=target.dataset.trackingState;if(!state)return;
+ if(mod.kind==='bulletin'){selectedStatus=state;$('search').value='';$('statusFilter').value='';}
+ else if(mod.kind==='auto'){selectedAutoStatus=state;$('autoSearch').value='';$('autoStatusFilter').value='';}
+ else{selectedExpStatus=state;$('expSearch').value='';$('expStatusFilter').value='';}
+ show(mod.view);
+ const title=$(mod.kind==='bulletin'?'listHeading':mod.kind==='auto'?'autoListHeading':'expListHeading');title?.setAttribute('tabindex','-1');title?.focus();
+});
+
+const CHECK_DOCUMENTS=[['croquis','Croquis'],['referencia_catastral','Referencia catastral'],['esquema_o_foto_cuadro','Esquema o foto del cuadro eléctrico'],['factura_luz','Factura de la luz']];
+const CHECK_STATES=[['sin_comprobar','Sin comprobar'],['recibido','Recibido'],['pendiente','Pendiente']];
+const CHECK_FIELDS=['version',...CHECK_DOCUMENTS.map(([key])=>key)].join(',');
+let checklistSession=null,checklistNonce=0;
+function checklistMessage(message){$('bulletinChecklistStatus').textContent=message;}
+function clearBulletinChecklist(){checklistNonce++;checklistSession=null;}
+async function readBulletinChecklist(id){
+ const nonce=++checklistNonce;checklistSession=null;
+ const host=$('bulletinChecklistInputs');host.replaceChildren();$('bulletinChecklistSave').disabled=true;$('bulletinChecklistRetry').hidden=true;
+ checklistMessage('Consultando la documentación…');
+ try{
+  const {data,error}=await sb.from('documentacion_boletines').select(CHECK_FIELDS).eq('boletin_id',id).maybeSingle();
+  if(nonce!==checklistNonce||activeDetail!==id)return;
+  if(error)throw error;
+  const values=Object.fromEntries(CHECK_DOCUMENTS.map(([key])=>[key,data?.[key]||'sin_comprobar']));
+  checklistSession={id,nonce,values,version:data?.version??null};
+  host.innerHTML=CHECK_DOCUMENTS.map(([key,label])=>`<label class="tracking-document"><span>${esc(label)}</span><select data-checklist-key="${key}">${CHECK_STATES.map(([value,name])=>`<option value="${value}"${value===values[key]?' selected':''}>${name}</option>`).join('')}</select></label>`).join('');
+  checklistMessage(data?'':'Todavía no se ha comprobado la documentación.');
+ }catch{
+  if(nonce===checklistNonce&&activeDetail===id){checklistMessage('No se pudo consultar la documentación. No se ha marcado ningún documento.');$('bulletinChecklistRetry').hidden=false;}
+ }
+}
+$('detailDialog').addEventListener('close',clearBulletinChecklist);
+function checklistPatch(session){return Object.fromEntries([...$('bulletinChecklistInputs').querySelectorAll('select')].filter(sel=>session.values[sel.dataset.checklistKey]!==sel.value&&CHECK_STATES.some(([key])=>key===sel.value)).map(sel=>[sel.dataset.checklistKey,sel.value]));}
+$('bulletinChecklistInputs').addEventListener('change',()=>{if(checklistSession)$('bulletinChecklistSave').disabled=!Object.keys(checklistPatch(checklistSession)).length;});
+$('bulletinChecklistRetry').addEventListener('click',()=>{if(activeDetail)readBulletinChecklist(activeDetail);});
+$('bulletinChecklistSave').addEventListener('click',async()=>{
+ const session=checklistSession,save=$('bulletinChecklistSave');if(!session||session.id!==activeDetail||save.disabled)return;
+ const patch=checklistPatch(session);if(!Object.keys(patch).length)return;
+ const inputs=[...$('bulletinChecklistInputs').querySelectorAll('select')];
+ save.disabled=true;inputs.forEach(x=>x.disabled=true);checklistMessage('Guardando documentación…');
+ try{
+  const table=sb.from('documentacion_boletines');
+  const query=session.version===null?table.insert({boletin_id:session.id,...patch}):table.update(patch).eq('boletin_id',session.id).eq('version',session.version);
+  const {data,error}=await query.select(CHECK_FIELDS).maybeSingle();
+  if(session!==checklistSession)return;
+  if(error?.code==='23505'||(!error&&!data)){
+   const expectedNonce=checklistNonce+1;
+   await readBulletinChecklist(session.id);
+   if(checklistSession?.id===session.id&&checklistSession.nonce===expectedNonce)checklistMessage('Otra persona cambió la lista. Se ha cargado la versión guardada; revisa y vuelve a marcar lo necesario.');
+   return;
+  }
+  if(error)throw error;
+  session.version=data.version;session.values=Object.fromEntries(CHECK_DOCUMENTS.map(([key])=>[key,data[key]]));
+  checklistMessage('Documentación guardada. El estado del boletín no se ha cambiado.');
+ }catch{
+  if(session===checklistSession)checklistMessage('No se pudo confirmar el guardado. Vuelve a intentar o cierra y abre la ficha para comprobarlo.');
+ }finally{
+  if(session===checklistSession){inputs.forEach(x=>x.disabled=false);save.disabled=!Object.keys(checklistPatch(session)).length;}
+ }
+});
+
 (async()=>{if(!configured()){$('appShell').hidden=true;$('loginScreen').hidden=false;toast('Configura Supabase en config.js.');return}if(!window.supabase?.createClient){toast('No se pudo cargar Supabase. Comprueba tu conexión.');return}sb=window.supabase.createClient(window.BOLETINES_CONFIG.SUPABASE_URL,window.BOLETINES_CONFIG.SUPABASE_ANON_KEY);await startApp().catch(err=>{$('appShell').hidden=true;$('loginScreen').hidden=false;toast(`No se pudo completar el acceso: ${err.message||err}`)})})();

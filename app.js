@@ -94,7 +94,11 @@ function showAssociateResult(id){
   if(!associates.some(a=>a.id===id))return;
   show('empresas');
   const card=$(`associate-${id}`);
-  if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'center'});}
+  if(card){
+    card.open=true;
+    card.querySelector('summary').focus({preventScroll:true});
+    card.scrollIntoView({block:'nearest'});
+  }
 }
 function closeGlobalSearch(){
   $('globalSearchPanel').hidden=true;
@@ -279,7 +283,28 @@ async function saveWorkflowField(kind,id,field,value,control){control.disabled=t
 
 function renderTables(){renderModuleStatusCards();const h=$('listHeading');if(h)h.textContent=selectedStatus||'Todos los boletines';workflowHeader('bulletin');const rows=filtered();$('allRows').innerHTML=rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr><td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${esc(r.company)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join('')||`<tr><td colspan="${(isBillingMode('bulletin')||isFinalizedMode('bulletin'))?12:9}" class="empty">No hay resultados.</td></tr>`;setupResizableColumns($('allRows').closest('section'))}
 async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
-function renderCompanies(){const names=associates; $('companyList').innerHTML=names.map(a=>{const count=records.filter(r=>r.company.toLowerCase()===String(a.nombre||'').toLowerCase()).length;const details=[['Código empresa',a.codigo_empresa],['CIF/NIF',a.cif_nif],['Dirección',a.direccion],['CP / Población',[a.cp,a.poblacion].filter(Boolean).join(' ')],['Comarca',a.comarca],['Provincia',a.provincia],['Teléfono',a.telefono_contacto],['Correo',a.correo_electronico],['Trabajadores',a.numero_trabajadores],['Fecha creación',a.fecha_creacion]];return `<article class="company-card" id="associate-${esc(a.id)}" tabindex="-1"><div class="company-card-head"><div><h3>▦ ${esc(a.nombre||'Asociado sin razón social')}</h3><div class="company-code">${esc(a.codigo_empresa||'Código pendiente')} · ${count} ${count===1?'boletín':'boletines'}</div></div><div class="company-actions"><button class="btn secondary small" data-edit-associate="${a.id}">Editar</button><button class="btn danger small" data-delete-associate="${a.id}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div></div><div class="associate-details">${details.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('')}</div></article>`}).join('')||'<div class="panel empty">Todavía no hay asociados registrados. Pulsa «Añadir asociado» para crear el primero.</div>'}
+function renderCompanies(){
+ const list=$('companyList');
+ const openCards=new Set(Array.from(list.querySelectorAll('.company-card[open]'),card=>card.id));
+ const focused=document.activeElement;
+ const focusCardId=focused?.closest('#companyList .company-card')?.id;
+ const focusSelector=focused?.matches('[data-edit-associate]')?'[data-edit-associate]':focused?.matches('[data-delete-associate]')?'[data-delete-associate]':'summary';
+ list.innerHTML=associates.map(a=>{
+  const name=a.nombre||'Asociado sin razón social';
+  const cardId=`associate-${a.id}`;
+  const count=records.filter(r=>r.company.toLowerCase()===String(a.nombre||'').toLowerCase()).length;
+  const details=[['Código empresa',a.codigo_empresa],['CIF/NIF',a.cif_nif],['Dirección',a.direccion],['CP / Población',[a.cp,a.poblacion].filter(Boolean).join(' ')],['Comarca',a.comarca],['Provincia',a.provincia],['Teléfono',a.telefono_contacto],['Correo',a.correo_electronico],['Trabajadores',a.numero_trabajadores],['Fecha creación',a.fecha_creacion]];
+  return `<details class="company-card" id="${esc(cardId)}"${openCards.has(cardId)?' open':''}>
+   <summary class="company-summary"><span>${esc(name)}</span><svg class="company-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+   <div class="company-body">
+    <div class="company-code">${esc(a.codigo_empresa||'Código pendiente')} · ${count} ${count===1?'boletín':'boletines'}</div>
+    <dl class="associate-details">${details.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value??'—')}</dd></div>`).join('')}</dl>
+    <div class="company-actions"><button type="button" class="btn secondary" data-edit-associate="${esc(a.id)}">Editar</button><button type="button" class="btn danger" data-delete-associate="${esc(a.id)}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div>
+   </div>
+  </details>`;
+ }).join('')||'<div class="panel empty">Todavía no hay asociados registrados. Pulsa «Añadir asociado» para crear el primero.</div>';
+ if(focusCardId)($(focusCardId)?.querySelector(focusSelector)||$('addCompany')).focus({preventScroll:true});
+}
 
 
 

@@ -15,5 +15,5 @@ Columnas del informe:
 5. Empresa instaladora
 6. Petición
 
-Se puede descargar como archivo compatible con Excel o abrir la vista de impresión y guardarla como PDF.
+Se puede descargar como archivo Excel (.xlsx), con los identificadores guardados como texto para conservar los ceros iniciales. También se puede abrir la vista de impresión y guardarla como PDF.
 No requiere cambios SQL.

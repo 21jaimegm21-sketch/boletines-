@@ -288,7 +288,7 @@ function renderCompanies(){
  const openCards=new Set(Array.from(list.querySelectorAll('.company-card[open]'),card=>card.id));
  const focused=document.activeElement;
  const focusCardId=focused?.closest('#companyList .company-card')?.id;
- const focusSelector=focused?.matches('[data-edit-associate]')?'[data-edit-associate]':focused?.matches('[data-delete-associate]')?'[data-delete-associate]':'summary';
+ const focusSelector=focused?.matches('[data-email-associate]')?'[data-email-associate]':focused?.matches('[data-edit-associate]')?'[data-edit-associate]':focused?.matches('[data-delete-associate]')?'[data-delete-associate]':'summary';
  list.innerHTML=associates.map(a=>{
   const name=a.nombre||'Asociado sin razón social';
   const cardId=`associate-${a.id}`;
@@ -299,7 +299,7 @@ function renderCompanies(){
    <div class="company-body">
     <div class="company-code">${esc(a.codigo_empresa||'Código pendiente')} · ${count} ${count===1?'boletín':'boletines'}</div>
     <dl class="associate-details">${details.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value??'—')}</dd></div>`).join('')}</dl>
-    <div class="company-actions"><button type="button" class="btn secondary" data-edit-associate="${esc(a.id)}">Editar</button><button type="button" class="btn danger" data-delete-associate="${esc(a.id)}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div>
+    <div class="company-actions">${documentationEmail(a.correo_electronico)?`<button type="button" class="btn secondary" data-email-associate="${esc(a.id)}">Escribir correo</button>`:''}<button type="button" class="btn secondary" data-edit-associate="${esc(a.id)}">Editar</button><button type="button" class="btn danger" data-delete-associate="${esc(a.id)}" data-associate-name="${esc(a.nombre||'este asociado')}">Eliminar</button></div>
    </div>
   </details>`;
  }).join('')||'<div class="panel empty">Todavía no hay asociados registrados. Pulsa «Añadir asociado» para crear el primero.</div>';
@@ -750,4 +750,166 @@ removeLegacyFinalizedExportButtons();
 $('exportFinalizedExcel')?.addEventListener('click',()=>exportBillingRows('excel'));$('exportFinalizedPdf')?.addEventListener('click',()=>exportBillingRows('pdf'));
 $('authBtn').onclick=()=>{ $('appShell').hidden=true;$('loginScreen').hidden=false;};
 $('togglePassword').addEventListener('click',()=>{const p=$('authPassword'),show=p.type==='password';p.type=show?'text':'password';$('togglePassword').setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')});
+
+// Compose a new message in the device's email app. Never contacts or sends through a provider.
+function documentationEmail(value){
+ const address=typeof value==='string'?value.trim():'';
+ if(address.length>254||!(/^[a-z0-9][a-z0-9._+-]{0,63}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i).test(address))return '';
+ if(address.split('@')[0].includes('..')||address.split('@')[0].endsWith('.')||address.split('@')[1].split('.').some(x=>x.length>63))return '';
+ return address;
+}
+function documentationMailto(address,subject='',body=''){
+ const to=documentationEmail(address);
+ if(!to||/[\r\n\x00-\x1f\x7f]/.test(subject)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(body))return '';
+ const fields=[];
+ try {
+  if(subject)fields.push('subject='+encodeURIComponent(subject));
+  if(body)fields.push('body='+encodeURIComponent(body.replace(/\r\n|\r|\n/g,'\r\n')));
+  const [local,domain]=to.split('@');
+  const uri=`mailto:${encodeURIComponent(local)}@${domain}${fields.length?'?'+fields.join('&'):''}`;
+  return uri.length<=1800?uri:''; // Conservative handoff budget; full draft can always be copied.
+ }catch{return ''}
+}
+const documentationKinds={bulletin:['detailMeta','detailDialog',()=>activeDetail],auto:['autoDetailMeta','autoDetailDialog',()=>activeAutoDetail],exp:['expDetailMeta','expDetailDialog',()=>activeExpDetail]};
+function installDocumentationHandoff(){
+ const dialog=document.createElement('dialog');
+ dialog.id='documentationDialog';
+ dialog.setAttribute('aria-labelledby','documentationTitle');
+ dialog.innerHTML=`<form method="dialog">
+ <div class="modal-head"><div><p class="eyebrow">BOLETINES PRO</p><h2 id="documentationTitle">Pedir documentación</h2></div><button type="button" class="icon-btn" id="documentationClose" aria-label="Cerrar">✕</button></div>
+ <p class="documentation-intro" id="documentationRecord"></p>
+ <section id="documentationRecipientStep" hidden>
+  <p id="documentationMatchHint" class="documentation-hint"></p>
+  <label for="documentationFilter">Buscar asociado</label><input type="search" id="documentationFilter" maxlength="100" autocomplete="off" placeholder="Nombre o código">
+  <label for="documentationAssociate">Selecciona el destinatario</label><select id="documentationAssociate"></select>
+  <p class="documentation-hint" id="documentationMatches" role="status"></p>
+ </section>
+ <div class="documentation-recipient" id="documentationTo" hidden><span id="documentationToText"></span><button type="button" id="documentationChange" class="btn secondary small" hidden>Cambiar</button></div>
+ <section id="documentationWriteStep" hidden>
+  <label for="documentationMissing">¿Qué documento falta? <span>(opcional)</span></label><input id="documentationMissing" maxlength="140" placeholder="Ej. Certificado de instalación" autocomplete="off">
+  <p class="documentation-hint">Escribe solo el nombre del documento, sin datos del cliente.</p>
+ </section>
+ <section id="documentationDraft" hidden>
+  <div class="documentation-field-head"><label for="documentationSubject">Asunto</label><button type="button" class="btn secondary small" data-documentation-copy="documentationSubject">Copiar asunto</button></div><input id="documentationSubject" maxlength="160">
+  <div class="documentation-field-head"><label for="documentationBody">Mensaje</label><button type="button" class="btn secondary small" data-documentation-copy="documentationBody">Copiar mensaje</button></div><textarea id="documentationBody" rows="8" maxlength="1400"></textarea>
+ </section>
+ <div class="documentation-actions">
+  <button type="button" class="btn secondary" id="documentationBack" hidden>Cambiar documento</button>
+  <button type="button" class="btn secondary" id="documentationCopyTo" hidden>Copiar dirección</button>
+  <button type="button" class="btn primary" id="documentationPrepare" hidden>Preparar borrador</button>
+  <a id="documentationOpen" class="btn primary" hidden>Abrir en correo</a>
+ </div>
+ <p class="documentation-hint">Se abrirá un mensaje nuevo en la app de correo predeterminada. Comprueba la cuenta remitente y pulsa Enviar allí. Boletines Pro no envía el correo.</p>
+ <p class="documentation-status" id="documentationStatus" role="status" aria-live="polite" hidden></p>
+ </form>`;
+ document.body.append(dialog);
+ const el=id=>document.getElementById(`documentation${id}`);
+ const form=dialog.querySelector('form');
+ let current=null;
+ const normalize=s=>String(s||'').trim().toLowerCase();
+ const tell=(value='')=>{el('Status').textContent=value;el('Status').hidden=!value;};
+ const reference=()=>current?.kind?moduleRecord(current.kind,current.recordId):null;
+ const lookup=id=>associates.find(a=>a.id===id);
+ const bind=()=>{
+  if(!user||!current||current.userId!==user.id)return null;
+  if(current.kind){const row=reference();if(!row||row.number!==current.ref||row.company!==current.company)return null;}
+  const a=lookup(current.associateId),address=documentationEmail(a?.correo_electronico);
+  if(!a||!address||address!==current.address||a.nombre!==current.name||a.codigo_empresa!==current.code)return null;
+  return {a,address};
+ };
+ function selectRecipient(id){
+  const a=lookup(id),address=documentationEmail(a?.correo_electronico);
+  Object.assign(current,{associateId:a&&address?a.id:null,address,name:a?.nombre,code:a?.codigo_empresa});
+  el('To').hidden=!address;
+  el('ToText').textContent=address?`Para: ${a.nombre||'Asociado'}\n${address}`:'';
+  el('CopyTo').hidden=!address;
+  refreshOpen();
+ }
+ function renderOptions(){
+  const q=normalize(el('Filter').value),selected=el('Associate').value;
+  el('Associate').replaceChildren(new Option('Elige un asociado',''));
+  const matches=associates.filter(a=>q ? normalize(`${a.nombre||''} ${a.codigo_empresa||''}`).includes(q) : normalize(a.nombre)===normalize(current.company));
+  for(const a of matches.slice(0,35)){
+   const address=documentationEmail(a.correo_electronico);
+   const o=new Option([a.nombre,a.codigo_empresa,address||'Sin correo válido'].filter(Boolean).join(' · '),a.id);
+   o.disabled=!address;el('Associate').append(o);
+  }
+  if(Array.from(el('Associate').options).some(o=>o.value===selected&&!o.disabled))el('Associate').value=selected;
+  if(current.associateId!==el('Associate').value)selectRecipient(el('Associate').value);
+  el('Matches').textContent=matches.length===0?'Sin coincidencias. Busca por nombre o código.':matches.length>35?'Se muestran 35 resultados. Acota la búsqueda.':'';
+ }
+ function refreshOpen(){
+  const verified=bind(),doc=el('Missing').value.trim();
+  el('Prepare').hidden=!current?.kind||current.drafted||!doc;
+  const ready=verified&&(!current.kind||!doc||current.drafted);
+  const subject=current?.drafted?el('Subject').value:'',body=current?.drafted?el('Body').value:'';
+  const href=ready?documentationMailto(verified.address,subject,body):'';
+  el('Open').hidden=!href;
+  if(href)el('Open').setAttribute('href',href);else el('Open').removeAttribute('href');
+  if(ready&&!href)tell('El borrador no cabe en el enlace o contiene caracteres no válidos. Puedes copiar el asunto y el mensaje.');
+ }
+ function renderDraft(){
+  const doc=el('Missing').value.trim();if(!doc||!current?.kind)return;
+  el('Subject').value=`Documentación pendiente | ${current.ref}`.slice(0,160);
+  el('Body').value=`Hola:\n\nPara continuar con el expediente ${current.ref}, nos falta este documento: ${doc}.\n\n¿Podéis responder indicando cómo podemos recibirlo? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
+  current.drafted=true;
+  if(bind()){el('RecipientStep').hidden=true;el('Change').hidden=false;}
+  el('Draft').hidden=false;el('Back').hidden=false;el('WriteStep').hidden=true;
+  tell();refreshOpen();el('Subject').focus();
+ }
+ function open({kind=null,recordId=null,associateId=null,trigger}){
+  if(!user||dialog.open)return;
+  const row=kind?moduleRecord(kind,recordId):null;
+  if(kind&&!row)return;
+  const associate=!kind&&lookup(associateId);
+  if(!kind&&!documentationEmail(associate?.correo_electronico))return;
+  current={kind,recordId,userId:user.id,ref:row?.number,company:row?.company,drafted:false,trigger,associateId:null};
+  form.reset();tell();
+  el('Draft').hidden=true;el('Back').hidden=true;el('Change').hidden=true;el('RecipientStep').hidden=!kind;el('WriteStep').hidden=!kind;
+  el('Title').textContent=kind?'Pedir documentación':'Escribir al asociado';
+  el('Record').textContent=kind?[row.number,row.company].filter(Boolean).join(' · '):[associate.nombre,associate.codigo_empresa].filter(Boolean).join(' · ');
+  el('MatchHint').textContent='La ficha guarda el nombre del asociado. Selecciona y comprueba el correo antes de abrir tu app.';
+  el('Associate').replaceChildren();selectRecipient(associate?.id);
+  if(kind)renderOptions();
+  dialog.showModal();(kind?el('Associate'):el('Open')).focus();
+ }
+ form.addEventListener('submit',event=>event.preventDefault());
+ el('Close').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{
+  const target=current?.trigger;current=null;form.reset();el('Open').removeAttribute('href');tell();
+  if(target?.isConnected)target.focus();
+ });
+ el('Filter').addEventListener('input',()=>{tell();renderOptions()});
+ el('Associate').addEventListener('change',()=>{
+  tell();selectRecipient(el('Associate').value);
+  if(current.drafted&&bind()){el('RecipientStep').hidden=true;el('Change').hidden=false;el('Change').focus();}
+ });
+ el('Change').onclick=()=>{el('RecipientStep').hidden=false;el('Change').hidden=true;el('Associate').focus();};
+ for(const id of ['Missing','Subject','Body'])el(id).addEventListener('input',()=>{tell();refreshOpen()});
+ el('Prepare').addEventListener('click',renderDraft);
+ el('Back').addEventListener('click',()=>{current.drafted=false;el('Draft').hidden=true;el('Back').hidden=true;el('WriteStep').hidden=false;tell();refreshOpen();el('Missing').focus()});
+ el('Open').addEventListener('click',event=>{
+  if(!bind()||!el('Open').getAttribute('href')){event.preventDefault();el('Open').hidden=true;el('CopyTo').hidden=true;tell('La ficha o el destinatario ha cambiado. Cierra y vuelve a abrir la ficha.');}
+ });
+ async function copy(value,field){
+  try{await navigator.clipboard.writeText(value);tell('Copiado.');}
+  catch{
+   if(field){field.focus();field.select();}
+   tell('No se pudo copiar automáticamente. Selecciona el texto y copia manualmente si tu dispositivo lo permite.');
+  }
+ }
+ el('CopyTo').onclick=()=>{const verified=bind();if(verified)copy(verified.address);else tell('El destinatario ha cambiado. Vuelve a abrir la ficha.');};
+ dialog.querySelectorAll('[data-documentation-copy]').forEach(b=>b.onclick=()=>{
+  const field=document.getElementById(b.dataset.documentationCopy);copy(field.value,field);
+ });
+ for(const [kind,[meta,detail,getId]] of Object.entries(documentationKinds)){
+  const button=document.createElement('button');button.type='button';button.className='btn secondary documentation-launch';button.textContent='Pedir documentación';
+  $(meta).after(button);
+  button.addEventListener('click',()=>{if($(detail).open)open({kind,recordId:getId(),trigger:button});});
+ }
+ $('companyList').addEventListener('click',event=>{
+  const button=event.target.closest('[data-email-associate]');if(button)open({associateId:button.dataset.emailAssociate,trigger:button});
+ });
+}
+installDocumentationHandoff();
 (async()=>{if(!configured()){$('appShell').hidden=true;$('loginScreen').hidden=false;toast('Configura Supabase en config.js.');return}if(!window.supabase?.createClient){toast('No se pudo cargar Supabase. Comprueba tu conexión.');return}sb=window.supabase.createClient(window.BOLETINES_CONFIG.SUPABASE_URL,window.BOLETINES_CONFIG.SUPABASE_ANON_KEY);await startApp().catch(err=>{$('appShell').hidden=true;$('loginScreen').hidden=false;toast(`No se pudo completar el acceso: ${err.message||err}`)})})();

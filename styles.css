@@ -1806,7 +1806,7 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 :is(#listView,#autoconsumosView,#expedientesView) .module-hero .page-subtitle{color:#526881!important}
 :is(#listView,#autoconsumosView,#expedientesView) .module-hero>.btn.primary{background:#08746d!important;color:#fff!important;box-shadow:none!important;border-color:transparent!important}
 .module-register .column-resize-handle:after{background:#9bb7ca}
-.module-register :is(td,th):nth-child(4){font-weight:800!important}
+.module-register :is(td,th):nth-child(5){font-weight:800!important}
 .module-row-status{position:relative;background:color-mix(in srgb,var(--module-state) 13%,white);color:#183c57;border-radius:9px;border:1px solid color-mix(in srgb,var(--module-state) 44%,white);box-shadow:inset 3px 0 var(--module-state);min-height:35px;display:flex;align-items:center;min-width:142px;width:100%;max-width:189px}
 .module-row-status:focus-within{outline:2px solid #08746d;outline-offset:2px}
 .module-row-status .status-value{display:block;pointer-events:none;white-space:normal;font-size:11px;line-height:1.2;font-weight:750;padding:5px 20px 5px 9px;hyphens:none;word-break:normal;overflow-wrap:normal;min-width:0}
@@ -1827,7 +1827,7 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 :is(#listView,#autoconsumosView,#expedientesView) .module-register :is(.filter-search,.filters select,.filter-clear,.billing-export-btn){min-height:44px!important}
 .module-register .filters [data-export-billing]{min-height:44px}
 :is(#listView,#autoconsumosView,#expedientesView) .module-register tbody tr:hover td{background:#eaf8f6!important}
-:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(4){white-space:normal;min-width:110px}
+:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(5){white-space:normal;min-width:110px}
 :is(#listView,#autoconsumosView,#expedientesView).module-special .module-register table{min-width:1150px}
 @container (max-width:565px){
  :is(#listView,#autoconsumosView,#expedientesView) .module-hero{flex-wrap:wrap;justify-content:space-between}
@@ -1841,7 +1841,7 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .module-register .table-wrap:focus-visible{outline:2px solid #147c76!important;outline-offset:-2px}
 
 :is(#listView,#autoconsumosView,#expedientesView) .panel.module-register{padding:0!important;border-radius:14px!important;border:1px solid #dce6ef!important;box-shadow:0 3px 16px #12294b08!important}
-:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(4){min-width:125px}
+:is(#listView,#autoconsumosView,#expedientesView):not(.module-special) .module-register td:nth-child(5){min-width:125px}
 .module-date{position:relative;display:inline-flex;align-items:center;min-width:120px;min-height:36px;padding:0 9px;background:#fff;border-radius:9px;box-shadow:inset 0 0 0 1px #d8e3ed;vertical-align:middle;white-space:nowrap}
 .module-date>span{pointer-events:none}
 :is(#listView,#autoconsumosView,#expedientesView) .module-date input{position:absolute;inset:0;width:100%!important;min-width:0!important;height:100%;border:0;color:transparent;background:transparent;box-shadow:none}
@@ -1908,3 +1908,5 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 }
 .save-notice p{flex:1 1 230px;margin:0;font-size:14px;line-height:1.45}
 .save-notice button{min-height:44px}
+
+.ref-col{white-space:nowrap}.record-ref-link{border:0;background:none;padding:0;color:#076f69;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}.record-ref-link:hover{color:#12465d}.record-ref-link:focus-visible{outline:2px solid #29b8ad;outline-offset:2px;border-radius:3px}

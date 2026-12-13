@@ -598,7 +598,7 @@ function syncModuleSidebar(viewName){
  }
 }
 function show(v){const changed=view!==v;view=v;if(changed){updateHeaderSearchScope();syncModuleSidebar(v);}$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}if(changed&&v==='panel')refreshDashboard();window.scrollTo({top:0,behavior:'smooth'})}
-function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
+function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;$('billingDateError').hidden=true;rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
 function bulletinNotes(){const notes=$('notes').value.trim(),folder=$('folder').value.trim();return (notes+(folder?(notes?'\n':'')+`[Ruta documental: ${folder}]`:''))||null}
 function bulletinFormPayload(){return {referencia:$('number').value.trim(),estado:$('status').value,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:bulletinNotes()}}
 async function saveBulletin(e){
@@ -1015,6 +1015,13 @@ async function startApp(){const {data,error}=await sb.auth.getUser();if(error&&e
  channel.on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>void load().catch(warnList)).subscribe();
 }
 for(const [id,states] of [['statusFilter',STATUSES],['autoStatusFilter',AUTO_STATUSES],['expStatusFilter',EXP_STATUSES]]){const filter=$(id);filter.replaceChildren(new Option('Todos los estados',''),...states.map(s=>new Option(s,s)));}
+$('billingDate').addEventListener('invalid',()=>{
+ const {rangeUnderflow,rangeOverflow}=$('billingDate').validity;
+ const error=$('billingDateError');
+ error.textContent='Revisa la fecha de facturación: el año debe tener cuatro cifras y ser 1900 o posterior.';
+ error.hidden=!(rangeUnderflow||rangeOverflow);
+});
+$('billingDate').addEventListener('input',()=>{$('billingDateError').hidden=true;});
 $('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{if(activeChatId){const draft=$('chatMessageText').value;if(draft)chatDrafts.set(chatKey(),draft);else chatDrafts.delete(chatKey())}updateChatSend()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>{renderChatTab(b.dataset.chatTab);if(b.dataset.chatTab==='chat')markOpenChatRead();}));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
 ['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus=$('expStatusFilter').value;renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus=$('autoStatusFilter').value;renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus=$('statusFilter').value;renderStatusNav();renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=billingDay(new Date());$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
 for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
@@ -1129,7 +1136,7 @@ const delBulletin=e.target.closest('[data-delete-bulletin]');if(delBulletin){awa
   nav.setAttribute('aria-expanded',String(!collapsed));
  }else show(target);
  return;
-}const close=e.target.closest('[data-close]');if(close)close.closest('dialog').close();const st=e.target.closest('[data-status-pick]');if(st){selectedStatus=st.dataset.statusPick;show('boletines');renderStatusNav();renderTables();return}const sv=e.target.closest('[data-status-view]');if(sv){selectedStatus=sv.dataset.statusView;show('boletines');renderStatusNav();renderTables();return}});
+}const close=e.target.closest('[data-close]');if(close){const dlg=close.closest('dialog');if(dlg&&dlg.id==='detailDialog'&&!confirmDiscardChecklist())return;dlg.close();}const st=e.target.closest('[data-status-pick]');if(st){selectedStatus=st.dataset.statusPick;show('boletines');renderStatusNav();renderTables();return}const sv=e.target.closest('[data-status-view]');if(sv){selectedStatus=sv.dataset.statusView;show('boletines');renderStatusNav();renderTables();return}});
 document.addEventListener('change',async e=>{const workflowPetition=e.target.closest('[data-workflow-petition]');if(workflowPetition){await saveWorkflowField(workflowPetition.dataset.workflowPetition,workflowPetition.dataset.recordId,'peticion',workflowPetition.value.trim(),workflowPetition);return}const billingField=e.target.closest('[data-billing-field]');if(billingField){await saveBillingData(billingField.dataset.billingField,billingField.dataset.recordId,billingField.dataset.field,billingField.value.trim()||null,billingField);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
 removeLegacyFinalizedExportButtons();
 $('inlineDateForm').addEventListener('submit',e=>{e.preventDefault();void commitDateEdit();});
@@ -1180,7 +1187,8 @@ function installDocumentationHandoff(){
  </section>
  <section id="documentationDraft" hidden>
   <div class="documentation-field-head"><label for="documentationSubject">Asunto</label><button type="button" class="btn secondary small" data-documentation-copy="documentationSubject">Copiar asunto</button></div><input id="documentationSubject" maxlength="160">
-  <div class="documentation-field-head"><label for="documentationBody">Mensaje</label><button type="button" class="btn secondary small" data-documentation-copy="documentationBody">Copiar mensaje</button></div><textarea id="documentationBody" rows="8" maxlength="1400"></textarea>
+  <div class="documentation-field-head"><label for="documentationBody">Mensaje</label><button type="button" class="btn secondary small" data-documentation-copy="documentationBody">Copiar mensaje</button></div><textarea id="documentationBody" rows="8" maxlength="1400" aria-describedby="documentationDraftNotice"></textarea>
+  <p class="documentation-hint" id="documentationDraftNotice" role="status" hidden></p>
  </section>
  <div class="documentation-actions">
   <button type="button" class="btn secondary" id="documentationBack" hidden>Cambiar documentación</button>
@@ -1234,8 +1242,8 @@ function installDocumentationHandoff(){
  }
  function refreshOpen(){
   const verified=bind(),doc=el('Missing').value.trim();
-  el('Prepare').hidden=!current||current.drafted||!doc;
-  const ready=verified&&!current.loading&&(!doc||current.drafted);
+  el('Prepare').hidden=!current||current.drafted||(!doc&&current.generatedBody===undefined);
+  const ready=verified&&!current.loading&&(current.drafted||(!doc&&current.generatedBody===undefined));
   const subject=current?.drafted?el('Subject').value:'',body=current?.drafted?el('Body').value:'';
   const href=ready?documentationMailto(verified.address,subject,body):'';
   el('Open').hidden=!href;
@@ -1243,13 +1251,21 @@ function installDocumentationHandoff(){
   if(ready&&!href)tell('El borrador no cabe en el enlace o contiene caracteres no válidos. Puedes copiar el asunto y el mensaje.');
  }
  function renderDraft(){
-  const doc=el('Missing').value.trim();if(!doc||!current?.kind)return;
-  el('Subject').value=`Documentación pendiente | ${current.ref}`.slice(0,160);
-  el('Body').value=`Hola:\n\nPara continuar con el expediente ${current.ref}, nos falta la siguiente documentación: ${doc}.\n\n¿Podéis responder indicando cómo podemos recibirla? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
+  const doc=el('Missing').value.trim();if(!current||(!doc&&current.generatedBody===undefined))return;
+  const subject=`Documentación pendiente | ${current.ref}`.slice(0,160);
+  const body=`Hola:\n\nPara continuar con el expediente ${current.ref}, ${doc?`nos falta la siguiente documentación: ${doc}.`:`necesitamos revisar la documentación.`}\n\n¿Podéis responder indicando cómo podemos recibirla? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
+  const redraft=current.generatedBody!==undefined,kept=[];
+  if(!redraft||el('Subject').value===current.generatedSubject)el('Subject').value=subject;else kept.push('el asunto');
+  if(!redraft||el('Body').value===current.generatedBody)el('Body').value=body;else kept.push('el mensaje');
+  current.generatedSubject=subject;current.generatedBody=body;
   current.drafted=true;
   if(bind()){el('RecipientStep').hidden=true;el('Change').hidden=false;}
   el('Draft').hidden=false;el('Back').hidden=false;el('WriteStep').hidden=true;
-  tell();refreshOpen();el('Subject').focus();
+  const notice=el('DraftNotice');
+  notice.textContent=kept.length?`Se ${kept.length===2?'conservan':'conserva'} ${kept.join(' y ')}. ${kept.includes('el mensaje')?'Comprueba que el mensaje coincide con la lista de documentación.':''}`:'';
+  notice.hidden=!kept.length;
+  tell();
+  refreshOpen();el('Subject').focus();
  }
  async function open({kind,recordId,trigger}){
   if(!user||dialog.open||!Object.hasOwn(documentationKinds,kind))return;
@@ -1264,17 +1280,27 @@ function installDocumentationHandoff(){
   renderOptions();
   dialog.showModal();el('Associate').focus();
   if(session.loading){
-   tell('Consultando la lista de documentación…');
-   const valid=()=>dialog.open&&current===session&&user?.id===session.userId;
-   try{
-    const pending=await pendingDocumentation(recordId);
-    if(!valid())return;
-    if(!session.edited&&!session.drafted)el('Missing').value=pending.join(', ');
-    tell(pending.length&&!session.edited?'Documentación pendiente precargada. Revísala antes de preparar el borrador.':'');
-   }catch{
-    if(valid())tell('No se pudo consultar la lista guardada. Puedes escribir los documentos a mano.');
-   }finally{
-    if(valid()){session.loading=false;refreshOpen();}
+   const visible=visibleChecklistPending(recordId);
+   if(visible?.unsaved){
+    if(!session.edited&&!session.drafted)el('Missing').value=visible.pending.join(', ');
+    const notes=[];
+    if(visible.pending.length&&!session.edited)notes.push('Documentación pendiente precargada. Revísala antes de preparar el borrador.');
+    notes.push('Se ha usado la lista de la ficha, con cambios aún sin guardar.');
+    tell(notes.join(' '));
+    session.loading=false;refreshOpen();
+   }else{
+    tell('Consultando la lista de documentación…');
+    const valid=()=>dialog.open&&current===session&&user?.id===session.userId;
+    try{
+     const pending=await pendingDocumentation(recordId);
+     if(!valid())return;
+     if(!session.edited&&!session.drafted)el('Missing').value=pending.join(', ');
+     tell(pending.length&&!session.edited?'Documentación pendiente precargada. Revísala antes de preparar el borrador.':'');
+    }catch{
+     if(valid())tell('No se pudo consultar la lista guardada. Puedes escribir los documentos a mano.');
+    }finally{
+     if(valid()){session.loading=false;refreshOpen();}
+    }
    }
   }
  }
@@ -1436,7 +1462,20 @@ async function readBulletinChecklist(id){
   if(nonce===checklistNonce&&activeDetail===id){checklistMessage('No se pudo consultar la documentación. No se ha marcado ningún documento.');$('bulletinChecklistRetry').hidden=false;}
  }
 }
-$('detailDialog').addEventListener('close',clearBulletinChecklist);
+$('detailDialog').addEventListener('close',()=>{if(!$('detailDialog').open)clearBulletinChecklist();});
+function visibleChecklistPending(id){
+ if(activeDetail!==id||!$('detailDialog').open||checklistSession?.id!==id)return null;
+ const selects=[...$('bulletinChecklistInputs').querySelectorAll('select[data-checklist-key]')];
+ if(!selects.length)return null;
+ const pending=CHECK_DOCUMENTS.filter(([key])=>selects.some(s=>s.dataset.checklistKey===key&&s.value==='pendiente')).map(([,label])=>label);
+ const unsaved=Object.keys(checklistPatch(checklistSession)).length>0;
+ return {pending,unsaved};
+}
+function confirmDiscardChecklist(){
+ if(!(checklistSession&&$('detailDialog').open&&Object.keys(checklistPatch(checklistSession)).length))return true;
+ return confirm('Hay marcas de documentación sin guardar. ¿Cerrar y descartar los cambios?');
+}
+$('detailDialog').addEventListener('cancel',event=>{if(!confirmDiscardChecklist())event.preventDefault();});
 function checklistPatch(session){return Object.fromEntries([...$('bulletinChecklistInputs').querySelectorAll('select')].filter(sel=>session.values[sel.dataset.checklistKey]!==sel.value&&CHECK_STATES.some(([key])=>key===sel.value)).map(sel=>[sel.dataset.checklistKey,sel.value]));}
 $('bulletinChecklistInputs').addEventListener('change',()=>{if(checklistSession)$('bulletinChecklistSave').disabled=!Object.keys(checklistPatch(checklistSession)).length;});
 $('bulletinChecklistRetry').addEventListener('click',()=>{if(activeDetail)readBulletinChecklist(activeDetail);});

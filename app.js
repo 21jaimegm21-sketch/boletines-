@@ -136,8 +136,8 @@ function updateHeaderSearchScope(){
 function globalSearchGroups(query){
   const terms=searchTerms(query);
   if(!terms.length||!user)return [];
-  const fileFields=r=>[r.number,r.company,r.client,r.address,r.type];
-  const fileMeta=r=>[r.client,r.company,r.status];
+  const fileFields=r=>[r.number,r.company,r.client,r.address,r.type,r.peticion];
+  const fileMeta=r=>[r.client,r.company,r.status,r.peticion?`Petición: ${r.peticion}`:''];
   const modules=[
     {view:'boletines',title:'Boletines',rows:records,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openDetail},
     {view:'expedientes',title:'Expedientes',rows:expRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openExpDetail},
@@ -223,7 +223,7 @@ function listRecords(kind){return kind==='bulletin'?records:kind==='auto'?autoRe
 function listStatus(kind){return kind==='bulletin'?selectedStatus:kind==='auto'?selectedAutoStatus:selectedExpStatus}
 function matchingListRecords(kind){
  const terms=searchTerms($(MODULE_LISTS[kind].search).value),status=listStatus(kind);
- return listRecords(kind).filter(r=>(!status||r.status===status)&&matchSearch(terms,[r.number,r.company,r.client,r.address,r.type,kind==='bulletin'?'':r.peticion]));
+ return listRecords(kind).filter(r=>(!status||r.status===status)&&matchSearch(terms,[r.number,r.company,r.client,r.address,r.type,r.peticion]));
 }
 function renderListEmpty(kind,count){
  const section=$(MODULE_LISTS[kind].section),empty=$(kind+'ListEmpty'),text=count?'':MODULE_LISTS[kind].message;
@@ -240,7 +240,7 @@ function revealNewRecord(kind,id){
  else{renderExpStatusNav();renderExpTables();}
  return true;
 }
-function billingDateControl(id,value,kind){const date=billingDay(value);return `<input class="table-date-input" type="date" value="${esc(date)}" data-billing-date="${kind}" data-record-id="${id}" aria-label="Fecha de facturación" title="Fecha de facturación">`}
+function billingDateControl(id,value,kind){return dateEditorButton(kind,id,billingDay(value),'billing')}
 const RECORD_TABLES={bulletin:'boletines',auto:'autoconsumos',exp:'expedientes'};
 function moduleRecord(kind,id){return listRecords(kind).find(r=>r.id===id)}
 const formSnapshots=new Map();
@@ -314,12 +314,53 @@ async function guardedUpdate(table,old,payload,extra={}){
  if(error)throw error;
  if(!data?.id)throw new Error(table==='asociados'?'La ficha ha cambiado, ya no existe o tu cuenta no tiene permiso para editarla. Conserva lo que has escrito y vuelve a abrir la ficha antes de intentarlo de nuevo.':'La ficha ha cambiado o ya no está disponible. Conserva lo que has escrito y vuelve a abrir la ficha antes de intentarlo de nuevo.');
 }
-async function saveBillingDate(kind,id,value,control){control.disabled=true;try{await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{fecha_facturacion:billingDateTimestamp(value)});await load();toast(value?'Fecha de facturación guardada':'Fecha de facturación eliminada')}catch(err){toast(`No se pudo guardar la fecha: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
-
 function isClosedStatus(status,kind){return kind==='bulletin'?['6. Facturación','7. Finalizados'].includes(status):kind==='auto'?['5. Facturación','6. Finalizados'].includes(status):['10. Facturar','9. Finalizado'].includes(status)}
-function formatCreatedDate(value){return value?new Date(value).toLocaleDateString('es-ES'):'—'}
+function formatCreatedDate(value){return value?new Date(value).toLocaleDateString('es-ES'):''}
 function readonlyDateCell(value){const d=String(value||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:'—'}
-function directDateControl(kind,id,value){return `<span class="module-date"><span aria-hidden="true">${readonlyDateCell(value)}</span><input class="table-date-input workflow-date-input" type="date" lang="es" value="${esc(value?String(value).slice(0,10):'')}" data-workflow-date="${kind}" data-record-id="${id}" aria-label="Fecha de tramitación"></span>`}
+function dateEditorButton(kind,id,value,type){
+ const label=type==='billing'?'Fecha de facturación':'Fecha de tramitación';
+ const date=readonlyDateCell(value);
+ return `<button type="button" class="btn secondary small date-editor-trigger" data-date-editor="${type}" data-record-kind="${kind}" data-record-id="${esc(id)}" aria-label="Editar ${label.toLowerCase()}: ${date==='—'?'sin fecha':date}" title="Editar ${label.toLowerCase()}">${date==='—'?'Añadir fecha':date}</button>`;
+}
+function directDateControl(kind,id,value){return dateEditorButton(kind,id,value,'workflow')}
+let dateEdit=null;
+function openDateEditor(button){
+ const {recordKind:kind,recordId:id,dateEditor:type}=button.dataset;
+ const record=moduleRecord(kind,id),dialog=$('inlineDateDialog');
+ if(!record||dialog.open)return;
+ const billing=type==='billing',field=billing?'fecha_facturacion':'fecha_tramitacion';
+ const initial=billing?billingDay(record[field]):String(record[field]||'').slice(0,10);
+ dateEdit={record:{...record},kind,field,billing,initial};
+ $('inlineDateTitle').textContent=billing?'Fecha de facturación':'Fecha de tramitación';
+ $('inlineDateReference').textContent=record.number||'';
+ $('inlineDateValue').value=initial;
+ $('inlineDateRemove').hidden=!record[field];
+ $('inlineDateStatus').textContent='';
+ dialog.showModal();
+}
+async function commitDateEdit(remove=false){
+ const edit=dateEdit,dialog=$('inlineDateDialog'),input=$('inlineDateValue'),save=$('inlineDateSave'),clear=$('inlineDateRemove'),cancel=$('inlineDateCancel'),status=$('inlineDateStatus');
+ if(!edit||!dialog.open||save.disabled)return;
+ const value=input.value;
+ if(!remove){
+  if(!input.reportValidity())return;
+  if(value===edit.initial){dialog.close();return;}
+ }
+ if(remove&&(!edit.record[edit.field]||!confirm('¿Quitar la fecha guardada de esta ficha?')))return;
+ input.disabled=save.disabled=clear.disabled=cancel.disabled=true;
+ status.textContent='Guardando…';
+ try{
+  const stored=remove?null:edit.billing?billingDateTimestamp(value):value;
+  await guardedUpdate(RECORD_TABLES[edit.kind],edit.record,{[edit.field]:stored});
+  const current=moduleRecord(edit.kind,edit.record.id);
+  if(current&&current[edit.field]===edit.record[edit.field])current[edit.field]=stored;
+  try{await load();toast(remove?'Fecha eliminada':'Fecha guardada');}
+  catch{render();toast('Fecha guardada. Recarga la página para actualizar el listado.');}
+  dialog.close();
+ }catch(err){
+  status.textContent=`No se pudo confirmar la fecha: ${err.message||err}`;
+ }finally{input.disabled=save.disabled=clear.disabled=cancel.disabled=false;}
+}
 function petitionControl(kind,id,value){return `<input class="workflow-petition-input" type="text" value="${esc(value||'')}" placeholder="Escribir petición…" data-workflow-petition="${kind}" data-record-id="${id}" aria-label="Petición">`}
 
 
@@ -457,18 +498,7 @@ function renderCompanies(){
 
 let activeAutoDetail=null;
 async function openAutoDetail(id,refresh=false){if(refresh&&!detailParts('auto').dialog.open)return;const r=autoRecords.find(x=>x.id===id);if(!r){if(refresh)detailParts('auto').dialog.close();return;}if(!refresh)activeAutoDetail=id;$('autoDetailTitle').textContent=`${r.number} · ${r.company}`;$('autoDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;await openDetailSections('auto',id,refresh)}
-async function addAutoComment(){
- const button=$('addAutoComment'),input=$('autoCommentText'),raw=input.value,id=activeAutoDetail;
- if(!raw.trim()||!id||button.disabled)return;
- button.disabled=true;
- try{
-  const {error}=await sb.from('comentarios_autoconsumos').insert({autoconsumo_id:id,trabajador_id:user.id,comentario:raw.trim()});
-  if(error)throw error;
-  if(activeAutoDetail===id&&$('autoDetailDialog').open){if(input.value===raw)input.value='';await openAutoDetail(id,true)}
-  toast('Comentario añadido');
- }catch(err){toast(`No se pudo añadir: ${err.message||err}`)}
- finally{button.disabled=false}
-}
+function addAutoComment(){return addDetailComment('auto',activeAutoDetail);}
 
 function renderAutoStatusNav(){const host=$('autoconsumoStatusNav');if(!host)return;host.innerHTML=AUTO_STATUSES.map(s=>`<button class="status-nav-item ${selectedAutoStatus===s?'active':''}" data-auto-status-view="${esc(s)}"><span class="status-nav-icon">▤</span><span>${esc(s)}</span><strong>${autoRecords.filter(r=>r.status===s).length}</strong></button>`).join('')}
 function renderAutoAnalytics(){const billableAutos=autoRecords.filter(r=>Boolean(r.fecha_facturacion)&&['5. Facturación','6. Finalizados'].includes(r.status));renderMonthlyChart('autoconsumosChart',billableAutos,'fecha_facturacion','monthlyAutoTotal');const counts=AUTO_STATUSES.map(s=>autoRecords.filter(r=>r.status===s).length),total=autoRecords.length;let start=0;const parts=counts.map((n,i)=>{const from=total?start/total*100:0;start+=n;return `${AUTO_COLORS[i]} ${from}% ${total?start/total*100:0}%`});$('autoDonut').style.background=total?`conic-gradient(${parts.join(',')})`:'conic-gradient(#e9eef4 0 100%)';$('autoDonutTotal').textContent=total;$('autoStatusLegend').innerHTML=AUTO_STATUSES.map((s,i)=>`<button class="legend-item" data-auto-status-pick="${esc(s)}"><span class="legend-dot" style="background:${AUTO_COLORS[i]}"></span><span>${esc(s)}</span><strong class="legend-count">${counts[i]}</strong></button>`).join('');const active=autoRecords.filter(r=>r.status!=='6. Finalizados').length;const cards=[['◉','Total autoconsumos',total,'Expedientes registrados','blue'],['◷','En gestión',active,'Pendientes de completar o tramitar','amber'],['✓','En facturación',counts[5],'Pendientes de facturar','teal'],['▦','Finalizados',counts[6],'Autoconsumos completados','violet']];$('autoStats').innerHTML=cards.map(([ic,l,n,sub,color])=>`<article class="stat"><span class="stat-icon ${color}">${ic}</span><div class="stat-copy"><div class="label">${l}</div><div class="num">${n}</div><div class="sub">${sub}</div></div></article>`).join('')}
@@ -504,18 +534,7 @@ async function saveAuto(e){
 async function changeAutoStatus(id,status,control){await changeModuleStatus('auto',id,status,control)}
 let activeExpDetail=null;
 async function openExpDetail(id,refresh=false){if(refresh&&!detailParts('exp').dialog.open)return;const r=expRecords.find(x=>x.id===id);if(!r){if(refresh)detailParts('exp').dialog.close();return;}if(!refresh)activeExpDetail=id;$('expDetailTitle').textContent=`${r.number} · ${r.company}`;$('expDetailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div><div class="meta-box"><span>Fecha</span>${esc(r.date||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}`;await openDetailSections('exp',id,refresh)}
-async function addExpComment(){
- const button=$('addExpComment'),input=$('expCommentText'),raw=input.value,id=activeExpDetail;
- if(!raw.trim()||!id||button.disabled)return;
- button.disabled=true;
- try{
-  const {error}=await sb.from('comentarios_expedientes').insert({expediente_id:id,trabajador_id:user.id,comentario:raw.trim()});
-  if(error)throw error;
-  if(activeExpDetail===id&&$('expDetailDialog').open){if(input.value===raw)input.value='';await openExpDetail(id,true)}
-  toast('Comentario añadido');
- }catch(err){toast(`No se pudo añadir: ${err.message||err}`)}
- finally{button.disabled=false}
-}
+function addExpComment(){return addDetailComment('exp',activeExpDetail);}
 
 function renderExpStatusNav(){const host=$('expStatusNav');if(!host)return;host.innerHTML=EXP_STATUSES.map(s=>`<button class="status-nav-item ${selectedExpStatus===s?'active':''}" data-exp-status-view="${esc(s)}"><span class="status-nav-icon">▤</span><span>${esc(s)}</span><strong>${expRecords.filter(r=>r.status===s).length}</strong></button>`).join('')}
 function renderExpAnalytics(){const billableExpedientes=expRecords.filter(r=>Boolean(r.fecha_facturacion)&&['10. Facturar','9. Finalizado'].includes(r.status));renderMonthlyChart('expedientesChart',billableExpedientes,'fecha_facturacion','monthlyExpTotal');const counts=EXP_STATUSES.map(s=>expRecords.filter(r=>r.status===s).length),total=expRecords.length;let start=0;const parts=counts.map((n,i)=>{const from=total?start/total*100:0;start+=n;return `${EXP_COLORS[i]} ${from}% ${total?start/total*100:0}%`});$('expDonut').style.background=total?`conic-gradient(${parts.join(',')})`:'conic-gradient(#e9eef4 0 100%)';$('expDonutTotal').textContent=total;$('expStatusLegend').innerHTML=EXP_STATUSES.map((s,i)=>`<button class="legend-item" data-exp-status-pick="${esc(s)}"><span class="legend-dot" style="background:${EXP_COLORS[i]}"></span><span>${esc(s)}</span><strong class="legend-count">${counts[i]}</strong></button>`).join('');const active=expRecords.filter(r=>r.status!=='9. Finalizado').length;const cards=[['◉','Total expedientes',total,'Expedientes registrados','blue'],['◷','En gestión',active,'Pendientes de completar o tramitar','amber'],['✓','Por facturar',counts[10],'Pendientes de facturar','teal'],['▦','Finalizados',counts[9],'Expedientes completados','violet']];$('expStats').innerHTML=cards.map(([ic,l,n,sub,color])=>`<article class="stat"><span class="stat-icon ${color}">${ic}</span><div class="stat-copy"><div class="label">${l}</div><div class="num">${n}</div><div class="sub">${sub}</div></div></article>`).join('')}
@@ -788,22 +807,47 @@ function readRelated(kind,id,section){
 function detailParts(kind){
  const {prefix}=RELATED_TABLES[kind];
  const named=base=>$(prefix?prefix+base[0].toUpperCase()+base.slice(1):base);
- return {dialog:named('detailDialog'),comments:named('commentsList'),history:named('historyList'),input:named('commentText')};
+ return {dialog:named('detailDialog'),comments:named('commentsList'),history:named('historyList'),input:named('commentText'),send:$(kind==='bulletin'?'addComment':kind==='auto'?'addAutoComment':'addExpComment'),status:named('commentStatus')};
 }
-const detailRevision={};
+const confirmedComments=new Map();
+async function insertComment(kind,id,text){
+ const {comments,key}=RELATED_TABLES[kind];
+ const {data,error}=await sb.from(comments).insert({[key]:id,trabajador_id:user.id,comentario:text}).select('id,trabajador_id,comentario,created_at').single();
+ if(error)throw error;
+ if(data?.id==null)throw new Error('Comentario sin confirmación');
+ const recordKey=chatKey(kind,id);
+ if(!confirmedComments.has(recordKey))confirmedComments.set(recordKey,new Map());
+ confirmedComments.get(recordKey).set(data.id,data);
+}
+function mergeConfirmedComments(kind,id,rows,acknowledge=true){
+ const key=chatKey(kind,id),pending=confirmedComments.get(key);
+ if(!pending)return rows;
+ const seen=new Set(rows.map(row=>row.id));
+ if(acknowledge){
+  for(const id of seen)pending.delete(id);
+  if(!pending.size)confirmedComments.delete(key);
+ }
+ return [...pending.values()].filter(row=>!seen.has(row.id)).concat(rows).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+}
+const detailRevision={},detailSession={};
 async function openDetailSections(kind,id,refresh){
- const {dialog,comments,history,input}=detailParts(kind),revision=detailRevision[kind]=(detailRevision[kind]||0)+1;
+ const {dialog,comments,history,input,status}=detailParts(kind),revision=detailRevision[kind]=(detailRevision[kind]||0)+1;
  if(!refresh){
+  detailSession[kind]=Symbol();status.textContent='';
   comments.textContent='Consultando comentarios…';history.textContent='Consultando historial…';input.value='';
   if(!dialog.open)dialog.showModal();
   if(kind==='bulletin')void readBulletinChecklist(id);
  }
  const current=()=>dialog.open&&detailRevision[kind]===revision;
  await Promise.all([
-  readRelated(kind,id,'comments').then(rows=>{
+  readRelated(kind,id,'comments').then(result=>{
    if(!current())return;
+   const rows=mergeConfirmedComments(kind,id,result);
    commentMap(kind)[id]=rows;markRecordCommentsRead(kind,id,rows);renderCommentBadges();comments.innerHTML=renderCommentItems(rows);
-  },()=>{if(current())comments.innerHTML='<div class="empty" role="status">No se pudieron cargar los comentarios.</div>'; }),
+  },()=>{if(current()){
+   const confirmed=mergeConfirmedComments(kind,id,[],false);
+   comments.innerHTML=(confirmed.length?renderCommentItems(confirmed):'')+'<div class="empty" role="status">No se pudo actualizar la lista de comentarios.</div>';
+  }}),
   readRelated(kind,id,'history').then(rows=>{
    if(current())history.innerHTML=renderHistoryItems(rows);
   },()=>{if(current())history.innerHTML='<div class="empty" role="status">No se pudo cargar el historial.</div>'; })
@@ -849,8 +893,9 @@ async function refreshChatContents(kind,id,{forceBottom=false}={}){
  const generation=chatGeneration,request=++chatFetch;
  const current=()=>generation===chatGeneration&&request===chatFetch;
  try{
-  const rows=await readRelated(kind,id,'comments');
+  const result=await readRelated(kind,id,'comments');
   if(!current())return;
+  const rows=mergeConfirmedComments(kind,id,result);
   chatRows=rows;chatLoadError=false;commentMap(kind)[id]=rows;
   if(activeChatTab()==='chat')markOpenChatRead();else renderCommentBadges();
  }catch{if(!current())return;chatLoadError=true;}
@@ -865,7 +910,7 @@ async function openChat(kind,id,trigger){
  const panel=$('chatPanel');
  document.body.classList.add('chat-open');$('chatBackdrop').hidden=false;panel.classList.add('open');
  panel.inert=false;panel.removeAttribute('aria-hidden');
- $('chatMessageText').value=chatDrafts.get(chatKey())||'';updateChatSend();renderChatTab('chat');
+ $('chatCommentStatus').textContent='';$('chatMessageText').value=chatDrafts.get(chatKey())||'';updateChatSend();renderChatTab('chat');
  $('chatClose').focus();$('appShell').inert=true;
  await refreshChatContents(kind,id);
 }
@@ -892,31 +937,47 @@ $('chatPanel').addEventListener('keydown',e=>{
 async function sendChatMessage(){
  const kind=activeChatKind,id=activeChatId,key=chatKey(kind,id),raw=$('chatMessageText').value,body=raw.trim();
  if(!body||!kind||!id||chatSending.has(key))return;
- const cfg=kind==='bulletin'?['comentarios','boletin_id']:kind==='auto'?['comentarios_autoconsumos','autoconsumo_id']:['comentarios_expedientes','expediente_id'];
  chatDrafts.set(key,raw);chatSending.add(key);updateChatSend();
+ $('chatCommentStatus').textContent='Enviando mensaje…';
  try{
-  const {error}=await sb.from(cfg[0]).insert({[cfg[1]]:id,trabajador_id:user.id,comentario:body});
-  if(error)throw error;
-  if(chatDrafts.get(key)===raw){chatDrafts.delete(key);if(chatKey()===key)$('chatMessageText').value=''}
-  if(chatKey()===key)await refreshChatContents(kind,id,{forceBottom:true});
-  toast('Mensaje enviado');
- }catch(err){toast(`No se pudo enviar el mensaje: ${err.message||err}`)}
- finally{chatSending.delete(key);updateChatSend()}
+  await insertComment(kind,id,body);
+  if(chatDrafts.get(key)===raw){chatDrafts.delete(key);if(chatKey()===key)$('chatMessageText').value='';}
+  if(chatKey()===key){
+   chatRows=mergeConfirmedComments(kind,id,chatRows||[],false);
+   $('chatCommentStatus').textContent='Mensaje guardado.';
+   if(activeChatTab()==='chat')renderChatTab('chat',{forceBottom:true});
+   void refreshChatContents(kind,id,{forceBottom:true});
+  }
+  void refreshCommentMeta(kind);
+ }catch{
+  if(chatKey()===key){$('chatCommentStatus').textContent='No se pudo confirmar el envío. Revisa el chat antes de volver a enviar.';void refreshChatContents(kind,id);}
+ }finally{chatSending.delete(key);updateChatSend();}
 }
 async function refreshOpenChat(kind){if(activeChatKind===kind&&activeChatId&&$('chatPanel').classList.contains('open'))await refreshChatContents(kind,activeChatId)}
 
 async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;await openDetailSections('bulletin',id,refresh)}
-async function addComment(){
- const button=$('addComment'),input=$('commentText'),raw=input.value,id=activeDetail;
- if(!raw.trim()||!id||button.disabled)return;
- button.disabled=true;
+function addComment(){return addDetailComment('bulletin',activeDetail);}
+async function addDetailComment(kind,id){
+ const {dialog,input,send,status,comments}=detailParts(kind),raw=input.value,text=raw.trim();
+ if(!id||!dialog.open||!text||send.disabled)return;
+ const session=detailSession[kind];
+ const current=()=>dialog.open&&detailSession[kind]===session;
+ send.disabled=true;status.textContent='Enviando comentario…';
  try{
-  const {error}=await sb.from('comentarios').insert({boletin_id:id,trabajador_id:user.id,comentario:raw.trim()});
-  if(error)throw error;
-  if(activeDetail===id&&$('detailDialog').open){if(input.value===raw)input.value='';await openDetail(id,true)}
-  toast('Comentario añadido');
- }catch(err){toast(`No se pudo añadir: ${err.message||err}`)}
- finally{button.disabled=false}
+  await insertComment(kind,id,text);
+  if(current()){
+   if(input.value===raw)input.value='';
+   const rows=mergeConfirmedComments(kind,id,(commentMap(kind)[id]||[]).filter(row=>Object.hasOwn(row,'comentario')),false);
+   comments.innerHTML=renderCommentItems(rows);
+   status.textContent='Comentario guardado.';
+  }
+  void refreshCommentMeta(kind);
+  if(current())void openDetailSections(kind,id,true);
+  void refreshOpenChat(kind);
+ }catch{
+  if(current())status.textContent='No se pudo confirmar el envío. Revisa la lista antes de volver a enviarlo.';
+  if(current())void openDetailSections(kind,id,true);
+ }finally{send.disabled=false;}
 }
 async function login(e){e.preventDefault();const submit=$('loginSubmit');submit.disabled=true;submit.textContent='Accediendo…';try{const {data,error}=await sb.auth.signInWithPassword({email:$('authEmail').value,password:$('authPassword').value});if(error)throw error;user=data.user;await startApp()}catch(err){toast(err.message||'No se pudo iniciar sesión')}finally{submit.disabled=false;submit.innerHTML='<span aria-hidden="true">↪</span> Iniciar sesión'}}
 async function ensureWorkerProfile(){const {data:existing,error:readError}=await sb.from('profiles').select('id,full_name').eq('id',user.id).maybeSingle();if(readError)throw new Error(`No se pudo consultar tu perfil de trabajador: ${readError.message}. Ejecuta supabase/nombres_trabajadores.sql en Supabase.`);let fullName=(existing?.full_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim();if(!fullName){fullName=prompt('Escribe tu nombre y apellidos para que aparezcan en los boletines:','')?.trim()||'';}if(!fullName)throw new Error('No se ha guardado ningún nombre. Vuelve a iniciar sesión e introduce tu nombre y apellidos.');const {error:metaError}=await sb.auth.updateUser({data:{full_name:fullName}});if(metaError)throw new Error(`No se pudo guardar tu nombre en la cuenta: ${metaError.message}`);const {error:saveError}=await sb.from('profiles').upsert({id:user.id,full_name:fullName},{onConflict:'id'});if(saveError)throw new Error(`No se pudo guardar tu nombre en el directorio de trabajadores: ${saveError.message}. Abre Supabase y ejecuta supabase/nombres_trabajadores.sql.`);profiles[user.id]=fullName;return fullName}
@@ -964,18 +1025,18 @@ for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
 
 // Exportación independiente de registros en Facturación por módulo y rango de fecha de facturación.
 let exportBillingKind='bulletin';
-const EXPORT_COLUMNS=[['client','Nombre del cliente'],['fecha_tramitacion','Fecha tramitación'],['registro','Registro'],['expediente','Expediente'],['company','Empresa instaladora'],['peticion','Petición']];
+const EXPORT_COLUMNS=[['referencia','Referencia'],['client','Nombre del cliente'],['fecha_tramitacion','Fecha tramitación'],['registro','Registro'],['expediente','Expediente'],['company','Empresa instaladora'],['peticion','Petición']];
 function exportModuleLabel(kind){return kind==='bulletin'?'Boletines':kind==='auto'?'Autoconsumos':'Expedientes'}
 function exportDateValue(value){if(!value)return '';const d=String(value).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''}
 async function getBillingExportRows(kind,from,to){
  // Query the current billing records, independent of the visible list and its filters.
- const rows=await readComplete(RECORD_TABLES[kind],'id,cliente,fecha_tramitacion,registro,expediente,empresa,peticion,fecha_facturacion',q=>q.eq('estado',billingStatusFor(kind)));
+ const rows=await readComplete(RECORD_TABLES[kind],'id,referencia,cliente,fecha_tramitacion,registro,expediente,empresa,peticion,fecha_facturacion',q=>q.eq('estado',billingStatusFor(kind)));
  return rows.map(r=>({...r,client:r.cliente,company:r.empresa,exportDay:billingDay(r.fecha_facturacion)}))
   .filter(r=>r.exportDay&&r.exportDay>=from&&r.exportDay<=to).sort((a,b)=>a.exportDay.localeCompare(b.exportDay));
 }
 function exportCell(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')}
 function exportDateLabel(value){if(!value)return '';const [y,m,d]=value.split('-');return `${d}/${m}/${y}`}
-function exportDocument(kind,rows,from,to){const title=`${exportModuleLabel(kind)} en facturación`;const body=rows.map(r=>`<tr>${EXPORT_COLUMNS.map(([key])=>`<td>${exportCell(key==='fecha_tramitacion'?exportDateLabel(exportDateValue(r[key])):r[key])}</td>`).join('')}</tr>`).join('');return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;color:#172b45;padding:24px}h1{font-size:20px;margin:0 0 6px}p{font-size:11px;color:#52657b;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#102b4b;color:#fff;text-align:left}th,td{border:1px solid #cbd5e1;padding:7px;vertical-align:top}tbody tr:nth-child(even){background:#eaf3fa}@media print{body{padding:0}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body><h1>${title}</h1><p>Fecha de facturación: ${exportDateLabel(from)} — ${exportDateLabel(to)} · Total: ${rows.length}</p><table><thead><tr>${EXPORT_COLUMNS.map(([,label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="6">No hay registros en facturación dentro de este rango.</td></tr>`}</tbody></table></body></html>`}
+function exportDocument(kind,rows,from,to){const title=`${exportModuleLabel(kind)} en facturación`;const body=rows.map(r=>`<tr>${EXPORT_COLUMNS.map(([key])=>`<td>${exportCell(key==='fecha_tramitacion'?exportDateLabel(exportDateValue(r[key])):r[key])}</td>`).join('')}</tr>`).join('');return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;color:#172b45;padding:24px}h1{font-size:20px;margin:0 0 6px}p{font-size:11px;color:#52657b;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#102b4b;color:#fff;text-align:left}th,td{border:1px solid #cbd5e1;padding:7px;vertical-align:top}tbody tr:nth-child(even){background:#eaf3fa}@media print{body{padding:0}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body><h1>${title}</h1><p>Fecha de facturación: ${exportDateLabel(from)} — ${exportDateLabel(to)} · Total: ${rows.length}</p><table><thead><tr>${EXPORT_COLUMNS.map(([,label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${EXPORT_COLUMNS.length}">No hay registros en facturación dentro de este rango.</td></tr>`}</tbody></table></body></html>`}
 // Minimal uncompressed Open XML workbook. Inline strings preserve leading zeros and
 // long identifiers and prevent text beginning with an Excel operator becoming a formula.
 function xlsxText(value){return exportCell(String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/_x([0-9a-f]{4})_/gi,'_x005F_x$1_'))}
@@ -1007,7 +1068,7 @@ function billingWorkbook(kind,rows){
   '_rels/.rels':`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rels}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
   'xl/workbook.xml':`<workbook xmlns="${main}" xmlns:r="${rels}"><sheets><sheet name="${xlsxText(exportModuleLabel(kind))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
   'xl/_rels/workbook.xml.rels':`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rels}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-  'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><cols>${[29,19,23,25,32,27].map((width,i)=>`<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join('')}</cols><sheetData>${cells}</sheetData></worksheet>`
+  'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><cols>${[24,29,19,23,25,32,27].map((width,i)=>`<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join('')}</cols><sheetData>${cells}</sheetData></worksheet>`
  }).map(([path,xml])=>[path,declaration+xml]));
 }
 let exportRevision=0;
@@ -1046,9 +1107,14 @@ function openBillingExport(kind){
  $('exportFinalizedDialog').showModal();
 }
 function removeLegacyFinalizedExportButtons(){document.querySelectorAll('button,a,[role=button]').forEach(el=>{const label=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();const legacy=label.includes('exportar finalizados')||el.matches('[data-export-finalized],[data-export-finalised],[data-export-finalized-button]');if(legacy)el.remove()})}
-function syncBillingExportButton(kind){removeLegacyFinalizedExportButtons();const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const filters=document.querySelector(`${root} .filters`);if(!filters)return;let button=filters.querySelector('[data-export-billing]');if(isBillingMode(kind)){if(!button){button=document.createElement('button');button.type='button';button.className='btn secondary';button.dataset.exportBilling=kind;button.textContent='⇩ Crear Excel de facturación';filters.appendChild(button)}}else button?.remove()}
+function syncBillingExportButton(kind){
+ const filters=$(MODULE_LISTS[kind].section).querySelector('.filters');
+ if(!filters||filters.querySelector('[data-export-billing]'))return;
+ const button=document.createElement('button');button.type='button';button.className='btn secondary';button.dataset.exportBilling=kind;button.textContent='⇩ Exportar facturación';filters.appendChild(button);
+}
 
 document.addEventListener('click',async e=>{
+ const dateButton=e.target.closest('[data-date-editor]');if(dateButton){openDateEditor(dateButton);return;}
  const exportBtn=e.target.closest('[data-export-billing]');if(exportBtn){openBillingExport(exportBtn.dataset.exportBilling);return}
  const chatOpen=e.target.closest('[data-chat-open]');if(chatOpen){await openChat(chatOpen.dataset.chatOpen,chatOpen.dataset.recordId,chatOpen);return}
 
@@ -1064,8 +1130,12 @@ const delBulletin=e.target.closest('[data-delete-bulletin]');if(delBulletin){awa
  }else show(target);
  return;
 }const close=e.target.closest('[data-close]');if(close)close.closest('dialog').close();const st=e.target.closest('[data-status-pick]');if(st){selectedStatus=st.dataset.statusPick;show('boletines');renderStatusNav();renderTables();return}const sv=e.target.closest('[data-status-view]');if(sv){selectedStatus=sv.dataset.statusView;show('boletines');renderStatusNav();renderTables();return}});
-document.addEventListener('change',async e=>{const dateInput=e.target.closest('[data-billing-date]');if(dateInput){await saveBillingDate(dateInput.dataset.billingDate,dateInput.dataset.recordId,dateInput.value,dateInput);return}const workflowDate=e.target.closest('[data-workflow-date]');if(workflowDate){await saveWorkflowField(workflowDate.dataset.workflowDate,workflowDate.dataset.recordId,'fecha_tramitacion',workflowDate.value,workflowDate);return}const workflowPetition=e.target.closest('[data-workflow-petition]');if(workflowPetition){await saveWorkflowField(workflowPetition.dataset.workflowPetition,workflowPetition.dataset.recordId,'peticion',workflowPetition.value.trim(),workflowPetition);return}const billingField=e.target.closest('[data-billing-field]');if(billingField){await saveBillingData(billingField.dataset.billingField,billingField.dataset.recordId,billingField.dataset.field,billingField.value.trim()||null,billingField);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
+document.addEventListener('change',async e=>{const workflowPetition=e.target.closest('[data-workflow-petition]');if(workflowPetition){await saveWorkflowField(workflowPetition.dataset.workflowPetition,workflowPetition.dataset.recordId,'peticion',workflowPetition.value.trim(),workflowPetition);return}const billingField=e.target.closest('[data-billing-field]');if(billingField){await saveBillingData(billingField.dataset.billingField,billingField.dataset.recordId,billingField.dataset.field,billingField.value.trim()||null,billingField);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
 removeLegacyFinalizedExportButtons();
+$('inlineDateForm').addEventListener('submit',e=>{e.preventDefault();void commitDateEdit();});
+$('inlineDateRemove').addEventListener('click',()=>void commitDateEdit(true));
+$('inlineDateDialog').addEventListener('cancel',e=>{if($('inlineDateSave').disabled)e.preventDefault();});
+$('inlineDateValue').addEventListener('input',()=>{$('inlineDateStatus').textContent='';});
 $('exportFinalizedExcel')?.addEventListener('click',()=>exportBillingRows('excel'));$('exportFinalizedPdf')?.addEventListener('click',()=>exportBillingRows('pdf'));
 $('authBtn').onclick=()=>{ $('appShell').hidden=true;$('loginScreen').hidden=false;};
 $('togglePassword').addEventListener('click',()=>{const p=$('authPassword'),show=p.type==='password';p.type=show?'text':'password';$('togglePassword').setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')});
@@ -1105,15 +1175,15 @@ function installDocumentationHandoff(){
  </section>
  <div class="documentation-recipient" id="documentationTo" hidden><span id="documentationToText"></span><button type="button" id="documentationChange" class="btn secondary small" hidden>Cambiar</button></div>
  <section id="documentationWriteStep" hidden>
-  <label for="documentationMissing">¿Qué documento falta? <span>(opcional)</span></label><input id="documentationMissing" maxlength="140" placeholder="Ej. Certificado de instalación" autocomplete="off">
-  <p class="documentation-hint">Escribe solo el nombre del documento, sin datos del cliente.</p>
+  <label for="documentationMissing">¿Qué documentación falta? <span>(opcional)</span></label><input id="documentationMissing" maxlength="140" placeholder="Ej. Certificado de instalación" autocomplete="off">
+  <p class="documentation-hint">Indica el nombre de cada documento, sin datos del cliente.</p>
  </section>
  <section id="documentationDraft" hidden>
   <div class="documentation-field-head"><label for="documentationSubject">Asunto</label><button type="button" class="btn secondary small" data-documentation-copy="documentationSubject">Copiar asunto</button></div><input id="documentationSubject" maxlength="160">
   <div class="documentation-field-head"><label for="documentationBody">Mensaje</label><button type="button" class="btn secondary small" data-documentation-copy="documentationBody">Copiar mensaje</button></div><textarea id="documentationBody" rows="8" maxlength="1400"></textarea>
  </section>
  <div class="documentation-actions">
-  <button type="button" class="btn secondary" id="documentationBack" hidden>Cambiar documento</button>
+  <button type="button" class="btn secondary" id="documentationBack" hidden>Cambiar documentación</button>
   <button type="button" class="btn secondary" id="documentationCopyTo" hidden>Copiar dirección</button>
   <button type="button" class="btn primary" id="documentationPrepare" hidden>Preparar borrador</button>
   <a id="documentationOpen" class="btn primary" hidden>Abrir en correo</a>
@@ -1127,6 +1197,11 @@ function installDocumentationHandoff(){
  let current=null;
  const normalize=s=>String(s||'').trim().toLowerCase();
  const tell=(value='')=>{el('Status').textContent=value;el('Status').hidden=!value;};
+ async function pendingDocumentation(recordId){
+  const {data,error}=await sb.from('documentacion_boletines').select(CHECK_FIELDS).eq('boletin_id',recordId).maybeSingle();
+  if(error)throw error;
+  return CHECK_DOCUMENTS.filter(([key])=>data?.[key]==='pendiente').map(([,label])=>label);
+ }
  const lookup=id=>associates.find(a=>a.id===id);
  const bind=()=>{
   if(!user||!current||current.userId!==user.id)return null;
@@ -1160,7 +1235,7 @@ function installDocumentationHandoff(){
  function refreshOpen(){
   const verified=bind(),doc=el('Missing').value.trim();
   el('Prepare').hidden=!current||current.drafted||!doc;
-  const ready=verified&&(!doc||current.drafted);
+  const ready=verified&&!current.loading&&(!doc||current.drafted);
   const subject=current?.drafted?el('Subject').value:'',body=current?.drafted?el('Body').value:'';
   const href=ready?documentationMailto(verified.address,subject,body):'';
   el('Open').hidden=!href;
@@ -1170,17 +1245,17 @@ function installDocumentationHandoff(){
  function renderDraft(){
   const doc=el('Missing').value.trim();if(!doc||!current?.kind)return;
   el('Subject').value=`Documentación pendiente | ${current.ref}`.slice(0,160);
-  el('Body').value=`Hola:\n\nPara continuar con el expediente ${current.ref}, nos falta este documento: ${doc}.\n\n¿Podéis responder indicando cómo podemos recibirlo? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
+  el('Body').value=`Hola:\n\nPara continuar con el expediente ${current.ref}, nos falta la siguiente documentación: ${doc}.\n\n¿Podéis responder indicando cómo podemos recibirla? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
   current.drafted=true;
   if(bind()){el('RecipientStep').hidden=true;el('Change').hidden=false;}
   el('Draft').hidden=false;el('Back').hidden=false;el('WriteStep').hidden=true;
   tell();refreshOpen();el('Subject').focus();
  }
- function open({kind,recordId,trigger}){
+ async function open({kind,recordId,trigger}){
   if(!user||dialog.open||!Object.hasOwn(documentationKinds,kind))return;
   const row=moduleRecord(kind,recordId);
   if(!row)return;
-  current={kind,recordId,userId:user.id,ref:row.number,company:row.company,drafted:false,trigger,associateId:null};
+  const session=current={kind,recordId,userId:user.id,ref:row.number,company:row.company,drafted:false,trigger,associateId:null,loading:kind==='bulletin',edited:false};
   form.reset();tell();
   el('Draft').hidden=true;el('Back').hidden=true;el('Change').hidden=true;el('RecipientStep').hidden=false;el('WriteStep').hidden=false;
   el('Record').textContent=[row.number,row.company].filter(Boolean).join(' · ');
@@ -1188,10 +1263,25 @@ function installDocumentationHandoff(){
   el('Associate').replaceChildren();selectRecipient(null);
   renderOptions();
   dialog.showModal();el('Associate').focus();
+  if(session.loading){
+   tell('Consultando la lista de documentación…');
+   const valid=()=>dialog.open&&current===session&&user?.id===session.userId;
+   try{
+    const pending=await pendingDocumentation(recordId);
+    if(!valid())return;
+    if(!session.edited&&!session.drafted)el('Missing').value=pending.join(', ');
+    tell(pending.length&&!session.edited?'Documentación pendiente precargada. Revísala antes de preparar el borrador.':'');
+   }catch{
+    if(valid())tell('No se pudo consultar la lista guardada. Puedes escribir los documentos a mano.');
+   }finally{
+    if(valid()){session.loading=false;refreshOpen();}
+   }
+  }
  }
  form.addEventListener('submit',event=>event.preventDefault());
  el('Close').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
   const target=current?.trigger;current=null;form.reset();el('Open').removeAttribute('href');tell();
   if(target?.isConnected)target.focus();
  });
@@ -1201,7 +1291,7 @@ function installDocumentationHandoff(){
   if(current.drafted&&bind()){el('RecipientStep').hidden=true;el('Change').hidden=false;el('Change').focus();}
  });
  el('Change').onclick=()=>{el('RecipientStep').hidden=false;el('Change').hidden=true;el('Associate').focus();};
- for(const id of ['Missing','Subject','Body'])el(id).addEventListener('input',()=>{tell();refreshOpen()});
+ for(const id of ['Missing','Subject','Body'])el(id).addEventListener('input',()=>{if(current&&id==='Missing')current.edited=true;tell();refreshOpen()});
  el('Prepare').addEventListener('click',renderDraft);
  el('Back').addEventListener('click',()=>{current.drafted=false;el('Draft').hidden=true;el('Back').hidden=true;el('WriteStep').hidden=false;tell();refreshOpen();el('Missing').focus()});
  el('Open').addEventListener('click',event=>{

@@ -1910,3 +1910,15 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .save-notice button{min-height:44px}
 
 .ref-col{white-space:nowrap}.record-ref-link{border:0;background:none;padding:0;color:#076f69;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}.record-ref-link:hover{color:#12465d}.record-ref-link:focus-visible{outline:2px solid #29b8ad;outline-offset:2px;border-radius:3px}
+
+/* Aviso antes de preparar un boletín. */
+#prepareDocumentationDialog{width:min(700px,calc(100% - 26px));color:var(--text);background:#fff}
+#prepareDocumentationDialog .modal-head{gap:12px;margin-bottom:10px}
+#prepareDocumentationDialog .icon-btn{flex:none}
+#prepareDocumentationIntro{margin:0 0 16px;color:#465d76;font-size:14px;line-height:1.5}
+.prepare-doc-group{background:#f0f5fb;border:1px solid #d9e5f1;border-radius:10px;padding:10px 14px;margin:8px 0;color:#29415d}
+.prepare-doc-group.prepare-doc-missing{background:#fff4e8;border-color:#f2d1ad;color:#733a12}
+.prepare-doc-group h3{font-size:13px;margin:0 0 4px}
+.prepare-doc-group ul{font-size:14px;line-height:1.5;margin:0;padding-left:20px}
+.prepare-doc-note{font-size:13px;line-height:1.45;color:#62451b;background:#fff5dd;border-radius:8px;padding:10px 14px;margin:8px 0}
+#prepareDocumentationDialog .modal-actions{justify-content:flex-start;flex-wrap:wrap}

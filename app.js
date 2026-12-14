@@ -612,6 +612,12 @@ async function saveBulletin(e){
   const billingDate=$('billingDate');
   if(billingDate.value!==billingDate.dataset.originalValue)patch.fecha_facturacion=billingDateTimestamp(billingDate.value);
   const conditions=applyBillingTransition('bulletin',old,patch);
+  if(id&&patch.estado===PREPARE_BULLETIN_STATUS&&old.status!==patch.estado){
+   const formSession=formSnapshots.get('boletinForm'),payload=JSON.stringify(bulletinFormPayload()),day=billingDate.value;
+   const stillEditing=()=>$('boletinDialog').open&&formSnapshots.get('boletinForm')===formSession&&
+    JSON.stringify(bulletinFormPayload())===payload&&billingDate.value===day;
+   if(!await confirmBulletinPreparation(old,stillEditing,$('status')))return;
+  }
   if(!id)patch.creado_por=user.id;
   if(patch.estado==='2. En preparación')patch.preparado_por=user.id;
   if(patch.estado==='3. Revisar')patch.revisado_por=user.id;
@@ -755,6 +761,10 @@ async function changeModuleStatus(kind,id,status,control){
  if(!old||!allowed.includes(status)||old.status===status||control?.disabled)return;
  if(control)control.disabled=true;
  try{
+  if(kind==='bulletin'&&status===PREPARE_BULLETIN_STATUS){
+   if(control)control.value=old.status;
+   if(!await confirmBulletinPreparation(old,()=>!control||view==='boletines'&&matchingListRecords('bulletin').some(r=>r.id===id),control))return;
+  }
   const payload={estado:status},conditions=applyBillingTransition(kind,old,payload);
   if(kind==='bulletin'&&status==='2. En preparación')payload.preparado_por=user.id;
   if(kind==='bulletin'&&status==='3. Revisar')payload.revisado_por=user.id;
@@ -1267,7 +1277,7 @@ function installDocumentationHandoff(){
   tell();
   refreshOpen();el('Subject').focus();
  }
- async function open({kind,recordId,trigger}){
+ async function open({kind,recordId,trigger,confirmedPending}){
   if(!user||dialog.open||!Object.hasOwn(documentationKinds,kind))return;
   const row=moduleRecord(kind,recordId);
   if(!row)return;
@@ -1281,7 +1291,12 @@ function installDocumentationHandoff(){
   dialog.showModal();el('Associate').focus();
   if(session.loading){
    const visible=visibleChecklistPending(recordId);
-   if(visible?.unsaved){
+   if(confirmedPending){
+    el('Missing').value=confirmedPending.pending.join(', ');
+    const sourceNote=confirmedPending.unsaved?' Se ha usado la lista de la ficha, con cambios aún sin guardar.':'';
+    tell('Documentación pendiente precargada. Revísala antes de preparar el borrador.'+sourceNote);
+    session.loading=false;refreshOpen();
+   }else if(visible?.unsaved){
     if(!session.edited&&!session.drafted)el('Missing').value=visible.pending.join(', ');
     const notes=[];
     if(visible.pending.length&&!session.edited)notes.push('Documentación pendiente precargada. Revísala antes de preparar el borrador.');
@@ -1343,8 +1358,9 @@ function installDocumentationHandoff(){
   const trigger=event.target.closest('button[data-record-email]');
   if(trigger)open({kind:trigger.dataset.recordEmail,recordId:trigger.dataset.recordId,trigger});
  });
+ return open;
 }
-installDocumentationHandoff();
+const openDocumentationHandoff=installDocumentationHandoff();
 // Seguimiento: describe recorded work; no forecast, inferred receipt or default deadline.
 const TRACKING_MODULES=[
  {kind:'bulletin',view:'boletines',name:'Boletines',single:'Boletín',table:'historial_boletines',key:'boletin_id',states:STATUSES},
@@ -1465,11 +1481,87 @@ async function readBulletinChecklist(id){
 $('detailDialog').addEventListener('close',()=>{if(!$('detailDialog').open)clearBulletinChecklist();});
 function visibleChecklistPending(id){
  if(activeDetail!==id||!$('detailDialog').open||checklistSession?.id!==id)return null;
- const selects=[...$('bulletinChecklistInputs').querySelectorAll('select[data-checklist-key]')];
- if(!selects.length)return null;
- const pending=CHECK_DOCUMENTS.filter(([key])=>selects.some(s=>s.dataset.checklistKey===key&&s.value==='pendiente')).map(([,label])=>label);
- const unsaved=Object.keys(checklistPatch(checklistSession)).length>0;
- return {pending,unsaved};
+ const inputs=$('bulletinChecklistInputs');
+ const selects=[...inputs.querySelectorAll('select[data-checklist-key]')];
+ if(selects.length!==CHECK_DOCUMENTS.length)return null;
+ return {...classifyBulletinDocuments(Object.fromEntries(selects.map(s=>[s.dataset.checklistKey,s.value]))),
+  unsaved:Object.keys(checklistPatch(checklistSession)).length>0};
+}
+const PREPARE_BULLETIN_STATUS='1. Preparar';
+function classifyBulletinDocuments(values){
+ const pending=[],unchecked=[];
+ for(const [key,label] of CHECK_DOCUMENTS){
+  if(values?.[key]==='pendiente')pending.push(label);
+  else if(values?.[key]!=='recibido')unchecked.push(label);
+ }
+ return {pending,unchecked};
+}
+async function preparationChecklist(id){
+ const visible=visibleChecklistPending(id);
+ if(visible?.unsaved)return visible;
+ const controller=new AbortController();
+ let timer;
+ try{
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Consulta sin respuesta'));},4000);});
+  const {data,error}=await Promise.race([
+   sb.from('documentacion_boletines').select(CHECK_FIELDS).eq('boletin_id',id).abortSignal(controller.signal).maybeSingle(),timeout
+  ]);
+  if(error)throw error;
+  const latest=visibleChecklistPending(id);
+  return latest?.unsaved?latest:classifyBulletinDocuments(data);
+ }catch{
+  const latest=visibleChecklistPending(id);
+  return latest?.unsaved?latest:{unavailable:true,pending:[],unchecked:[]};
+ }finally{clearTimeout(timer);}
+}
+function choosePreparationAction(record,docs){
+ const dialog=$('prepareDocumentationDialog');
+ $('prepareDocumentationRecord').textContent=`Boletín ${record.number}`;
+ for(const [key,items] of [['Missing',docs.pending],['Unchecked',docs.unchecked]]){
+  $(`prepareDocumentation${key}`).hidden=!items.length;
+  $(`prepareDocumentation${key}List`).replaceChildren(...items.map(label=>{
+   const li=document.createElement('li');li.textContent=label;return li;
+  }));
+ }
+ $('prepareDocumentationUnavailable').hidden=!docs.unavailable;
+ $('prepareDocumentationUnsaved').hidden=!docs.unsaved;
+ $('prepareDocumentationDraft').hidden=!docs.pending.length;
+ dialog.returnValue='cancel';
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true});
+  dialog.showModal();
+ });
+}
+let checkingPreparation=false;
+async function confirmBulletinPreparation(record,sourceIsCurrent,trigger){
+ if(checkingPreparation||!user)return false;
+ checkingPreparation=true;
+ const userId=user.id;
+ const canProceed=()=>user?.id===userId&&sourceIsCurrent()&&moduleRecord('bulletin',record.id)?.estado===record.estado;
+ const previousBusy=trigger?.getAttribute('aria-busy');
+ trigger?.setAttribute('aria-busy','true');
+ try{
+  const docs=await preparationChecklist(record.id);
+  if(!canProceed())return false;
+  if(!docs.unavailable&&!docs.unsaved&&!docs.pending.length&&!docs.unchecked.length)return true;
+  const action=await choosePreparationAction(record,docs);
+  if(!canProceed()){
+   if(action==='continue')toast('La ficha o el formulario ha cambiado. Compruébalo y vuelve a intentarlo.');
+   return false;
+  }
+  if(action==='continue')return true;
+  if(action==='review'){
+   if(activeDetail!==record.id||!$('detailDialog').open)void openDetail(record.id);
+   const title=$('bulletinChecklistTitle');
+   title.focus({preventScroll:true});title.scrollIntoView({block:'start'});
+  }else if(action==='draft'&&docs.pending.length){
+   void openDocumentationHandoff({kind:'bulletin',recordId:record.id,trigger,confirmedPending:docs});
+  }else requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());
+  return false;
+ }finally{
+  if(trigger){if(previousBusy===null)trigger.removeAttribute('aria-busy');else trigger.setAttribute('aria-busy',previousBusy);}
+  checkingPreparation=false;
+ }
 }
 function confirmDiscardChecklist(){
  if(!(checklistSession&&$('detailDialog').open&&Object.keys(checklistPatch(checklistSession)).length))return true;

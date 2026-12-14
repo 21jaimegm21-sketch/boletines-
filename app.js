@@ -639,6 +639,10 @@ const ASSOCIATE_FORMAT_ERRORS={
     message:'Introduce un CIF, NIF o NIE con un formato válido (9 caracteres).'
   },
   companyPostal:{valid:value=>/^\d{5}$/.test(value),message:'El código postal debe tener 5 cifras.'},
+  companyEmail:{valid:value=>{
+    const {valid,invalid}=splitEmailList(value);
+    return valid.length>0&&invalid.length===0;
+  },message:'Alguna dirección no parece válida. Escribe correos completos y sepáralos con coma o punto y coma.'},
   companyPhone:{valid:value=>{
     const compact=value.replace(/[\s().-]/g,'');
     return /^\d{9}$/.test(compact)||/^(?:\+|00)[1-9]\d{7,14}$/.test(compact);
@@ -1164,15 +1168,24 @@ function documentationEmail(value){
  if(address.split('@')[0].includes('..')||address.split('@')[0].endsWith('.')||address.split('@')[1].split('.').some(x=>x.length>63))return '';
  return address;
 }
-function documentationMailto(address,subject='',body=''){
- const to=documentationEmail(address);
- if(!to||/[\r\n\x00-\x1f\x7f]/.test(subject)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(body))return '';
+function splitEmailList(value){
+ const valid=[],invalid=[];
+ for(const part of String(value||'').split(/[;,]/).map(x=>x.trim()).filter(Boolean)){
+  (documentationEmail(part)?valid:invalid).push(part);
+ }
+ const seen=new Set(),unique=[];
+ for(const address of valid){const at=address.lastIndexOf('@'),key=address.slice(0,at)+address.slice(at).toLowerCase();if(!seen.has(key)){seen.add(key);unique.push(address);}}
+ return {valid:unique,invalid};
+}
+function documentationMailto(addresses,subject='',body=''){
+ const list=(Array.isArray(addresses)?addresses:[addresses]).map(a=>documentationEmail(a)).filter(Boolean);
+ if(!list.length||/[\r\n\x00-\x1f\x7f]/.test(subject)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(body))return '';
  const fields=[];
  try {
   if(subject)fields.push('subject='+encodeURIComponent(subject));
   if(body)fields.push('body='+encodeURIComponent(body.replace(/\r\n|\r|\n/g,'\r\n')));
-  const [local,domain]=to.split('@');
-  const uri=`mailto:${encodeURIComponent(local)}@${domain}${fields.length?'?'+fields.join('&'):''}`;
+  const to=list.map(a=>{const [local,domain]=a.split('@');return `${encodeURIComponent(local)}@${domain}`}).join(',');
+  const uri=`mailto:${to}${fields.length?'?'+fields.join('&'):''}`;
   return uri.length<=1800?uri:''; // Conservative handoff budget; full draft can always be copied.
  }catch{return ''}
 }
@@ -1190,7 +1203,7 @@ function installDocumentationHandoff(){
   <label for="documentationAssociate">Selecciona el destinatario</label><select id="documentationAssociate"></select>
   <p class="documentation-hint" id="documentationMatches" role="status"></p>
  </section>
- <div class="documentation-recipient" id="documentationTo" hidden><span id="documentationToText"></span><button type="button" id="documentationChange" class="btn secondary small" hidden>Cambiar</button></div>
+ <div class="documentation-recipient" id="documentationTo" hidden><span id="documentationToText"></span><button type="button" id="documentationChange" class="btn secondary small" hidden>Cambiar asociado</button><div class="documentation-addresses" id="documentationAddresses" role="group" aria-label="Direcciones de correo"></div><p class="documentation-hint" id="documentationInvalidAddresses" hidden>Hay direcciones con formato no válido. Revísalas en la ficha del asociado.</p></div>
  <section id="documentationWriteStep" hidden>
   <label for="documentationMissing">¿Qué documentación falta? <span>(opcional)</span></label><input id="documentationMissing" maxlength="140" placeholder="Ej. Certificado de instalación" autocomplete="off">
   <p class="documentation-hint">Indica el nombre de cada documento, sin datos del cliente.</p>
@@ -1225,26 +1238,42 @@ function installDocumentationHandoff(){
   if(!user||!current||current.userId!==user.id)return null;
   const row=moduleRecord(current.kind,current.recordId);
   if(!row||row.number!==current.ref||row.company!==current.company)return null;
-  const a=lookup(current.associateId),address=documentationEmail(a?.correo_electronico);
-  if(!a||!address||address!==current.address||a.nombre!==current.name||a.codigo_empresa!==current.code)return null;
-  return {a,address};
+  const a=lookup(current.associateId),addresses=a?splitEmailList(a.correo_electronico).valid:[];
+  if(!a||!addresses.length||a.correo_electronico!==current.rawEmail||a.nombre!==current.name||a.codigo_empresa!==current.code)return null;
+  return {a,addresses};
  };
  function selectRecipient(id){
-  const a=lookup(id),address=documentationEmail(a?.correo_electronico);
-  Object.assign(current,{associateId:a&&address?a.id:null,address,name:a?.nombre,code:a?.codigo_empresa});
-  el('To').hidden=!address;
-  el('ToText').textContent=address?`Para: ${a.nombre||'Asociado'}\n${address}`:'';
-  el('CopyTo').hidden=!address;
+  const a=lookup(id),rawEmail=a?.correo_electronico??'',{valid:addresses,invalid}=splitEmailList(rawEmail);
+  const explicit=addresses.length>1||invalid.length>0;
+  const selected=new Set(explicit?[]:addresses);
+  Object.assign(current,{associateId:a&&addresses.length?a.id:null,addresses,selected,explicit,rawEmail,name:a?.nombre,code:a?.codigo_empresa});
+  el('To').hidden=!addresses.length;
+  el('ToText').textContent=!explicit&&addresses.length===1?`Para: ${a.nombre||'Asociado'}\n${addresses[0]}`:addresses.length?`Para: ${a.nombre||'Asociado'}`:'';
+  el('InvalidAddresses').hidden=!invalid.length;
+  renderAddresses();
   refreshOpen();
+ }
+ function renderAddresses(){
+  const box=el('Addresses');box.replaceChildren();
+  const addresses=current?.addresses||[];
+  if(!current?.explicit)return;
+  for(const address of addresses){
+   const label=document.createElement('label');label.className='documentation-address';
+   const input=document.createElement('input');input.type='checkbox';
+   const text=document.createElement('span');text.textContent=address;
+   input.addEventListener('change',()=>{tell();if(input.checked)current.selected.add(address);else current.selected.delete(address);refreshOpen()});
+   label.append(input,text);box.append(label);
+  }
  }
  function renderOptions(){
   const terms=searchTerms(el('Filter').value),selected=el('Associate').value;
   el('Associate').replaceChildren(new Option('Elige un asociado',''));
   const matches=associates.filter(a=>terms.length ? matchSearch(terms,[a.nombre,a.codigo_empresa]) : normalize(a.nombre)===normalize(current.company));
   for(const a of matches.slice(0,35)){
-   const address=documentationEmail(a.correo_electronico);
-   const o=new Option([a.nombre,a.codigo_empresa,address||'Sin correo válido'].filter(Boolean).join(' · '),a.id);
-   o.disabled=!address;el('Associate').append(o);
+   const addresses=splitEmailList(a.correo_electronico).valid;
+   const note=addresses.length>1?`${addresses.length} correos`:addresses[0]||'Sin correo válido';
+   const o=new Option([a.nombre,a.codigo_empresa,note].filter(Boolean).join(' · '),a.id);
+   o.disabled=!addresses.length;el('Associate').append(o);
   }
   if(Array.from(el('Associate').options).some(o=>o.value===selected&&!o.disabled))el('Associate').value=selected;
   if(current.associateId!==el('Associate').value)selectRecipient(el('Associate').value);
@@ -1255,10 +1284,14 @@ function installDocumentationHandoff(){
   el('Prepare').hidden=!current||current.drafted||(!doc&&current.generatedBody===undefined);
   const ready=verified&&!current.loading&&(current.drafted||(!doc&&current.generatedBody===undefined));
   const subject=current?.drafted?el('Subject').value:'',body=current?.drafted?el('Body').value:'';
-  const href=ready?documentationMailto(verified.address,subject,body):'';
+  const selected=verified?[...current.selected].filter(a=>verified.addresses.includes(a)):[];
+  const href=ready&&selected.length?documentationMailto(selected,subject,body):'';
   el('Open').hidden=!href;
   if(href)el('Open').setAttribute('href',href);else el('Open').removeAttribute('href');
-  if(ready&&!href)tell('El borrador no cabe en el enlace o contiene caracteres no válidos. Puedes copiar el asunto y el mensaje.');
+  el('CopyTo').hidden=!selected.length;
+  el('CopyTo').textContent=selected.length>1?'Copiar direcciones':'Copiar dirección';
+  if(verified&&current.explicit&&!selected.length&&!el('Status').textContent)tell('Marca una o varias direcciones para abrir el correo o copiarlas.');
+  else if(ready&&selected.length&&!href)tell('El borrador no cabe en el enlace o contiene caracteres no válidos. Puedes copiar el asunto y el mensaje.');
  }
  function renderDraft(){
   const doc=el('Missing').value.trim();if(!current||(!doc&&current.generatedBody===undefined))return;
@@ -1345,7 +1378,7 @@ function installDocumentationHandoff(){
    tell('No se pudo copiar automáticamente. Selecciona el texto y copia manualmente si tu dispositivo lo permite.');
   }
  }
- el('CopyTo').onclick=()=>{const verified=bind();if(verified)copy(verified.address);else tell('El destinatario ha cambiado. Vuelve a pulsar el botón de correo.');};
+ el('CopyTo').onclick=()=>{const verified=bind();if(verified)copy([...current.selected].filter(a=>verified.addresses.includes(a)).join(', '));else tell('El destinatario ha cambiado. Vuelve a pulsar el botón de correo.');};
  dialog.querySelectorAll('[data-documentation-copy]').forEach(b=>b.onclick=()=>{
   const field=document.getElementById(b.dataset.documentationCopy);copy(field.value,field);
  });

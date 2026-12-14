@@ -1641,6 +1641,14 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 }
 #documentationDialog #documentationChange{white-space:nowrap;flex-shrink:0}
 .documentation-recipient span{white-space:pre-line}
+.documentation-recipient{flex-wrap:wrap}
+.documentation-addresses{flex-basis:100%;display:grid;gap:3px}
+.documentation-addresses:empty{display:none}
+#documentationDialog label.documentation-address{display:flex;align-items:center;gap:8px;margin:0;min-height:32px;cursor:pointer;overflow-wrap:anywhere}
+#documentationDialog label.documentation-address span{color:inherit;font-weight:inherit}
+#documentationDialog .documentation-address input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:none}
+#documentationInvalidAddresses{flex-basis:100%;margin:0}
+#companyForm .associate-field-hint { color:#445a73; font-size:12px; line-height:1.35; }
 
 
 /* Correo desde la fila, junto al nombre del asociado. */

@@ -8,25 +8,31 @@
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
   <link rel="stylesheet" href="styles.css?v=49">
+  <link rel="stylesheet" href="login-pulso.css">
 </head>
 <body>
-  <section id="loginScreen" class="login-screen">
-    <div class="login-decoration login-decoration-top" aria-hidden="true"></div>
-    <div class="login-decoration login-decoration-bottom" aria-hidden="true"></div>
-    <div class="login-content">
-      <header class="login-branding">
-        <img class="aiecs-logo" src="aiecs-logo.png" alt="AIECS · Asociación Provincial de Instaladores Eléctricos y Actividades Similares de Castellón">
-        <div class="login-divider"></div>
-        <div class="product-brand"><span class="product-mark" aria-hidden="true">▤</span><div><h1>Boletines <em>Pro</em></h1><p>Gestión de expedientes</p></div></div>
+  <section id="loginScreen" aria-label="Acceso a Boletines Pro">
+    <div class="pulso-login-access">
+      <header class="pulso-login-hero">
+        <div aria-hidden="true" class="pulso-login-mark"><svg viewBox="0 0 42 56"><path d="M25 1 4 30h13l-3 25 24-34H24z" fill="currentColor"></path></svg></div>
+        <div class="pulso-login-intro"><p class="pulso-login-eyebrow">AIECS · Espacio de trabajo</p><h1>Boletines <span>Pro</span></h1><p>Gestión de expedientes</p></div>
+        <svg aria-hidden="true" class="pulso-login-board" fill="none" viewBox="0 0 480 386">
+          <defs><linearGradient gradientUnits="userSpaceOnUse" id="pulso-login-traces" x1="35" x2="475" y1="350" y2="74"><stop stop-color="#8fd7a1" stop-opacity="0"></stop><stop offset=".44" stop-color="#91eab1" stop-opacity=".46"></stop><stop offset="1" stop-color="#a0fac7" stop-opacity=".65"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="pulso-login-tile" x1="236" x2="381" y1="76" y2="312"><stop stop-color="#a6fabd" stop-opacity=".26"></stop><stop offset="1" stop-color="#94e9c0" stop-opacity=".04"></stop></linearGradient></defs>
+          <g stroke="url(#pulso-login-traces)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><circle cx="316" cy="196" opacity=".38" r="186"></circle><circle cx="316" cy="196" opacity=".60" r="147"></circle><circle cx="316" cy="196" opacity=".53" r="126"></circle><path d="M0 342h80l72-72h48l30-30m-188 66h34l68-68h52l29-29m-90 163h27l75-75h48l25-25m40 2 22 22h50l62-62m-93-26h22l67-67m-82 38h22l60-60m-61-56 65-64m-104 61 38-38m-265 93h58l38 38m-80-107h50l57 57"></path><circle cx="144" cy="238" fill="#9debbc" r="4"></circle><circle cx="422" cy="296" fill="#9debbc" r="4"></circle><circle cx="420" cy="180" fill="#9debbc" r="4"></circle><circle cx="190" cy="77" fill="#9debbc" r="3.5"></circle></g>
+          <g transform="rotate(-12 311 191)"><rect fill="#155b4f" fill-opacity=".94" height="182" rx="37" stroke="#9aefb6" stroke-opacity=".57" stroke-width="1.5" width="182" x="221" y="101"></rect><rect fill="url(#pulso-login-tile)" height="162" rx="29" stroke="#aaf6c2" stroke-opacity=".30" width="162" x="231" y="111"></rect><path d="M320 140l-46 57h34l-7 42 50-65h-36z" fill="#c6f5b7" fill-opacity=".98"></path></g>
+        </svg>
+        <div class="pulso-login-modules"><span>Boletines</span><span>Expedientes</span><span>Autoconsumos</span></div>
       </header>
-      <form id="authForm" class="login-card">
-        <h2>Bienvenido</h2>
-        <p>Inicia sesión para acceder a tus expedientes.</p>
-        <label class="login-field"><span aria-hidden="true">✉</span><input id="authEmail" type="email" placeholder="Correo electrónico" required autocomplete="username"></label>
-        <label class="login-field"><span aria-hidden="true">♙</span><input id="authPassword" type="password" placeholder="Contraseña" required autocomplete="current-password"><button type="button" id="togglePassword" class="password-toggle" aria-label="Mostrar contraseña">◉</button></label>
-        <button class="login-submit" id="loginSubmit" type="submit"><span aria-hidden="true">↪</span> Iniciar sesión</button>
-        <p class="login-help">Acceso exclusivo para el equipo AIECS</p>
-      </form>
+      <section aria-labelledby="pulso-login-form-title" class="pulso-login-panel"><div class="pulso-login-inner">
+        <img alt="AIECS · Asociación Provincial de Instaladores Eléctricos y Actividades Similares de Castellón" class="pulso-login-logo" src="aiecs-logo.png"/>
+        <h2 id="pulso-login-form-title">Inicia sesión</h2><p class="pulso-login-sub">Accede a tus expedientes de Boletines Pro.</p>
+        <form id="authForm">
+          <div class="pulso-login-field"><label class="pulso-login-field-label" for="authEmail">Correo electrónico</label><div class="pulso-login-control"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><rect height="14" rx="2" width="18" x="3" y="5"></rect><path d="m4 7 8 6 8-6"></path></svg><input autocomplete="username" id="authEmail" placeholder="nombre@ejemplo.com" required type="email"/></div></div>
+          <div class="pulso-login-field"><label class="pulso-login-field-label" for="authPassword">Contraseña</label><div class="pulso-login-control"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><rect height="11" rx="2" width="14" x="5" y="10"></rect><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"></path></svg><input autocomplete="current-password" id="authPassword" placeholder="Tu contraseña" required type="password"/><button aria-controls="authPassword" aria-label="Mostrar contraseña" class="pulso-login-eye" id="togglePassword" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle><path class="pulso-login-slash" d="M4 4l16 16"></path></svg></button></div></div>
+          <button class="pulso-login-submit" id="loginSubmit" type="submit">Iniciar sesión</button>
+        </form>
+        <p class="pulso-login-note">Acceso exclusivo para el equipo AIECS</p>
+      </div></section>
     </div>
   </section>
   <div id="appShell" class="app-shell" hidden>

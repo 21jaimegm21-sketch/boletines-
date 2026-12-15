@@ -2093,3 +2093,74 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
  #chatView :is(.chat-emoji-btn,.chat-send,.conv-remove){width:44px;height:44px}
  #chatView .team-chat-tabs .chat-tab{min-height:44px}
 }
+
+/* Pulso de escritorio. Los controles originales se conservan en pantallas estrechas. */
+#chatView .pulso-desktop{display:none}
+@media (min-width:1024px){
+ #chatView:not([hidden]){display:grid;grid-template-columns:minmax(224px,27%) minmax(0,1fr);grid-template-areas:"status status" "rail pane";grid-template-rows:auto clamp(570px,80dvh,800px);isolation:isolate}
+ #chatView>.chat-hero,#chatView>.team-chat-tabs{display:none}
+ #chatView>.team-chat-status{grid-area:status;width:100%;max-width:none;margin:0 0 9px}
+ #chatView .pulso-rail{display:flex;grid-area:rail;flex-direction:column;min-width:0;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border-radius:24px 0 0 24px;padding:24px 16px 20px;background:radial-gradient(circle at 90% 8%,transparent 76px,#ffffff21 77px,transparent 79px,transparent 117px,#ffffff25 118px,transparent 120px),linear-gradient(150deg,#128673,#08493f 96%);color:#fff;box-shadow:0 15px 40px #122e3a25}
+ #chatView .pulso-rail-intro{padding:0 8px 17px}
+ #chatView .pulso-kicker{margin:0;color:#d0eee6;font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+ #chatView .pulso-rail-intro h1{color:#fff;margin:10px 0 7px;font-size:clamp(23px,2.1vw,32px);line-height:1.04;letter-spacing:-.04em;max-width:15ch}
+ #chatView .pulso-rail-intro>p:last-child{margin:0;line-height:1.45;font-size:12px;color:#d0eee6;max-width:32ch}
+ #chatView .pulso-rail-label{display:block;margin:8px 8px 10px}
+ #chatView .pulso-general-card,#chatView .pulso-rail .team-chat-conversation{display:flex;align-items:center;gap:7px;background:#ffffff14;border:1px solid #ffffff30;border-radius:15px;color:#fff;min-width:0}
+ #chatView .pulso-general-card{width:100%;min-height:58px;text-align:left;padding:8px 10px;gap:10px;font:inherit;cursor:pointer;margin-bottom:15px}
+ #chatView .pulso-rail .team-chat-conversation:has([aria-current="true"]),#chatView .pulso-general-card.active{background:#fff;border-color:#fff;color:#103a31;box-shadow:0 4px 12px #00403944}
+ #chatView .pulso-rail .team-chat-conversation:not(:has([aria-current="true"])):hover,#chatView .pulso-general-card:not(.active):hover{background:#ffffff23}
+ #chatView .pulso-channel-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:#086858;color:white;font-weight:800;font-size:17px}
+ #chatView .pulso-general-card:not(.active) .pulso-channel-icon{background:transparent;border:1px solid #b8ded5}
+ #chatView .pulso-general-card strong{font-size:13px}
+ #chatView .pulso-rail .conv-last,#chatView .pulso-rail .conv-time,#chatView .pulso-rail .empty{color:#d1e9e3}
+ #chatView .pulso-rail .team-chat-conversation:has([aria-current="true"]) :is(.conv-last,.conv-time),#chatView .pulso-general-card.active .conv-last{color:#465f54}
+ #chatView .pulso-rail .team-chat-conversation-list{gap:7px}
+ #chatView #teamChatInboxContent{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-width:0;column-gap:4px}
+ #chatView .pulso-rail .team-chat-conversation-list{grid-column:1/-1}
+ #chatView .pulso-rail .team-chat-directos-head{margin:0 1px 8px 0}
+ #chatView .pulso-rail #teamChatNewDirect{min-height:31px;padding:4px 8px;border:1px solid #ffffff50;border-radius:999px;background:#ffffff18;box-shadow:none;font-size:11px;white-space:nowrap}
+ #chatView .pulso-rail #teamChatNewDirect:hover{background:#ffffff30}
+ #chatView .pulso-rail .conv-open{min-height:60px;background:transparent;border:none;box-shadow:none;border-radius:14px;padding:8px 0 8px 9px;gap:9px;color:inherit}
+ #chatView .pulso-rail .conv-name{color:inherit;font-size:13px}
+ #chatView .pulso-rail .conv-last{font-size:11.5px}
+ #chatView .pulso-rail .conv-time{font-size:10px}
+ #chatView .pulso-rail .conv-avatar{width:37px;height:37px;flex-basis:37px;background:#c8efe4;color:#12483d;border-color:#e4f7ef}
+ #chatView .pulso-rail [aria-current="true"] .conv-avatar{background:#09776a;color:white;border-color:#09776a}
+ #chatView .pulso-rail .conv-remove{margin-right:4px;width:26px;height:30px;color:#e0f2ed}
+ #chatView .pulso-rail .team-chat-conversation:has([aria-current="true"]) .conv-remove{color:#49685c}
+ #chatView .pulso-rail .conv-remove:is(:hover,:focus-visible){background:#fdecea;color:#aa271f}
+ #chatView .pulso-rail button:focus-visible{outline:2px solid #a5f7df;outline-offset:1px}
+ #chatView .pulso-rail .conv-open:focus-visible{outline-offset:-2px;outline-color:#5ddcbc}
+ #chatView :is(#teamChatGeneral,#teamChatDirectos){grid-area:pane;max-width:none;min-width:0;min-height:0;width:100%;margin:0;background:#fff;border-radius:0 24px 24px 0;box-shadow:0 15px 40px #122e3a25}
+ #chatView :is(#teamChatGeneral,#teamChatConversationView){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"head" "older" "messages" "form" "notice";height:100%;min-height:0}
+ #chatView :is(.pulso-pane-head,.team-chat-conversation-head){display:flex;align-items:center;gap:12px;grid-area:head;min-height:68px;padding:10px 20px}
+ #chatView #teamChatBack,#chatView #teamChatDirectosHome{display:none}
+ #chatView .pulso-direct-placeholder{display:block;height:100%}
+ #chatView #teamChatDirectos:has(#teamChatConversationView:not([hidden])) .pulso-direct-placeholder{display:none}
+ #chatView .pulso-direct-placeholder>p{margin:12px 20px;font-size:14px;color:#465f54}
+ #chatView .team-chat-older{grid-area:older;justify-self:start;margin:0 20px 9px}
+ #chatView .team-chat-messages{grid-area:messages;height:auto;margin:0;border:0;border-radius:0;min-height:0;padding:20px;background-color:#e7f3eb;overscroll-behavior:contain}
+ #chatView :is(#teamChatGeneralMessages:has(>.chat-empty),.pulso-welcome){grid-area:messages}
+ #chatView #teamChatGeneralMessages>.chat-empty{display:none}
+ #chatView #teamChatGeneralMessages:has(>.chat-empty)+.pulso-welcome{display:flex}
+ #chatView .pulso-welcome{z-index:1;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px 12px;min-height:0}
+ #chatView .pulso-welcome-symbol{position:relative;display:grid;place-items:center;flex:none;width:85px;height:85px;margin:19px 0 26px;border-radius:27px;color:white;background:linear-gradient(145deg,#149a86,#076454);box-shadow:inset 0 0 0 5px #ffffff35,0 14px 28px #07645444}
+ #chatView .pulso-welcome-symbol:before,#chatView .pulso-welcome-symbol:after{content:"";position:absolute;inset:-12px;border:1px solid #08705e42;border-radius:50%;pointer-events:none}
+ #chatView .pulso-welcome-symbol:after{inset:-24px;border-color:#08705e30}
+ #chatView .pulso-welcome-symbol svg{width:43px;height:43px}
+ #chatView .pulso-welcome h2{max-width:16ch;color:#0e3f34;margin:0;font-size:clamp(23px,2.6vw,34px);line-height:1.04;letter-spacing:-.035em}
+ #chatView .pulso-welcome p{max-width:40ch;margin:11px 0 17px;color:#3d6052;font-size:13px;line-height:1.45}
+ #chatView .pulso-quick{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+ #chatView .pulso-quick button{padding:7px 11px;min-height:34px;border:1px solid #c3e2d2;border-radius:999px;background:#fff;color:#086155;font-family:inherit;line-height:1.2;font-size:11.5px;font-weight:750;cursor:pointer;box-shadow:0 2px 5px #174b3e12}
+ #chatView .pulso-quick button:hover{background:#d6efe4;border-color:#91c7b6}
+ #chatView .chat-message.mine .chat-bubble{background:linear-gradient(120deg,#087d75,#06645e);border-color:#08746a;color:#fff}
+ #chatView .team-chat-composer{grid-area:form;margin:11px 16px 13px;min-width:0}
+ #chatView :is(#teamChatGeneralStatus,#teamChatDirectStatus){grid-area:notice;margin:0 18px 9px}
+ #chatView :is(#teamChatGeneralStatus,#teamChatDirectStatus):empty{display:none}
+}
+@media (min-width:1024px) and (max-width:1120px){
+ #chatView .pulso-rail #teamChatNewDirect{font-size:10px;padding-inline:6px}
+ #chatView .pulso-rail-label{margin-inline:4px}
+ #chatView .pulso-rail .conv-time{font-size:9px}
+}

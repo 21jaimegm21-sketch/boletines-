@@ -1,0 +1,44 @@
+#listView .followup-open{display:inline-flex;align-items:center;min-height:36px;padding:0;color:#0b6653;background:none;border:0;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+#listView .followup-open:focus-visible{outline:2px solid #08735e;outline-offset:2px}
+#listView .bp-followup-feedback{margin:0 13px 10px;padding:9px 10px;border:1px solid #c2ddcf;border-radius:9px;background:#eaf6ef;color:#175243;font-size:13px;font-weight:650}
+#listView .bp-followup-feedback[hidden]{display:none!important}
+dialog.followup-sheet{box-sizing:border-box;max-width:calc(100vw - 28px);width:540px;padding:0;border:1px solid #d8e6df;border-radius:20px;color:#132f2c;background:#fff;box-shadow:0 22px 70px #102f3750;font-family:inherit}
+dialog.followup-sheet::backdrop{background:#0e272c76}
+.followup-sheet form{padding:24px;margin:0;background:white}
+.followup-sheet .followup-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.followup-sheet .followup-kicker{margin:0 0 7px;color:#0b6653;font-size:10px;font-weight:800;letter-spacing:.11em}
+.followup-sheet h2{font-size:29px;line-height:1.05;letter-spacing:-.03em;margin:0;color:#132f2c}
+.followup-sheet .followup-close{min-width:44px;height:44px;flex:none;background:#f2f6f3;border:0;border-radius:10px;font:inherit;font-size:24px;cursor:pointer;color:#132f2c}
+.followup-sheet .bp-fu-intro{margin:14px 0 16px;color:#48665d;font-size:14px;line-height:1.42}
+.followup-sheet .followup-doc{display:grid;gap:4px;padding:11px 14px;background:#edf6f1;border:1px solid #d8e6df;border-radius:10px;font-size:14px;margin-bottom:15px}
+.followup-sheet .followup-doc span{color:#48665d;font-size:12px}
+.followup-sheet .followup-dates{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.followup-sheet .followup-dates label{margin:0;min-width:0;display:block;font-size:13px;font-weight:740;color:#132f2c}
+.followup-sheet .followup-dates small{font-size:11px;color:#48665d;display:inline;font-weight:500}
+.followup-sheet .followup-dates input{min-height:44px;width:100%;min-width:0;margin:5px 0 0;padding:6px 8px;border:1px solid #afc9be;border-radius:8px;font:inherit;color:#132f2c;background:#fff;box-shadow:none}
+.followup-sheet .followup-help{margin:6px 0 13px;color:#48665d;font-size:12px;line-height:1.45}
+.followup-sheet label.followup-confirm{display:flex;align-items:flex-start;gap:9px;margin:0;padding:10px 12px;border:1px solid #d8e6df;border-radius:10px;background:#f7faf8;font-size:13px;line-height:1.4;color:#132f2c;cursor:pointer}
+.followup-sheet .followup-confirm input{width:17px;height:17px;flex:none;margin:1px 0 0;accent-color:#0b6653}
+.followup-sheet .followup-error{color:#a21f2d;font-size:13px;margin:7px 0 0}
+.followup-sheet .followup-actions{display:flex;gap:9px;justify-content:flex-end;margin:17px 0 0}
+.followup-sheet .followup-actions .btn{min-height:44px}
+@media(max-width:430px){dialog.followup-sheet{max-width:calc(100vw - 18px)}.followup-sheet form{padding:16px}.followup-sheet h2{font-size:25px}.followup-sheet .followup-actions .btn{padding:8px 10px;font-size:13px}.followup-sheet .followup-dates{gap:8px}}
+.followup-sheet .followup-date-label{display:block;min-height:30px}
+.followup-sheet .followup-date-box{position:relative;display:block}
+.followup-sheet .followup-date-box input:not(:focus)::-webkit-datetime-edit{opacity:0}
+.followup-sheet .followup-date-display{position:absolute;inset:5px 28px 0 9px;display:flex;align-items:center;pointer-events:none}
+.followup-sheet .followup-date-box input:focus+.followup-date-display{display:none}
+#listView .bp-followup-filter {color:#155641;background:#e8f5ed;border:1px solid #9bbeb0;border-radius:10px;min-height:44px;padding:0 11px;font:inherit;font-size:13px;font-weight:750;white-space:nowrap;cursor:pointer}
+#listView .bp-followup-filter[hidden],#listView tr[data-bp-followup-ready][hidden]{display:none!important}
+#listView .bp-followup-filter[aria-pressed=true]{background:#0b6653;border-color:#0b6653;color:#fff}
+#listView td:has(.bp-followup-cell){min-width:218px;white-space:normal}
+#listView .bp-followup-cell{color:#25463e;line-height:1.35;font-size:12px;margin-top:5px;max-width:235px}
+#listView .bp-followup-cell strong,#listView .bp-fu-note,#listView .bp-fu-due{display:block}
+#listView .bp-fu-item+.bp-fu-item{margin-top:6px}
+#listView .bp-fu-note{color:#4c625c}
+#listView .bp-fu-due{color:#765216;font-weight:700}
+#listView .bp-fu-done{color:#0b6653}
+.followup-sheet .followup-doc select{width:100%;min-height:44px;background:white;border:1px solid #afc9be;border-radius:8px;color:#132f2c;font:inherit;padding:4px 7px;margin:4px 0 0}
+#listView .bp-fu-more{margin-top:4px}
+#listView .bp-fu-more summary{color:#0b6653;font-size:12px;font-weight:700;cursor:pointer}
+#listView .bp-fu-more[open] summary{margin-bottom:5px}

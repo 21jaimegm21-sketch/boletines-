@@ -33,9 +33,10 @@ jobs:
           python refresh-boe.py --test
           node --check novedades.js
           node --check paletas-mensuales.js
+          node --check preparar-seguimiento.js
           node --check app.js
           mkdir -p _site
-          cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js pulso-paleta.css paletas-mensuales.css paletas-mensuales.js _site/
+          cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js pulso-paleta.css paletas-mensuales.css paletas-mensuales.js preparar-seguimiento.js preparar-seguimiento.css _site/
           cp -- *.png *.jpg *.svg _site/
       - name: Consultar el BOE para la vista de prueba
         if: github.event_name == 'pull_request'

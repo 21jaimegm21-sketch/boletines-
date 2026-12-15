@@ -267,6 +267,8 @@ function closePickers(){
   const pop=$(stem+'EmojiPop');
   if(pop&&!pop.hidden){pop.hidden=true;$(stem+'Emoji').setAttribute('aria-expanded','false');}
  }
+ const draftsPop=$('teamChatGeneralDraftsPop');
+ if(draftsPop&&!draftsPop.hidden){draftsPop.hidden=true;$('teamChatGeneralDrafts').setAttribute('aria-expanded','false');}
 }
 function togglePicker(stem){
  const other=stem==='teamChatGeneral'?'teamChatDirect':'teamChatGeneral';
@@ -316,6 +318,21 @@ function init(){
    if(!b||!desktop.matches||!s.available||s.tab!=='general'||s.general.length)return;
    const input=$('teamChatGeneralText');
    if(!input.value){input.value=QUICK_DRAFTS[b.dataset.pulsoDraft];input.dispatchEvent(new Event('input',{bubbles:true}));input.setSelectionRange(input.value.length,input.value.length);}
+   input.focus();
+  });
+  const draftsBtn=$('teamChatGeneralDrafts'),draftsPop=$('teamChatGeneralDraftsPop');
+  draftsBtn.addEventListener('click',()=>{
+   const opening=draftsPop.hidden;
+   closePickers();
+   draftsPop.hidden=!opening;
+   draftsBtn.setAttribute('aria-expanded',String(opening));
+  });
+  draftsPop.addEventListener('click',e=>{
+   const b=e.target.closest('[data-pulso-draft]');
+   if(!b||!s.available||s.tab!=='general')return;
+   const input=$('teamChatGeneralText');
+   if(!input.value){input.value=QUICK_DRAFTS[b.dataset.pulsoDraft];input.dispatchEvent(new Event('input',{bubbles:true}));input.setSelectionRange(input.value.length,input.value.length);}
+   closePickers();
    input.focus();
   });
   $('teamChatGeneralForm').addEventListener('submit',e=>{e.preventDefault();void send(false);});

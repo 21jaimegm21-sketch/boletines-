@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -147,16 +147,31 @@
           <div class="page-heading chat-hero"><div class="chat-hero-copy"><p class="eyebrow">Chat interno</p><h1>Tu equipo, a un mensaje.</h1><p class="page-subtitle">General para todo el equipo y Directos privados entre dos compañeros.</p></div><span class="chat-hero-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5c-4.9 0-8.8 3.3-8.8 7.4 0 2.3 1.2 4.3 3.1 5.7l-.8 3.2c-.1.4.3.7.7.5l3.6-1.6c.7.1 1.4.2 2.2.2 4.9 0 8.8-3.3 8.8-7.4S16.9 3.5 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.7" cy="10.9" r="1.15" fill="currentColor"/><circle cx="12" cy="10.9" r="1.15" fill="currentColor"/><circle cx="15.3" cy="10.9" r="1.15" fill="currentColor"/></svg></span></div>
           <nav class="chat-tabs team-chat-tabs" aria-label="Secciones del chat interno"><button type="button" class="chat-tab active" data-team-chat-tab="general">＠ General</button><button type="button" class="chat-tab" data-team-chat-tab="directos">➤ Directos <span id="teamChatDirectosBadge" class="team-chat-tab-badge" hidden></span></button></nav>
           <div class="team-chat-status"><p id="teamChatConnection" role="status"></p><button type="button" id="teamChatRetry" class="btn secondary small">Actualizar</button></div>
+          <aside class="pulso-desktop pulso-rail" aria-label="Conversaciones">
+            <div class="pulso-rail-intro"><p class="pulso-kicker">Pulso · Chat interno</p><h1>Tu equipo, a un mensaje.</h1><p>General para todo el equipo y Directos privados entre dos compañeros.</p></div>
+            <p class="pulso-kicker pulso-rail-label">General</p>
+            <button type="button" class="pulso-general-card" data-team-chat-tab="general"><span class="pulso-channel-icon" aria-hidden="true">@</span><span class="conv-main"><strong>General</strong><span id="pulsoGeneralPreview" class="conv-last">Todavía no hay mensajes</span></span><span id="pulsoGeneralUnread" class="team-chat-unread" hidden></span></button>
+            <div id="pulsoDesktopInbox"></div>
+          </aside>
           <div id="teamChatGeneral">
+            <div class="pulso-desktop pulso-pane-head"><span class="pulso-channel-icon" aria-hidden="true">@</span><div class="conv-head-copy"><strong>General</strong><span class="conv-head-sub">Visible para todo el equipo</span></div></div>
             <button type="button" id="teamChatGeneralOlder" class="btn secondary small team-chat-older" hidden>Ver mensajes anteriores</button>
             <div id="teamChatGeneralMessages" class="chat-messages team-chat-messages" aria-live="polite"></div>
+            <div class="pulso-desktop pulso-welcome">
+              <div class="pulso-welcome-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7C14 7 6 14 6 23c0 4.5 2 8.6 5.8 11.5L10 41l8.1-3.9a21 21 0 0 0 5.9.9c10 0 18-6.8 18-15S34 7 24 7Z"/><path d="M17.3 23h.1m6.6 0h.1m6.6 0h.1" stroke-width="4"/></svg></div>
+              <h2>Aquí empieza la conversación.</h2>
+              <p>Este es el canal de todo el equipo: avisos de expedientes, dudas rápidas y novedades.</p>
+              <div class="pulso-quick" aria-label="Borradores rápidos"><button type="button" data-pulso-draft="saludo"><span aria-hidden="true">♡</span> Saludar al equipo</button><button type="button" data-pulso-draft="aviso"><span aria-hidden="true">▤</span> Aviso de expediente</button><button type="button" data-pulso-draft="pregunta"><span aria-hidden="true">ⓘ</span> Pregunta rápida</button></div>
+            </div>
             <form id="teamChatGeneralForm" class="chat-composer team-chat-composer"><button type="button" class="chat-emoji-btn" id="teamChatGeneralEmoji" aria-label="Añadir emoji" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.3 14.2c.95 1.05 2.25 1.7 3.7 1.7s2.75-.65 3.7-1.7"/><circle cx="9" cy="9.7" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.7" r=".9" fill="currentColor" stroke="none"/></svg></button><div class="emoji-pop" id="teamChatGeneralEmojiPop" role="dialog" aria-label="Elige un emoji" hidden></div><textarea id="teamChatGeneralText" rows="1" placeholder="Escribe al equipo…" aria-label="Escribir mensaje al equipo" maxlength="2000"></textarea><button type="submit" id="teamChatGeneralSend" class="chat-send" aria-label="Enviar mensaje al equipo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.7 20.3 22 12 2.7 3.7 2.7 9.7 15.7 12 2.7 14.3z"/></svg></button></form>
             <p id="teamChatGeneralStatus" class="page-subtitle" role="status"></p>
           </div>
           <div id="teamChatDirectos" hidden>
+            <div class="pulso-desktop pulso-direct-placeholder"><div class="pulso-pane-head"><div class="conv-head-copy"><strong>Directos</strong><span class="conv-head-sub">Conversaciones privadas</span></div></div><p>Elige una conversación a la izquierda o pulsa «Nuevo mensaje».</p></div>
             <div id="teamChatDirectosHome">
+              <div id="teamChatInboxContent"><p class="pulso-desktop pulso-kicker pulso-rail-label">Directos</p>
               <div class="team-chat-directos-head"><button type="button" class="btn primary" id="teamChatNewDirect">＋ Nuevo mensaje</button></div>
-              <div id="teamChatConversationList" class="team-chat-conversation-list"></div>
+              <div id="teamChatConversationList" class="team-chat-conversation-list"></div></div>
             </div>
             <div id="teamChatConversationView" hidden>
               <div class="team-chat-conversation-head"><button type="button" class="btn secondary small" id="teamChatBack">← Directos</button><span class="conv-head-avatar" id="teamChatConversationAvatar" aria-hidden="true"></span><div class="conv-head-copy"><strong id="teamChatConversationTitle"></strong><span class="conv-head-sub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Directo privado</span></div></div>
@@ -214,6 +229,6 @@
       </div>
     </form>
   </dialog>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=54"></script><script src="chat.js?v=3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=54"></script><script src="chat.js?v=4"></script>
 </body>
 </html>

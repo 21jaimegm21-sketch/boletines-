@@ -2,6 +2,9 @@
 (function(){
 'use strict';
 const PAGE=50, MAX_LEN=2000;
+const desktop=window.matchMedia('(min-width:1024px)');
+const QUICK_DRAFTS={saludo:'¡Hola, equipo! ',aviso:'Aviso de expediente: ',pregunta:'Una pregunta rápida: '};
+let inboxMarkup='';
 const s={uid:null,available:false,tab:'general',directory:[],general:[],inbox:[],direct:[],conv:null,manualPeer:null,
  moreGeneral:false,moreDirect:false,generalPaged:false,directPaged:false,unreadGeneral:0,channel:null,connected:false,loaded:false,
  refreshing:false,queued:false,timer:null,historyBusy:false};
@@ -24,6 +27,7 @@ function seen(){try{return localStorage.getItem(seenKey())||'1970-01-01T00:00:00
 function setSeen(ts){try{localStorage.setItem(seenKey(),ts);}catch{}}
 function clearPrivate(){
  s.directory=[];s.general=[];s.inbox=[];s.direct=[];s.conv=null;s.manualPeer=null;s.loaded=false;
+ inboxMarkup='';$('pulsoGeneralPreview').textContent='Todavía no hay mensajes';$('pulsoGeneralUnread').textContent='';$('pulsoGeneralUnread').hidden=true;
  s.moreGeneral=false;s.moreDirect=false;s.generalPaged=false;s.directPaged=false;s.unreadGeneral=0;
  for(const id of ['teamChatGeneralMessages','teamChatConversationMessages','teamChatConversationList','teamChatPickerList'])$(id).replaceChildren();
  for(const id of ['teamChatGeneralText','teamChatDirectText'])$(id).value='';
@@ -64,11 +68,30 @@ function renderMessages(id,rows,mode){
 }
 const initials=name=>name.trim().split(/\s+/).slice(0,2).map(w=>[...w][0].toLocaleUpperCase('es')).join('');
 function renderInbox(){
- $('teamChatConversationList').innerHTML=s.inbox.map(c=>{
-  const date=c.last_at?new Date(c.last_at).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+ const markup=s.inbox.map(c=>{
+  const last=c.last_at?new Date(c.last_at):null;
+  const shortDate=desktop.matches&&last?.toDateString()===new Date().toDateString();
+  const date=last?last.toLocaleString('es-ES',shortDate?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const label=peerLabel(partner(c));
-  return `<div class="team-chat-conversation"><button type="button" class="conv-open" data-open-conversation="${esc(c.id)}"><span class="conv-avatar" aria-hidden="true">${esc(initials(label))}</span><span class="conv-main"><span class="conv-name">${esc(label)}</span><span class="conv-last">${esc(c.last_body?(c.last_author===s.uid?'Tú: ':'')+c.last_body:'Sin mensajes todavía')}</span></span><span class="conv-meta">${date?`<span class="conv-time">${date}</span>`:''}${c.unread?`<span class="team-chat-unread" aria-label="${c.unread} sin leer">${compact(c.unread)}</span>`:''}</span></button><button type="button" class="conv-remove" data-hide-conversation="${esc(c.id)}" title="Quitar de mi lista" aria-label="Quitar la conversación con ${esc(label)} de mi lista">✕</button></div>`;
+  const current=desktop.matches&&s.tab==='directos'&&s.conv===c.id?' aria-current="true"':'';
+  return `<div class="team-chat-conversation"><button type="button" class="conv-open" data-open-conversation="${esc(c.id)}"${current}><span class="conv-avatar" aria-hidden="true">${esc(initials(label))}</span><span class="conv-main"><span class="conv-name">${esc(label)}</span><span class="conv-last">${esc(c.last_body?(c.last_author===s.uid?'Tú: ':'')+c.last_body:'Sin mensajes todavía')}</span></span><span class="conv-meta">${date?`<span class="conv-time">${date}</span>`:''}${c.unread?`<span class="team-chat-unread" aria-label="${c.unread} sin leer">${compact(c.unread)}</span>`:''}</span></button><button type="button" class="conv-remove" data-hide-conversation="${esc(c.id)}" title="Quitar de mi lista" aria-label="Quitar la conversación con ${esc(label)} de mi lista">✕</button></div>`;
  }).join('')||'<p class="empty">No tienes conversaciones. Pulsa «Nuevo mensaje» para escribir a un compañero en privado.</p>';
+ if(markup!==inboxMarkup){$('teamChatConversationList').innerHTML=markup;inboxMarkup=markup;}
+}
+function renderRail(){
+ const card=document.querySelector('.pulso-general-card');
+ if(s.tab==='general')card.setAttribute('aria-current','true');else card.removeAttribute('aria-current');
+ const last=s.general.at(-1);
+ $('pulsoGeneralPreview').textContent=last?`${last.author_id===s.uid?'Tú':peerLabel(last.author_id)}: ${last.body}`:'Todavía no hay mensajes';
+ const badge=$('pulsoGeneralUnread');badge.hidden=!s.unreadGeneral;
+ badge.textContent=s.unreadGeneral?compact(s.unreadGeneral):'';
+ badge.setAttribute('aria-label',`${s.unreadGeneral} sin leer`);
+}
+function syncLayout(){
+ const content=$('teamChatInboxContent');
+ const target=$(desktop.matches?'pulsoDesktopInbox':'teamChatDirectosHome');
+ if(content.parentElement!==target)target.append(content);
+ render();
 }
 function render(mode){
  if(!s.available)return;
@@ -81,7 +104,8 @@ function render(mode){
  $('teamChatDirectosHome').hidden=!!s.conv;$('teamChatConversationView').hidden=!s.conv;
  if(gen)renderMessages('teamChatGeneralMessages',s.general,mode);
  else if(s.conv){const label=c?peerLabel(partner(c)):s.manualPeer?peerLabel(s.manualPeer):'';$('teamChatConversationTitle').textContent=label||'Directos';$('teamChatConversationAvatar').textContent=initials(label);renderMessages('teamChatConversationMessages',s.direct,mode);}
- else renderInbox();
+ if(desktop.matches){renderRail();renderInbox();}
+ else if(!gen&&!s.conv)renderInbox();
  badges();
 }
 function connectionText(){
@@ -197,9 +221,13 @@ async function send(isDirect){
 async function openConversation(id,manualPeer=null){
  if(!s.available)return;
  closePickers();
+ if(desktop.matches){
+  s.tab='directos';
+  if(s.conv===id){onShow();$('teamChatDirectText').focus({preventScroll:true});return;}
+ }
  s.conv=id;s.manualPeer=manualPeer;s.direct=[];s.moreDirect=false;s.directPaged=false;$('teamChatDirectText').value='';$('teamChatDirectStatus').textContent='';$('teamChatDirectSend').disabled=true;
  render('bottom');
- try{await loadDirect(id,true);if(s.conv===id){render('bottom');$('teamChatDirectText').focus();}}
+ try{await loadDirect(id,true);if(s.conv===id){render('bottom');if(s.tab==='directos')$('teamChatDirectText').focus({preventScroll:desktop.matches});}}
  catch{if(s.conv===id)$('teamChatDirectStatus').textContent='No se pudo cargar el historial.';}
 }
 async function startConversation(id){
@@ -267,7 +295,10 @@ async function hideConversation(id){
   result(await sb.rpc('bp_chat_hide_conversation',{p_conversation:id}));
   if(!s.available||s.uid!==uid||user?.id!==uid)return;
   s.inbox=s.inbox.filter(x=>x.id!==id);
-  render();requestRefresh(0);
+  if(s.conv===id){s.conv=null;s.manualPeer=null;s.direct=[];$('teamChatDirectText').value='';$('teamChatDirectStatus').textContent='';$('teamChatDirectSend').disabled=true;$('teamChatConversationMessages').replaceChildren();closePickers();}
+  render();
+  if(desktop.matches&&document.visibilityState==='visible'&&view==='chat')$('teamChatNewDirect').focus({preventScroll:true});
+  requestRefresh(0);
  }catch{toast('No se pudo quitar la conversación. Vuelve a intentarlo.');}
 }
 let wired=false;
@@ -277,7 +308,16 @@ function init(){
  s.uid=user.id;
  if(!wired){
   wired=true;
+  desktop.addEventListener('change',syncLayout);
+  syncLayout();
   document.querySelectorAll('[data-team-chat-tab]').forEach(t=>t.addEventListener('click',()=>{s.tab=t.dataset.teamChatTab;onShow();}));
+  document.querySelector('.pulso-quick').addEventListener('click',e=>{
+   const b=e.target.closest('[data-pulso-draft]');
+   if(!b||!desktop.matches||!s.available||s.tab!=='general'||s.general.length)return;
+   const input=$('teamChatGeneralText');
+   if(!input.value){input.value=QUICK_DRAFTS[b.dataset.pulsoDraft];input.dispatchEvent(new Event('input',{bubbles:true}));input.setSelectionRange(input.value.length,input.value.length);}
+   input.focus();
+  });
   $('teamChatGeneralForm').addEventListener('submit',e=>{e.preventDefault();void send(false);});
   $('teamChatDirectForm').addEventListener('submit',e=>{e.preventDefault();void send(true);});
   for(const t of ['General','Direct'])$('teamChat'+t+'Text').addEventListener('input',()=>{$('teamChat'+t+'Send').disabled=!$('teamChat'+t+'Text').value.trim();});

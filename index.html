@@ -9,6 +9,7 @@
   <title>Boletines Pro · Gestión de expedientes</title>
   <link rel="stylesheet" href="styles.css?v=49">
   <link rel="stylesheet" href="login-pulso.css">
+  <link rel="stylesheet" href="novedades.css?v=1">
 </head>
 <body>
   <section id="loginScreen" aria-label="Acceso a Boletines Pro">
@@ -55,6 +56,7 @@
         <div class="bulletin-status-nav is-collapsed" id="expStatusNav" aria-label="Estados de expedientes"></div>
         <button class="nav" data-view="empresas"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><g opacity=".28"><circle cx="16.8" cy="9" r="2.5"/><path d="M15.6 14.7c2.9.3 4.7 2.1 5.2 4.8a.8.8 0 0 1-.8 1h-2.7z"/></g><circle cx="9" cy="8" r="3.4"/><path d="M3.2 20.2c.6-3.5 3-5.4 5.8-5.4s5.2 1.9 5.8 5.4a.8.8 0 0 1-.8 1H4a.8.8 0 0 1-.8-1z"/></svg></span><span>Asociados</span></button>
         <button class="nav" data-view="chat" hidden><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path opacity=".28" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.4A2.5 2.5 0 0 1 4 14.5z"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg></span><span>Chat</span></button>
+        <button class="nav" type="button" data-view="news"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path opacity=".38" d="M5 3h13v18H5z"/><path d="M13 5l-5 7h4l-1 4 5-7h-4z"/><path d="M8 18h7v1H8z"/></svg></span><span>Novedades eléctricas</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-note"><span class="note-icon">i</span><div><strong>Tu espacio de trabajo</strong><p>Organiza y consulta tus expedientes desde un mismo lugar.</p></div></div>
@@ -189,6 +191,18 @@
           </div>
           <dialog id="teamChatPickerDialog" aria-labelledby="teamChatPickerTitle"><form method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTOS</p><h2 id="teamChatPickerTitle">Nuevo mensaje</h2><p class="page-subtitle">Elige la cuenta del compañero. Si hay nombres repetidos, usa el código de equipo.</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">✕</button></div><div id="teamChatPickerList" class="team-chat-picker-list"></div></form></dialog>
         </section>
+      <section id="newsView" hidden aria-labelledby="news-title">
+<header class="news-hero"><svg aria-hidden="true" class="news-board" fill="none" viewBox="0 0 480 386">
+          <defs><linearGradient gradientUnits="userSpaceOnUse" id="pulso-login-traces" x1="35" x2="475" y1="350" y2="74"><stop stop-color="#8fd7a1" stop-opacity="0"></stop><stop offset=".44" stop-color="#91eab1" stop-opacity=".46"></stop><stop offset="1" stop-color="#a0fac7" stop-opacity=".65"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="pulso-login-tile" x1="236" x2="381" y1="76" y2="312"><stop stop-color="#a6fabd" stop-opacity=".26"></stop><stop offset="1" stop-color="#94e9c0" stop-opacity=".04"></stop></linearGradient></defs>
+          <g stroke="url(#pulso-login-traces)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><circle cx="316" cy="196" opacity=".38" r="186"></circle><circle cx="316" cy="196" opacity=".60" r="147"></circle><circle cx="316" cy="196" opacity=".53" r="126"></circle><path d="M0 342h80l72-72h48l30-30m-188 66h34l68-68h52l29-29m-90 163h27l75-75h48l25-25m40 2 22 22h50l62-62m-93-26h22l67-67m-82 38h22l60-60m-61-56 65-64m-104 61 38-38m-265 93h58l38 38m-80-107h50l57 57"></path><circle cx="144" cy="238" fill="#9debbc" r="4"></circle><circle cx="422" cy="296" fill="#9debbc" r="4"></circle><circle cx="420" cy="180" fill="#9debbc" r="4"></circle><circle cx="190" cy="77" fill="#9debbc" r="3.5"></circle></g>
+          <g transform="rotate(-12 311 191)"><rect fill="#155b4f" fill-opacity=".94" height="182" rx="37" stroke="#9aefb6" stroke-opacity=".57" stroke-width="1.5" width="182" x="221" y="101"></rect><rect fill="url(#pulso-login-tile)" height="162" rx="29" stroke="#aaf6c2" stroke-opacity=".30" width="162" x="231" y="111"></rect><path d="M320 140l-46 57h34l-7 42 50-65h-36z" fill="#c6f5b7" fill-opacity=".98"></path></g>
+        </svg><div class="news-hero-copy"><p>AL DÍA · PARA INSTALADORES</p><h1 id="news-title">Novedades <span>eléctricas</span></h1><p class="news-dek">Normativa, autoconsumo y avisos del sector.</p></div></header>
+<div class="news-status" role="status" id="feed-status"><span class="status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><div><strong id="status-title"></strong><p id="status-detail"></p></div></div>
+<div class="news-head"><div><h2>Últimas novedades</h2><p>Selección de temas para instaladores. El título oficial está en cada tarjeta.</p></div><div class="news-filters" id="news-filters" role="group" aria-label="Filtrar por tema"></div></div>
+<p class="news-attribution">Basado en datos de la <a href="https://www.boe.es/">Agencia Estatal Boletín Oficial del Estado (boe.es)</a>.</p>
+<div id="news-cards" class="news-cards" aria-live="polite"></div>
+<footer class="news-credit"><p><a href="https://www.boe.es/informacion/aviso_legal/">Condiciones de reutilización</a>.</p><p>La fecha de cada tarjeta es la de publicación. Para el texto oficial, consulta el enlace del BOE.</p></footer>
+</section>
       </main>
       <footer>Boletines Pro <span>·</span> Gestión de expedientes</footer>
     </div>
@@ -235,6 +249,6 @@
       </div>
     </form>
   </dialog>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=54"></script><script src="chat.js?v=4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="novedades.js?v=1"></script><script src="app.js?v=55"></script><script src="chat.js?v=4"></script>
 </body>
 </html>

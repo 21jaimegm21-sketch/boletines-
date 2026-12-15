@@ -1,0 +1,134 @@
+/* Cada mes cambia la marca, no los estados, las alertas ni las categorías. */
+:root[data-bp-month="1"] { --month-deep:#102b44; --month-main:#1d557a; --month-light:#a3d7f4; --month-accent:#d8f3ff; } /* Enero: Azul glaciar */
+:root[data-bp-month="2"] { --month-deep:#351d3a; --month-main:#733d75; --month-light:#d2a3da; --month-accent:#f8c8e8; } /* Febrero: Ciruela */
+:root[data-bp-month="3"] { --month-deep:#20351b; --month-main:#3b662b; --month-light:#aeda86; --month-accent:#d9f5ae; } /* Marzo: Verde brote */
+:root[data-bp-month="4"] { --month-deep:#2d244e; --month-main:#6050a0; --month-light:#beb1f5; --month-accent:#ecdcff; } /* Abril: Lavanda */
+:root[data-bp-month="5"] { --month-deep:#451c33; --month-main:#8b315a; --month-light:#eca1bc; --month-accent:#ffd6db; } /* Mayo: Frambuesa */
+:root[data-bp-month="6"] { --month-deep:#09353b; --month-main:#06666e; --month-light:#80dfdf; --month-accent:#c7fff4; } /* Junio: Aguamarina */
+:root[data-bp-month="7"] { --month-deep:#14264c; --month-main:#2c4e9d; --month-light:#93affb; --month-accent:#d3e1ff; } /* Julio: Azul ultramar */
+:root[data-bp-month="8"] { --month-deep:#46301a; --month-main:#815211; --month-light:#eeb556; --month-accent:#ffe6ad; } /* Agosto: Ámbar */
+:root[data-bp-month="9"] { --month-deep:#383619; --month-main:#666221; --month-light:#c4c26c; --month-accent:#e9edb2; } /* Septiembre: Oliva */
+:root[data-bp-month="10"] { --month-deep:#46291e; --month-main:#8e4731; --month-light:#e9a38a; --month-accent:#ffd9c2; } /* Octubre: Terracota */
+:root[data-bp-month="11"] { --month-deep:#292e36; --month-main:#515b68; --month-light:#b5c0cb; --month-accent:#e0e8eb; } /* Noviembre: Pizarra */
+/* Diciembre no activa ninguna de estas reglas: mantiene la publicación anterior. */
+:root[data-bp-month] {
+  --bp-pine-950:color-mix(in srgb,var(--month-deep),#000 24%);
+  --bp-pine-900:var(--month-deep);
+  --bp-pine-800:color-mix(in srgb,var(--month-deep),var(--month-main) 57%);
+  --bp-pine-700:var(--month-main);
+  --bp-pine-600:var(--month-main);
+  --bp-mint-400:var(--month-light);
+  --bp-mint-300:color-mix(in srgb,var(--month-light),#fff 22%);
+  --bp-mint-150:color-mix(in srgb,var(--month-light),#fff 69%);
+  --bp-mint-075:color-mix(in srgb,var(--month-light),#fff 85%);
+  --bp-paper:color-mix(in srgb,var(--month-light),#fff 88%);
+  --bp-border:color-mix(in srgb,var(--month-main),#fff 79%);
+  --bp-lime:var(--month-accent);
+  --bp-ink:color-mix(in srgb,var(--month-deep),#10141a 36%);
+  --bp-muted:color-mix(in srgb,var(--month-deep),#6c707b 55%);
+  --month-shadow:color-mix(in srgb,var(--month-deep) 16%,transparent);
+  --month-glow:color-mix(in srgb,var(--month-light) 25%,transparent);
+  --month-hairline:color-mix(in srgb,var(--month-light) 17%,transparent);
+  --month-grid:color-mix(in srgb,var(--month-light) 12%,transparent);
+}
+:where(:root[data-bp-month]) .app-shell .topbar { box-shadow:0 3px 14px var(--month-shadow)!important }
+:where(:root[data-bp-month]) .app-shell .global-search { background:var(--bp-mint-075)!important }
+:where(:root[data-bp-month]) .app-shell .global-search input::placeholder { color:var(--bp-muted)!important }
+:where(:root[data-bp-month]) #globalSearchSubmit { border-color:var(--bp-border)!important;color:var(--bp-pine-900)!important }
+:where(:root[data-bp-month]) #globalSearchSubmit:hover { background:var(--bp-mint-300)!important }
+:where(:root[data-bp-month]) .app-shell > aside.sidebar {
+  background:repeating-linear-gradient(115deg,transparent 0 46px,var(--month-grid) 46px 47px),
+    radial-gradient(ellipse at 95% 8%,var(--month-glow),transparent 45%),
+    linear-gradient(150deg,var(--bp-pine-950) 3%,var(--bp-pine-900) 55%,var(--bp-pine-800) 100%)!important;
+  box-shadow:inset -1px 0 var(--month-hairline)!important;
+}
+:where(:root[data-bp-month]) .app-shell > aside.sidebar .brandmark,
+:where(:root[data-bp-month]) .app-shell > aside.sidebar :is(.nav.active,.archive-nav .nav.active) {
+  background:linear-gradient(130deg,var(--bp-lime),var(--bp-mint-400))!important;
+  color:var(--bp-pine-950)!important;box-shadow:0 6px 18px var(--month-shadow)!important;
+}
+:where(:root[data-bp-month]) .app-shell > aside.sidebar .brand-copy small,
+:where(:root[data-bp-month]) .app-shell > aside.sidebar :is(.side-group-title,.version),
+:where(:root[data-bp-month]) .app-shell > aside.sidebar .sidebar-note p { color:var(--bp-mint-300)!important }
+:where(:root[data-bp-month]) .app-shell > aside.sidebar .sidebar-note { background:var(--month-grid)!important;border-color:var(--month-hairline)!important }
+:where(:root[data-bp-month]) .app-shell > aside.sidebar .note-icon { color:var(--bp-mint-400);border-color:var(--month-glow) }
+:where(:root[data-bp-month]) :is(#appShell,body) .btn.primary:not(.danger):not(#teamChatNewDirect),
+:where(:root[data-bp-month]) :is(#listView,#autoconsumosView,#expedientesView) .module-hero>.btn.primary { box-shadow:0 4px 9px var(--month-shadow)!important }
+:where(:root[data-bp-month]) #dashboardView>.dashboard-hero:first-child {
+  background-color:var(--bp-pine-700)!important;
+  background-image:linear-gradient(90deg,var(--bp-pine-950) 0%,color-mix(in srgb,var(--bp-pine-900) 96%,transparent) 39%,color-mix(in srgb,var(--bp-pine-800) 75%,transparent) 74%,color-mix(in srgb,var(--bp-pine-700) 20%,transparent) 100%),url('dashboard-building.jpg')!important;
+  box-shadow:0 10px 26px var(--month-shadow)!important;
+}
+:where(:root[data-bp-month]) #dashboardView>.dashboard-hero .page-subtitle { color:var(--bp-mint-150)!important }
+:where(:root[data-bp-month]) .daily-motivation { background:linear-gradient(105deg,var(--bp-mint-150),var(--bp-mint-075) 76%)!important }
+:where(:root[data-bp-month]) .daily-motivation:before { background:linear-gradient(180deg,var(--bp-mint-400),var(--bp-pine-700))!important }
+:where(:root[data-bp-month]) .daily-motivation-icon { background:var(--bp-mint-150)!important;color:var(--bp-pine-800)!important }
+:where(:root[data-bp-month]) .daily-motivation-label,
+:where(:root[data-bp-month]) #dashboardView>.dashboard-section-heading:not(:first-child) .eyebrow,
+:where(:root[data-bp-month]) #dashboardView :is(.panel-kicker,.tracking-heading .eyebrow),
+:where(:root[data-bp-month]) #dashboardView :is(.chart-total,.tracking-age,.tracking-queue-count) { color:var(--bp-pine-800)!important }
+:where(:root[data-bp-month]) #dashboardView :is(.tracking-panel,.chart-panel,.status-panel,.stat,.dashboard-section-heading) { box-shadow:0 4px 14px var(--month-grid)!important }
+:where(:root[data-bp-month]) #dashboardView .chart-bar { background:linear-gradient(180deg,var(--bp-mint-400),var(--bp-pine-700))!important;border-color:var(--bp-border)!important }
+:where(:root[data-bp-month]) :is(#listView,#autoconsumosView,#expedientesView) .module-register thead th { border-color:var(--month-glow)!important }
+:where(:root[data-bp-month]) :is(#listView,#autoconsumosView,#expedientesView) .module-register tbody tr:nth-child(even) td,
+:where(:root[data-bp-month]) :is(#listView,#autoconsumosView,#expedientesView) .module-register :is(.filter-search,.filters select,.filter-clear) { background:var(--bp-mint-075)!important }
+:where(:root[data-bp-month]) :is(#listView,#autoconsumosView,#expedientesView) .module-register tbody tr:hover td { background:var(--bp-mint-150)!important }
+:where(:root[data-bp-month]) #chatView .pulso-rail {
+  background:radial-gradient(circle at 90% 8%,transparent 76px,#ffffff21 77px,transparent 79px,transparent 117px,#ffffff25 118px,transparent 120px),linear-gradient(145deg,var(--bp-pine-700),var(--bp-pine-900))!important;
+}
+:where(:root[data-bp-month]) #chatView :is(.pulso-hero,.team-chat-composer) { box-shadow:0 8px 22px var(--month-shadow) }
+:where(:root[data-bp-month]) #chatView #teamChatGeneralForm.team-chat-composer { border-color:var(--bp-border);box-shadow:0 8px 22px var(--month-shadow) }
+:where(:root[data-bp-month]) #chatView .team-chat-composer:focus-within { outline-color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) .news-hero {
+  background:radial-gradient(circle at 1px 1px,var(--month-glow) 1px,transparent 1.2px) 7px 7px/19px 19px,
+    linear-gradient(108deg,var(--bp-pine-900) 10%,var(--bp-pine-800) 68%,var(--bp-pine-700));
+}
+:where(:root[data-bp-month]) .news-hero :is(.news-hero-copy>p:first-child,.news-hero h1 span) { color:var(--bp-lime) }
+:where(:root[data-bp-month]) .news-hero-copy>p:first-child::before { background:var(--bp-lime) }
+:where(:root[data-bp-month]) .news-dek { color:var(--bp-mint-150) }
+:where(:root[data-bp-month]) .news-card.lead { background:linear-gradient(147deg,#fff,var(--bp-mint-075));border-top-color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) .news-filters button[aria-pressed=true] { background:var(--bp-mint-150);color:var(--bp-pine-900);border-color:var(--bp-border) }
+:where(:root[data-bp-month]) :is(.news-source a,.news-credit a,#newsView .news-attribution a,.news-full summary,.news-empty a) { color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) #loginScreen {
+  color:var(--bp-ink);background:radial-gradient(ellipse at 13% 0%,var(--bp-mint-150),transparent 65%),radial-gradient(ellipse at 95% 90%,var(--bp-mint-150),transparent 63%),var(--bp-paper)!important;
+}
+:where(:root[data-bp-month]) #loginScreen .pulso-login-access { box-shadow:0 30px 70px var(--month-shadow) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-hero { background:linear-gradient(147deg,var(--bp-pine-900) 4%,var(--bp-pine-800) 62%,var(--bp-pine-700) 100%) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-hero::after { background-image:radial-gradient(var(--month-glow) .75px,transparent .95px) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-mark { background:var(--bp-lime);color:var(--bp-pine-900);box-shadow:0 4px 18px var(--month-shadow) }
+:where(:root[data-bp-month]) #loginScreen :is(.pulso-login-eyebrow,.pulso-login-intro h1 span) { color:var(--bp-lime) }
+:where(:root[data-bp-month]) #loginScreen :is(.pulso-login-intro>p:last-child,.pulso-login-modules) { color:var(--bp-mint-150) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-modules span+span::before { color:var(--bp-lime) }
+:where(:root[data-bp-month]) #loginScreen :is(.pulso-login-sub,.pulso-login-note,.pulso-login-control input::placeholder) { color:var(--bp-muted) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-control { border-color:var(--bp-border);background:var(--bp-mint-075);color:var(--bp-pine-800) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-control:focus-within { border-color:var(--bp-pine-700);box-shadow:0 0 0 3px var(--bp-mint-300) }
+:where(:root[data-bp-month]) #loginScreen :is(.pulso-login-control input,.pulso-login-eye) { color:var(--bp-ink) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-submit:enabled:hover { background:var(--bp-pine-900) }
+:where(:root[data-bp-month]) :is(.pulso-login-board,.news-board) [stop-color] { stop-color:var(--bp-mint-400) }
+:where(:root[data-bp-month]) :is(.pulso-login-board,.news-board) circle[fill] { fill:var(--bp-mint-400) }
+:where(:root[data-bp-month]) :is(.pulso-login-board,.news-board) rect[stroke] { stroke:var(--bp-mint-400) }
+:where(:root[data-bp-month]) :is(.pulso-login-board,.news-board) rect[fill="#155b4f"] { fill:var(--bp-pine-700) }
+:where(:root[data-bp-month]) :is(.pulso-login-board,.news-board) path[fill] { fill:var(--bp-lime) }
+/* Elementos de lectura en el panel y en las conversaciones. */
+:where(:root[data-bp-month]) #dashboardView .tracking-bar { background:var(--bp-mint-150) }
+:where(:root[data-bp-month]) #dashboardView .tracking-bar i { background:var(--bp-pine-700) }
+:where(:root[data-bp-month]) #dashboardView .tracking-panel summary { color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) #chatView :is(.team-chat-tabs,.team-chat-messages,#teamChatGeneralMessages.team-chat-messages) { border-color:var(--bp-border);background-color:var(--bp-mint-075);box-shadow:inset 0 1px 4px var(--month-shadow) }
+:where(:root[data-bp-month]) #chatView .team-chat-messages { background-image:radial-gradient(circle,var(--month-glow) 1.1px,transparent 1.3px) }
+:where(:root[data-bp-month]) #chatView :is(.team-chat-tabs .chat-tab:not(.active),.team-chat-status p,.chat-author,.chat-time,.conv-time,.conv-head-sub,.chat-empty) { color:var(--bp-muted) }
+:where(:root[data-bp-month]) #chatView :is(.chat-message.theirs .chat-bubble,.chat-day span) { border-color:var(--bp-border);color:var(--bp-ink) }
+:where(:root[data-bp-month]) #chatView .chat-message.mine .chat-bubble { background:var(--bp-mint-150);border-color:var(--bp-border);color:var(--bp-ink) }
+:where(:root[data-bp-month]) #chatView :is(.chat-tab.active,.chat-bubble) { box-shadow:0 3px 10px var(--month-shadow) }
+:where(:root[data-bp-month]) #chatView :is(.chat-hero .page-subtitle,.ph-sub,.ph-members .pm-count) { color:var(--bp-mint-150) }
+:where(:root[data-bp-month]) #chatView :is(.ph-kicker,.chat-hero-badge) { color:var(--bp-lime) }
+:where(:root[data-bp-month]) #chatView :is(.chat-emoji-btn,#teamChatBack,.team-chat-older) { color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) #chatView :is(button,textarea):focus-visible { outline-color:var(--bp-pine-700) }
+:where(:root[data-bp-month]) #loginScreen .pulso-login-control input::placeholder { color:var(--bp-muted) }
+@media (min-width:1024px) {
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-message.mine .chat-bubble,
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-day span { background:var(--bp-pine-700);border-color:var(--bp-pine-700);color:#fff;box-shadow:0 4px 11px var(--month-shadow) }
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-message.mine .chat-time-in { color:var(--bp-mint-150) }
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-message.mine .chat-time-in .team-chat-read.read { color:var(--bp-lime) }
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-day::before,
+  :where(:root[data-bp-month]) #chatView #teamChatGeneralMessages .chat-day::after { background:var(--bp-border) }
+}

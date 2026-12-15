@@ -30,6 +30,7 @@ function clearPrivate(){
  inboxMarkup='';$('pulsoGeneralPreview').textContent='Todavía no hay mensajes';$('pulsoGeneralUnread').textContent='';$('pulsoGeneralUnread').hidden=true;
  s.moreGeneral=false;s.moreDirect=false;s.generalPaged=false;s.directPaged=false;s.unreadGeneral=0;
  for(const id of ['teamChatGeneralMessages','teamChatConversationMessages','teamChatConversationList','teamChatPickerList'])$(id).replaceChildren();
+ $('pulsoMemberStack')?.replaceChildren();const mc=$('pulsoMemberCount');if(mc)mc.textContent='';
  for(const id of ['teamChatGeneralText','teamChatDirectText'])$(id).value='';
  for(const id of ['teamChatGeneralSend','teamChatDirectSend'])$(id).disabled=true;
  for(const id of ['teamChatGeneralStatus','teamChatDirectStatus','teamChatConversationTitle','teamChatConnection'])$(id).textContent='';
@@ -53,15 +54,38 @@ function badges(){
  else n?.remove();
  const b=$('teamChatDirectosBadge');b.hidden=!d;b.textContent=d?compact(d):'';
 }
+const AUTHOR_COLORS=['#2580d8','#7957d5','#c58b19','#0b8a74','#b23a48'];
+function authorColor(id){
+ const label=peerLabel(id);
+ let h=0;for(const ch of label)h=(h*31+ch.codePointAt(0))>>>0;
+ return AUTHOR_COLORS[h%AUTHOR_COLORS.length];
+}
+function dayLabel(d,friendly){
+ const full=d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
+ if(!friendly)return full;
+ const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
+ return d.toDateString()===today.toDateString()?'Hoy':d.toDateString()===yesterday.toDateString()?'Ayer':full;
+}
+function renderMembers(){
+ const stack=$('pulsoMemberStack'),count=$('pulsoMemberCount');
+ if(!stack||!count)return;
+ stack.innerHTML=s.directory.slice(0,5).map(d=>`<span class="pm" style="--ac:${authorColor(d.id)}">${esc(initials(personLabel(d)))}</span>`).join('');
+ count.textContent=s.directory.length?`${s.directory.length} en el equipo`:'';
+}
 function renderMessages(id,rows,mode){
  const el=$(id),fromBottom=el.scrollHeight-el.clientHeight-el.scrollTop,oldTop=el.scrollTop,oldHeight=el.scrollHeight;
  let lastDay='';
- el.innerHTML=rows.map(x=>{
-  const d=new Date(x.created_at),day=d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
+ el.innerHTML=rows.map((x,i)=>{
+  const d=new Date(x.created_at),friendly=desktop.matches&&id==='teamChatGeneralMessages',day=dayLabel(d,friendly);
   const own=x.author_id===s.uid,who=own?'Tú':peerLabel(x.author_id);
   const sep=day===lastDay?'':`<div class="chat-day"><span>${day}</span></div>`;lastDay=day;
+  const sameGroup=r=>r&&r.author_id===x.author_id&&dayLabel(new Date(r.created_at),friendly)===day;
+  const first=!sameGroup(rows[i-1]),last=!sameGroup(rows[i+1]);
+  const time=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   const receipt=own&&Object.hasOwn(x,'read_at')?`<span class="team-chat-read${x.read_at?' read':''}" aria-label="${x.read_at?'Leído':'Enviado'}">${x.read_at?'✓✓':'✓'}</span>`:'';
-  return `${sep}<div data-chat-message="${esc(x.id)}" class="chat-message ${own?'mine':'theirs'}"><div class="chat-author">${esc(who)}</div><div class="chat-bubble">${esc(x.body).replace(/\n/g,'<br>')}</div><div class="chat-time">${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}${receipt}</div></div>`;
+  const color=own?'':authorColor(x.author_id);
+  const avatar=own?'':`<span class="msg-avatar" style="--ac:${color}" aria-hidden="true">${esc(initials(who))}</span>`;
+  return `${sep}<div data-chat-message="${esc(x.id)}" class="chat-message ${own?'mine':'theirs'}${first?' grp-first':''}${last?' grp-last':''}"${color?` style="--ac:${color}"`:''}>${avatar}<div class="msg-stack"><div class="chat-author">${esc(who)}</div><div class="chat-bubble">${esc(x.body).replace(/\n/g,'<br>')}<span class="chat-time-in">${time}${receipt}</span></div><div class="chat-time">${time}${receipt}</div></div></div>`;
  }).join('')||'<p class="chat-empty">Todavía no hay mensajes. Escribe el primero.</p>';
  if(mode==='older')el.scrollTop=oldTop+el.scrollHeight-oldHeight;
  else if(mode==='bottom'||fromBottom<60)el.scrollTop=el.scrollHeight;
@@ -104,7 +128,7 @@ function render(mode){
  $('teamChatDirectosHome').hidden=!!s.conv;$('teamChatConversationView').hidden=!s.conv;
  if(gen)renderMessages('teamChatGeneralMessages',s.general,mode);
  else if(s.conv){const label=c?peerLabel(partner(c)):s.manualPeer?peerLabel(s.manualPeer):'';$('teamChatConversationTitle').textContent=label||'Directos';$('teamChatConversationAvatar').textContent=initials(label);renderMessages('teamChatConversationMessages',s.direct,mode);}
- if(desktop.matches){renderRail();renderInbox();}
+ if(desktop.matches){renderRail();renderInbox();renderMembers();}
  else if(!gen&&!s.conv)renderInbox();
  badges();
 }

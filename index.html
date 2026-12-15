@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=47">
 </head>
 <body>
   <section id="loginScreen" class="login-screen">
@@ -150,7 +150,7 @@
           <div id="teamChatGeneral">
             <button type="button" id="teamChatGeneralOlder" class="btn secondary small team-chat-older" hidden>Ver mensajes anteriores</button>
             <div id="teamChatGeneralMessages" class="chat-messages team-chat-messages" aria-live="polite"></div>
-            <form id="teamChatGeneralForm" class="chat-composer team-chat-composer"><textarea id="teamChatGeneralText" rows="1" placeholder="Escribe al equipo…" aria-label="Escribir mensaje al equipo" maxlength="2000"></textarea><button type="submit" id="teamChatGeneralSend" class="chat-send" aria-label="Enviar mensaje al equipo" disabled>➤</button></form>
+            <form id="teamChatGeneralForm" class="chat-composer team-chat-composer"><button type="button" class="chat-emoji-btn" id="teamChatGeneralEmoji" aria-label="Añadir emoji" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.3 14.2c.95 1.05 2.25 1.7 3.7 1.7s2.75-.65 3.7-1.7"/><circle cx="9" cy="9.7" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.7" r=".9" fill="currentColor" stroke="none"/></svg></button><div class="emoji-pop" id="teamChatGeneralEmojiPop" role="dialog" aria-label="Elige un emoji" hidden></div><textarea id="teamChatGeneralText" rows="1" placeholder="Escribe al equipo…" aria-label="Escribir mensaje al equipo" maxlength="2000"></textarea><button type="submit" id="teamChatGeneralSend" class="chat-send" aria-label="Enviar mensaje al equipo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.7 20.3 22 12 2.7 3.7 2.7 9.7 15.7 12 2.7 14.3z"/></svg></button></form>
             <p id="teamChatGeneralStatus" class="page-subtitle" role="status"></p>
           </div>
           <div id="teamChatDirectos" hidden>
@@ -159,10 +159,10 @@
               <div id="teamChatConversationList" class="team-chat-conversation-list"></div>
             </div>
             <div id="teamChatConversationView" hidden>
-              <div class="team-chat-conversation-head"><button type="button" class="btn secondary small" id="teamChatBack">← Directos</button><strong id="teamChatConversationTitle"></strong></div>
+              <div class="team-chat-conversation-head"><button type="button" class="btn secondary small" id="teamChatBack">← Directos</button><span class="conv-head-avatar" id="teamChatConversationAvatar" aria-hidden="true"></span><strong id="teamChatConversationTitle"></strong></div>
               <button type="button" id="teamChatDirectOlder" class="btn secondary small team-chat-older" hidden>Ver mensajes anteriores</button>
               <div id="teamChatConversationMessages" class="chat-messages team-chat-messages" aria-live="polite"></div>
-              <form id="teamChatDirectForm" class="chat-composer team-chat-composer"><textarea id="teamChatDirectText" rows="1" placeholder="Mensaje privado…" aria-label="Escribir mensaje privado" maxlength="2000"></textarea><button type="submit" id="teamChatDirectSend" class="chat-send" aria-label="Enviar mensaje privado" disabled>➤</button></form>
+              <form id="teamChatDirectForm" class="chat-composer team-chat-composer"><button type="button" class="chat-emoji-btn" id="teamChatDirectEmoji" aria-label="Añadir emoji" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.3 14.2c.95 1.05 2.25 1.7 3.7 1.7s2.75-.65 3.7-1.7"/><circle cx="9" cy="9.7" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.7" r=".9" fill="currentColor" stroke="none"/></svg></button><div class="emoji-pop" id="teamChatDirectEmojiPop" role="dialog" aria-label="Elige un emoji" hidden></div><textarea id="teamChatDirectText" rows="1" placeholder="Mensaje privado…" aria-label="Escribir mensaje privado" maxlength="2000"></textarea><button type="submit" id="teamChatDirectSend" class="chat-send" aria-label="Enviar mensaje privado" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.7 20.3 22 12 2.7 3.7 2.7 9.7 15.7 12 2.7 14.3z"/></svg></button></form>
               <p id="teamChatDirectStatus" class="page-subtitle" role="status"></p>
             </div>
           </div>
@@ -214,6 +214,6 @@
       </div>
     </form>
   </dialog>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=54"></script><script src="chat.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="app.js?v=54"></script><script src="chat.js?v=3"></script>
 </body>
 </html>

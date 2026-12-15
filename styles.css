@@ -1960,3 +1960,48 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 .team-chat-status{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:8px 0}
 .team-chat-status p{margin:0;flex:1;font-size:12px;color:#52657c}
 .team-chat-older{margin:0 0 6px auto;display:block}
+
+/* Mejora visual del chat interno, selector de emojis y ocultar Directos (v2) */
+#chatView .team-chat-tabs{display:flex;gap:4px;background:#edf1f6;border:1px solid #e0e7ef;border-radius:12px;padding:4px;margin:0 0 14px}
+#chatView .team-chat-tabs .chat-tab{border-bottom:0;border-radius:9px;padding:10px 8px;font-size:12.5px;color:#5d6d81}
+#chatView .team-chat-tabs .chat-tab.active{background:#fff;color:#0f7a72;box-shadow:0 1px 4px rgba(18,38,63,.14)}
+#chatView .team-chat-messages{height:min(56vh,540px);border:1px solid #e2e8f0;border-radius:16px;background:#f3f6fa;padding:18px;gap:12px;margin-bottom:12px}
+#chatView .chat-day span{background:#fff;border:1px solid #e2e8f0;color:#6d7d92;font-size:10.5px;padding:4px 12px}
+#chatView .chat-author{font-size:10.5px}
+#chatView .chat-bubble{font-size:13.5px;padding:10px 14px;border-radius:16px;box-shadow:0 1px 2px rgba(18,38,63,.06)}
+#chatView .chat-message.theirs .chat-bubble{background:#fff;border:1px solid #e5eaf1;border-bottom-left-radius:6px}
+#chatView .chat-message.mine .chat-bubble{background:linear-gradient(135deg,#20b3a7,#129389);border-bottom-right-radius:6px}
+#chatView .chat-time{font-size:10px}
+#chatView .team-chat-read{margin-left:6px;font-size:11px;color:#93a1b3;letter-spacing:0;text-transform:none}
+#chatView .team-chat-read.read{color:#159b91;font-weight:700}
+#chatView .team-chat-composer{position:relative;display:flex;align-items:flex-end;gap:6px;border:1px solid #dbe3ec;border-radius:22px;background:#fff;padding:7px 8px;box-shadow:0 2px 10px rgba(18,38,63,.05)}
+#chatView .team-chat-composer textarea{font-size:13.5px;padding:10px 4px}
+.chat-emoji-btn{flex:0 0 auto;border:0;background:transparent;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#7b8a9d;padding:0}
+.chat-emoji-btn:hover{background:#eef4f3;color:#159b91}
+#chatView .chat-send{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:#159b91;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:0}
+#chatView .chat-send svg{width:17px;height:17px;fill:#fff;margin-left:2px}
+#chatView .chat-send:disabled{background:#c9d4de;opacity:1;cursor:not-allowed}
+#chatView .chat-send:disabled svg{fill:#f4f7fa}
+.emoji-pop{position:absolute;left:6px;bottom:calc(100% + 10px);width:336px;max-width:94vw;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 12px 34px rgba(18,38,63,.18);padding:10px 10px 8px;z-index:5}
+.emoji-pop h4{margin:2px 4px 8px;font-size:10px;letter-spacing:1.2px;color:#8a98aa;font-weight:800}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.emoji-grid button{border:0;background:transparent;font-size:21px;line-height:1.3;padding:4px 0;border-radius:8px;cursor:pointer}
+.emoji-grid button:hover{background:#eef4f3}
+#chatView .team-chat-conversation-list{gap:10px}
+#chatView .team-chat-conversation{display:flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;cursor:default;text-align:inherit;font:inherit}
+#chatView .team-chat-conversation:hover{background:transparent}
+#chatView .conv-open{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;cursor:pointer;font:inherit;min-width:0}
+#chatView .conv-open:hover{background:#f6f9fb;border-color:#d3dde7}
+#chatView .conv-avatar{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#0f7a72;background:#dff1ef}
+#chatView .conv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#chatView .conv-name{font-weight:650;font-size:14px;color:#1c2f45}
+#chatView .conv-last{font-size:12.5px;color:#64748a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatView .conv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#chatView .conv-time{font-size:11px;color:#8a97a8}
+#chatView .conv-remove{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#93a1b3;font-size:13px;cursor:pointer;opacity:0;transition:opacity .15s}
+#chatView .team-chat-conversation:hover .conv-remove,#chatView .team-chat-conversation:focus-within .conv-remove{opacity:1}
+@media (hover:none){#chatView .conv-remove{opacity:.55}}
+#chatView .conv-remove:hover{background:#fdecea;color:#d23f38}
+#chatView .conv-head-avatar{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0f7a72;background:#dff1ef}
+#chatView .team-chat-conversation-head{align-items:center}
+#chatView .team-chat-unread{background:#e05252}

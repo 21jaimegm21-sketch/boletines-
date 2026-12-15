@@ -34,7 +34,7 @@ jobs:
           node --check novedades.js
           node --check app.js
           mkdir -p _site
-          cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js _site/
+          cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js pulso-paleta.css _site/
           cp -- *.png *.jpg *.svg _site/
       - name: Consultar el BOE para la vista de prueba
         if: github.event_name == 'pull_request'

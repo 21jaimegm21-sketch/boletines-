@@ -1,0 +1,447 @@
+/* Pulso: confined to the sign-in screen. */
+#loginScreen {
+  font-family: Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  color: #14322f;
+  font-synthesis: none;
+}
+#loginScreen {
+  margin: 0;
+  min-height: 100vh; min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: radial-gradient(ellipse at 13% 0%,#dcece4,transparent 65%),radial-gradient(ellipse at 95% 90%,#dbeae4,transparent 63%),#f1f6f4 !important;
+}
+#loginScreen h1, #loginScreen h2, #loginScreen p {
+  margin: 0;
+}
+#loginScreen .pulso-login-access {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  width: min(1136px,100%);
+  min-height: 646px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 30px 70px #153f3424,0 2px 10px #142f2810;
+  border: 1px solid #ffffffb0;
+}
+#loginScreen .pulso-login-mark {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 13px;
+  color: #134738;
+  background: #c4f5ae;
+  box-shadow: 0 4px 18px #1c533627;
+}
+#loginScreen .pulso-login-mark svg {
+  width: 23px;
+  height: 23px;
+}
+#loginScreen .pulso-login-hero {
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 45px 46px 32px;
+  color: #fff;
+  background: linear-gradient(147deg,#093b33 4%,#105747 62%,#08735e 100%);
+}
+#loginScreen .pulso-login-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: radial-gradient(#97e4be35 0.75px,transparent .95px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(160deg,transparent 7%,#000 46%);
+  pointer-events: none;
+}
+#loginScreen .pulso-login-intro {
+  margin-top: 45px;
+}
+#loginScreen .pulso-login-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  letter-spacing: .16em;
+  font-weight: 780;
+  text-transform: uppercase;
+  color: #c6f5b7;
+}
+#loginScreen .pulso-login-eyebrow::before {
+  content: "";
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 3px;
+}
+#loginScreen .pulso-login-intro h1 {
+  font-size: clamp(45px,6.4vw,89px);
+  line-height: .89;
+  letter-spacing: -.085em;
+  margin-top: 17px;
+  font-weight: 820;
+}
+#loginScreen .pulso-login-intro h1 span {
+  display: block;
+  color: #c4f5ae;
+}
+#loginScreen .pulso-login-intro>p:last-child {
+  margin-top: 19px;
+  font-size: 16px;
+  color: #e1f6e8;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+#loginScreen .pulso-login-board {
+  position: absolute;
+  z-index: -1;
+  width: 480px;
+  max-width: 110%;
+  height: auto;
+  right: -46px;
+  bottom: -13px;
+  color: #8fe4bd;
+  pointer-events: none;
+}
+#loginScreen .pulso-login-modules {
+  margin-top: auto;
+  padding-top: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .025em;
+  color: #effff5;
+}
+#loginScreen .pulso-login-modules span+span::before {
+  content: "·";
+  margin-right: 14px;
+  color: #b8f2a4;
+}
+#loginScreen .pulso-login-panel {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 49px 52px;
+  background: #fff;
+}
+#loginScreen .pulso-login-inner {
+  width: min(100%,394px);
+}
+#loginScreen .pulso-login-logo {
+  display: block;
+  width: 148px;
+  height: auto;
+  max-width: 100%;
+  margin-bottom: 34px;
+}
+#loginScreen .pulso-login-panel h2 {
+  font-weight: 790;
+  font-size: clamp(33px,4.2vw,47px);
+  line-height: 1.03;
+  letter-spacing: -.07em;
+}
+#loginScreen .pulso-login-sub {
+  color: #435e58;
+  font-size: 15px;
+  line-height: 1.55;
+  margin-top: 11px;
+  margin-bottom: 27px;
+}
+#loginScreen .pulso-login-field {
+  display: block;
+  margin-bottom: 17px;
+}
+#loginScreen .pulso-login-field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 7px;
+  line-height: 1.4;
+}
+#loginScreen .pulso-login-control {
+  height: 53px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #bdcec8;
+  border-radius: 11px;
+  background: #f7faf9;
+  color: #375d53;
+  gap: 10px;
+  padding-left: 14px;
+  transition: border-color .15s,box-shadow .15s;
+}
+#loginScreen .pulso-login-control:focus-within {
+  border-color: #0f725a;
+  box-shadow: 0 0 0 3px #bceadb;
+}
+#loginScreen .pulso-login-control svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+#loginScreen .pulso-login-control input {
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: #14322f;
+  font: inherit;
+  font-size: 16px;
+  padding: 0 10px 0 0;
+  outline: 0;
+}
+#loginScreen .pulso-login-control input::placeholder {
+  color: #56726a;
+  opacity: 1;
+}
+#loginScreen .pulso-login-eye, #loginScreen .pulso-login-submit {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+#loginScreen .pulso-login-eye {
+  color: #375d53;
+  width: 47px;
+  height: 100%;
+  margin-left: auto;
+  border: none;
+  background: none;
+  flex: none;
+  border-radius: 10px;
+}
+#loginScreen .pulso-login-submit {
+  background: #11634f;
+  color: white;
+  position: relative;
+  border: none;
+  border-radius: 11px;
+  width: 100%;
+  min-height: 53px;
+  font-weight: 750;
+  font-size: 16px;
+  margin-top: 22px;
+  box-shadow: 0 7px 13px #0e594827;
+}
+#loginScreen .pulso-login-submit svg {
+  width: 20px;
+  height: 20px;
+  position: absolute;
+  right: 15px;
+}
+#loginScreen .pulso-login-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #4b665f;
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 21px;
+  line-height: 1.3;
+}
+#loginScreen .pulso-login-note svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+#loginScreen .pulso-login-eye:focus-visible, #loginScreen .pulso-login-submit:focus-visible {
+  outline: 3px solid #488f7a;
+  outline-offset: 3px;
+}
+@media (max-width: 720px), (orientation: portrait) and (max-width: 900px) {
+  #loginScreen {
+    padding: 12px;
+    display: block;
+  }
+  #loginScreen .pulso-login-access {
+    display: block;
+    min-height: 0;
+    max-width: 530px;
+    margin: 0 auto;
+    border-radius: 23px;
+  }
+  #loginScreen .pulso-login-hero {
+    min-height: 205px;
+    padding: 20px 22px 22px;
+  }
+  #loginScreen .pulso-login-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  #loginScreen .pulso-login-mark svg {
+    width: 19px;
+    height: 19px;
+  }
+  #loginScreen .pulso-login-intro {
+    margin-top: 17px;
+  }
+  #loginScreen .pulso-login-eyebrow {
+    font-size: 9px;
+    gap: 8px;
+    letter-spacing: .14em;
+  }
+  #loginScreen .pulso-login-eyebrow::before {
+    width: 12px;
+  }
+  #loginScreen .pulso-login-intro h1 {
+    font-size: clamp(37px,10.4vw,52px);
+    margin-top: 10px;
+    line-height: .95;
+    letter-spacing: -.075em;
+  }
+  #loginScreen .pulso-login-intro h1 span {
+    display: inline;
+  }
+  #loginScreen .pulso-login-intro>p:last-child {
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  #loginScreen .pulso-login-modules {
+    display: none;
+  }
+  #loginScreen .pulso-login-board {
+    width: 275px;
+    right: -101px;
+    bottom: -42px;
+    opacity: .62;
+  }
+  #loginScreen .pulso-login-panel {
+    padding: 25px 22px 28px;
+  }
+  #loginScreen .pulso-login-logo {
+    width: 102px;
+    margin-bottom: 18px;
+  }
+  #loginScreen .pulso-login-panel h2 {
+    font-size: 36px;
+  }
+  #loginScreen .pulso-login-sub {
+    margin-top: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  #loginScreen .pulso-login-field {
+    margin-bottom: 15px;
+  }
+  #loginScreen .pulso-login-control {
+    height: 51px;
+  }
+  #loginScreen .pulso-login-submit {
+    margin-top: 17px;
+  }
+  #loginScreen .pulso-login-note {
+    margin-top: 17px;
+  }
+  #loginScreen .pulso-login-inner {
+    width: 100%;
+  }
+}
+@media (max-width:350px) {
+  #loginScreen {
+    padding: 8px;
+  }
+  #loginScreen .pulso-login-panel, #loginScreen .pulso-login-hero {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+  #loginScreen .pulso-login-panel h2 {
+    font-size: 33px;
+  }
+}
+
+/* The app keeps its existing form and restores a legacy glyph after login attempts. */
+#loginScreen .pulso-login-submit > span[aria-hidden="true"] { display: none; }
+#loginScreen .pulso-login-submit::after {
+  content: "";
+  position: absolute;
+  right: 15px;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17m-6-6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17m-6-6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#loginScreen .pulso-login-submit:disabled { opacity: .65; cursor: wait; }
+#loginScreen .pulso-login-submit:disabled::after { display: none; }
+#loginScreen .pulso-login-submit:enabled:hover { background: #0e5645; }
+#loginScreen .pulso-login-slash { display: none; }
+#loginScreen #authPassword[type="text"] + .pulso-login-eye .pulso-login-slash { display: initial; }
+#loginScreen .pulso-login-control input {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+}
+#loginScreen .pulso-login-access { width: min(1136px, 100%); }
+#loginScreen .pulso-login-intro h1 { overflow-wrap: anywhere; }
+#loginScreen .pulso-login-board { min-width: 0; }
+#loginScreen #authForm .pulso-login-field:last-of-type { margin-bottom: 0; }
+#loginScreen {
+  padding-top: max(32px, env(safe-area-inset-top));
+  padding-right: max(32px, env(safe-area-inset-right));
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+  padding-left: max(32px, env(safe-area-inset-left));
+}
+@media (min-width: 721px) and (max-width: 1100px) and (orientation: landscape) {
+  #loginScreen { padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); }
+  #loginScreen .pulso-login-access { min-height: 588px; }
+  #loginScreen .pulso-login-hero { padding: 38px 34px 28px; }
+  #loginScreen .pulso-login-panel { padding: 37px 38px; }
+}
+@media (orientation: landscape) and (max-height: 650px) and (min-width: 721px) {
+  #loginScreen { padding-block: 14px; }
+  #loginScreen .pulso-login-access { min-height: 0; }
+  #loginScreen .pulso-login-hero { padding: 25px; }
+  #loginScreen .pulso-login-panel { padding: 23px 28px; }
+  #loginScreen .pulso-login-intro { margin-top: 24px; }
+  #loginScreen .pulso-login-intro h1 { font-size: clamp(44px, 6vw, 66px); }
+  #loginScreen .pulso-login-modules { padding-top: 30px; }
+  #loginScreen .pulso-login-logo { width: 104px; margin-bottom: 16px; }
+  #loginScreen .pulso-login-sub { margin-bottom: 16px; }
+  #loginScreen .pulso-login-field { margin-bottom: 11px; }
+  #loginScreen .pulso-login-control { height: 45px; }
+  #loginScreen .pulso-login-submit { margin-top: 14px; min-height: 45px; }
+  #loginScreen .pulso-login-note { margin-top: 13px; }
+}
+@media (max-width: 720px), (orientation: portrait) and (max-width: 900px) {
+  #loginScreen {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+    display: grid;
+    place-items: safe center;
+  }
+}
+@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) {
+  #loginScreen .pulso-login-access { max-width: 624px; }
+  #loginScreen .pulso-login-hero { min-height: 242px; padding: 29px 35px 32px; }
+  #loginScreen .pulso-login-board { width: 355px; right: -70px; bottom: -56px; }
+  #loginScreen .pulso-login-panel { padding: 34px 38px 36px; }
+  #loginScreen .pulso-login-inner { max-width: 440px; }
+  #loginScreen .pulso-login-logo { width: 125px; }
+  #loginScreen .pulso-login-panel h2 { font-size: 43px; }
+}
+@media (max-width: 350px) {
+  #loginScreen { padding-inline: 8px; }
+  #loginScreen .pulso-login-intro h1 { font-size: 33px; }
+}
+@media (max-width: 599px) {
+  #loginScreen { align-items: start; }
+}

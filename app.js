@@ -1049,11 +1049,16 @@ let exportBillingKind='bulletin';
 const EXPORT_COLUMNS=[['referencia','Referencia'],['client','Nombre del cliente'],['fecha_tramitacion','Fecha tramitación'],['registro','Registro'],['expediente','Expediente'],['company','Empresa instaladora'],['peticion','Petición']];
 function exportModuleLabel(kind){return kind==='bulletin'?'Boletines':kind==='auto'?'Autoconsumos':'Expedientes'}
 function exportDateValue(value){if(!value)return '';const d=String(value).slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''}
-async function getBillingExportRows(kind,from,to){
- // Query the current billing records, independent of the visible list and its filters.
+async function readBillingExportCandidates(kind){
+ // Query current billing records independently of the filters in the main list.
  const rows=await readComplete(RECORD_TABLES[kind],'id,referencia,cliente,fecha_tramitacion,registro,expediente,empresa,peticion,fecha_facturacion',q=>q.eq('estado',billingStatusFor(kind)));
- return rows.map(r=>({...r,client:r.cliente,company:r.empresa,exportDay:billingDay(r.fecha_facturacion)}))
-  .filter(r=>r.exportDay&&r.exportDay>=from&&r.exportDay<=to).sort((a,b)=>a.exportDay.localeCompare(b.exportDay));
+ return rows.map(r=>({...r,client:r.cliente,company:r.empresa,exportDay:billingDay(r.fecha_facturacion)}));
+}
+function billingRowsInRange(rows,from,to){
+ return rows.filter(r=>r.exportDay&&r.exportDay>=from&&r.exportDay<=to).sort((a,b)=>a.exportDay.localeCompare(b.exportDay));
+}
+async function getBillingExportRows(kind,from,to){
+ return billingRowsInRange(await readBillingExportCandidates(kind),from,to);
 }
 function exportCell(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')}
 function exportDateLabel(value){if(!value)return '';const [y,m,d]=value.split('-');return `${d}/${m}/${y}`}
@@ -1093,7 +1098,7 @@ function billingWorkbook(kind,rows){
  }).map(([path,xml])=>[path,declaration+xml]));
 }
 let exportRevision=0;
-function exportBusy(busy){$('exportFinalizedExcel').disabled=busy;$('exportFinalizedPdf').disabled=busy;}
+function exportBusy(busy){$('exportFinalizedExcel').disabled=busy;$('exportFinalizedPdf').disabled=busy;if(!busy){$('exportFrom').disabled=false;$('exportTo').disabled=false;}}
 async function exportBillingRows(format){
  const dialog=$('exportFinalizedDialog'),status=$('exportFinalizedCount'),from=$('exportFrom').value,to=$('exportTo').value,kind=exportBillingKind;
  if(!dialog.open||$('exportFinalizedExcel').disabled)return;
@@ -1102,6 +1107,7 @@ async function exportBillingRows(format){
  const w=format==='pdf'?window.open('','_blank'):null;
  if(format==='pdf'&&!w){status.textContent='Permite las ventanas emergentes para imprimir el informe.';return;}
  const revision=++exportRevision;
+ if(kind==='bulletin'){clearTimeout(billingPreviewTimer);++billingPreviewRevision; ['exportFrom','exportTo'].forEach(id=>$(id).disabled=true);}
  if(w)w.document.body.textContent='Consultando todos los registros de facturación…';
  status.textContent='Consultando todos los registros de facturación…';exportBusy(true);
  try{
@@ -1120,12 +1126,63 @@ async function exportBillingRows(format){
   if(dialog.open&&revision===exportRevision)status.textContent='No se pudo verificar que el informe esté completo. No se ha exportado ningún archivo. Vuelve a intentarlo.';
  }finally{if(revision===exportRevision)exportBusy(false);}
 }
+let billingPreviewRevision=0,billingPreviewTimer;
+function resetBillingPreview(){
+ clearTimeout(billingPreviewTimer);
+ ++billingPreviewRevision;
+ $('billingPreview').hidden=true;
+ $('billingPreviewRows').replaceChildren();
+ $('billingPreviewMissingRows').replaceChildren();
+}
+function billingPreviewItems(rows,showDate){
+ const items=document.createDocumentFragment();
+ for(const row of rows){
+  const item=document.createElement('li'),ref=document.createElement('strong'),company=document.createElement('span');
+  ref.textContent=row.referencia||'Sin referencia';
+  company.textContent=row.company||'';
+  item.append(ref,company);
+  if(showDate){const day=document.createElement('time');day.dateTime=row.exportDay;day.textContent=exportDateLabel(row.exportDay);item.append(day);}
+  items.append(item);
+ }
+ return items;
+}
+function scheduleBillingPreview(){
+ resetBillingPreview();
+ const dialog=$('exportFinalizedDialog'),status=$('exportFinalizedCount');
+ if(!dialog.open||exportBillingKind!=='bulletin'||$('exportFinalizedExcel').disabled)return;
+ const from=$('exportFrom').value,to=$('exportTo').value,revision=billingPreviewRevision;
+ if(!from||!to){status.textContent='Elige las dos fechas para ver el resumen de la remesa.';return;}
+ if(from>to){status.textContent='La fecha «Desde» no puede ser posterior a «Hasta».';return;}
+ status.textContent='Consultando la vista previa…';
+ const current=()=>revision===billingPreviewRevision&&dialog.open&&exportBillingKind==='bulletin'&&!$('exportFinalizedExcel').disabled&&$('exportFrom').value===from&&$('exportTo').value===to;
+ billingPreviewTimer=setTimeout(async()=>{
+  if(!current())return;
+  try{
+   const candidates=await readBillingExportCandidates('bulletin');
+   if(!current())return;
+   const inRange=billingRowsInRange(candidates,from,to);
+   const missing=candidates.filter(r=>!r.exportDay);
+   $('billingPreviewIncludedTitle').textContent=`${inRange.length} ${inRange.length===1?'boletín se exportaría':'boletines se exportarían'}`;
+   $('billingPreviewRows').replaceChildren(billingPreviewItems(inRange,true));
+   $('billingPreviewRows').hidden=!inRange.length;
+   $('billingPreviewMissingTitle').textContent=`${missing.length} sin fecha de facturación válida`;
+   $('billingPreviewMissingRows').replaceChildren(billingPreviewItems(missing,false));
+   $('billingPreviewMissing').hidden=!missing.length;
+   status.textContent=`Vista previa del ${exportDateLabel(from)} al ${exportDateLabel(to)}: ${inRange.length} para exportar, ${missing.length} sin fecha válida.`;
+   $('billingPreview').hidden=false;
+  }catch{
+   if(current())status.textContent='No se pudo cargar la vista previa. Puedes volver a elegir las fechas o intentar exportar.';
+  }
+ },250);
+}
 function openBillingExport(kind){
- ++exportRevision;exportBillingKind=kind;exportBusy(false);
+ ++exportRevision;exportBillingKind=kind;exportBusy(false);resetBillingPreview();
  $('exportFinalizedTitle').textContent=`Exportar ${exportModuleLabel(kind).toLowerCase()} en facturación`;
  $('exportFrom').value='';$('exportTo').value='';
- $('exportFinalizedCount').textContent='Se incluirán solo los registros que estén en Facturación y cuya fecha de facturación esté dentro del rango.';
- $('exportFinalizedDialog').showModal();
+ $('exportFinalizedCount').textContent=kind==='bulletin'?'Elige las dos fechas para ver el resumen de la remesa.':'Se incluirán solo los registros que estén en Facturación y cuya fecha de facturación esté dentro del rango.';
+ const dialog=$('exportFinalizedDialog');
+ dialog.classList.toggle('billing-preview-enabled',kind==='bulletin');
+ dialog.showModal();
 }
 function removeLegacyFinalizedExportButtons(){document.querySelectorAll('button,a,[role=button]').forEach(el=>{const label=(el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();const legacy=label.includes('exportar finalizados')||el.matches('[data-export-finalized],[data-export-finalised],[data-export-finalized-button]');if(legacy)el.remove()})}
 function syncBillingExportButton(kind){
@@ -1157,6 +1214,7 @@ $('inlineDateForm').addEventListener('submit',e=>{e.preventDefault();void commit
 $('inlineDateRemove').addEventListener('click',()=>void commitDateEdit(true));
 $('inlineDateDialog').addEventListener('cancel',e=>{if($('inlineDateSave').disabled)e.preventDefault();});
 $('inlineDateValue').addEventListener('input',()=>{$('inlineDateStatus').textContent='';});
+for(const id of ['exportFrom','exportTo'])$(id).addEventListener('input',scheduleBillingPreview);
 $('exportFinalizedExcel')?.addEventListener('click',()=>exportBillingRows('excel'));$('exportFinalizedPdf')?.addEventListener('click',()=>exportBillingRows('pdf'));
 $('authBtn').onclick=()=>{ $('appShell').hidden=true;$('loginScreen').hidden=false;};
 $('togglePassword').addEventListener('click',()=>{const p=$('authPassword'),show=p.type==='password';p.type=show?'text':'password';$('togglePassword').setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña')});

@@ -1,5 +1,5 @@
 import json, re, unicodedata, urllib.request, io
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit, parse_qs
 from email.utils import parsedate_to_datetime
@@ -87,6 +87,20 @@ def from_published(url):
     return prior
 
 
+def checked_since(prior, clock, local_time):
+    if prior.get('outcome') not in ('new', 'same'):
+        return False
+    try:
+        stamp = datetime.fromisoformat(prior.get('lastSuccessAt', ''))
+    except (TypeError, ValueError):
+        return False
+    if stamp.tzinfo is None:
+        return False
+    local_day = clock.astimezone(MADRID).date()
+    start = datetime.combine(local_day, local_time, MADRID)
+    return start <= stamp <= clock
+
+
 def write_edition(path,prior):
     import os,tempfile
     data=refresh(prior,datetime.now(timezone.utc))
@@ -122,6 +136,18 @@ def tests():
     assert not refresh({},now,timeout).get('lastSuccessAt')
     assert refresh(failed,now+timedelta(days=3),get)['outcome']=='same'
     assert refresh(original,now,lambda:fixture('Gas natural'))['items']==original['items']
+    cutoff = time(8, 17)
+    for now_string, early, on_time in (
+        ('2026-12-16T07:43:00+00:00', '2026-12-16T07:16:59+00:00', '2026-12-16T07:17:00+00:00'),
+        ('2026-07-16T07:43:00+00:00', '2026-07-16T06:16:59+00:00', '2026-07-16T06:17:00+00:00'),
+    ):
+        clock = datetime.fromisoformat(now_string)
+        assert checked_since({'outcome':'same','lastSuccessAt':on_time}, clock, cutoff)
+        assert checked_since({'outcome':'new','lastSuccessAt':on_time}, clock, cutoff)
+        for stamp in (early, '2026-07-15T06:17:00+00:00', '2027-01-01T08:17:00+00:00', 'broken', '2026-12-16T08:20:00'):
+            assert not checked_since({'outcome':'same','lastSuccessAt':stamp}, clock, cutoff)
+        assert not checked_since({'outcome':'failure','lastSuccessAt':on_time}, clock, cutoff)
+        assert not checked_since({}, clock, cutoff)
     print('BOE refresh checks passed')
 
 
@@ -132,9 +158,13 @@ if __name__=='__main__':
     parser.add_argument('--test',action='store_true')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--previous')
+    parser.add_argument('--skip-if-checked-since', type=time.fromisoformat)
     args=parser.parse_args()
     if args.test: tests()
     else:
         if not args.output: parser.error('Provide --output')
         prior=from_published(args.previous) if args.previous else {}
-        write_edition(args.output,prior)
+        if args.skip_if_checked_since and checked_since(prior, datetime.now(timezone.utc), args.skip_if_checked_since):
+            print('BOE: ya hay una revisión correcta publicada desde la hora prevista; sin segunda publicación')
+        else:
+            write_edition(args.output,prior)

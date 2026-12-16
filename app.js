@@ -368,7 +368,21 @@ async function commitDateEdit(remove=false){
   status.textContent=`No se pudo confirmar la fecha: ${err.message||err}`;
  }finally{input.disabled=save.disabled=clear.disabled=cancel.disabled=false;}
 }
-function petitionControl(kind,id,value){return `<input class="workflow-petition-input" type="text" value="${esc(value||'')}" placeholder="Escribir petición…" data-workflow-petition="${kind}" data-record-id="${id}" aria-label="Petición">`}
+// Valores que no se pudieron guardar: sobreviven a cualquier recarga del listado hasta que se guardan.
+const pendingFieldEdits=new Map();
+const pendingKey=(kind,id,field)=>`${kind}:${id}:${field}`;
+function pendingState(kind,id,field,saved){const key=pendingKey(kind,id,field);if(!pendingFieldEdits.has(key))return {value:saved||'',attrs:''};const value=pendingFieldEdits.get(key).value;if(String(value).trim()===String(saved||'').trim()){pendingFieldEdits.delete(key);return {value:saved||'',attrs:''}}return {value,attrs:' x'}}
+function rememberPending(kind,id,field,control){const key=pendingKey(kind,id,field),prev=pendingFieldEdits.get(key);pendingFieldEdits.set(key,{value:control.value,base:prev?prev.base:String(moduleRecord(kind,id)?.[field]??'')})}
+// Si otra persona cambió el dato mientras tu texto esperaba, no se pisa en silencio: se avisa y el siguiente guardado ya es consciente.
+function pendingConflict(kind,id,field,control,label){
+ const p=pendingFieldEdits.get(pendingKey(kind,id,field));if(!p)return false;
+ const current=String(moduleRecord(kind,id)?.[field]??'');if(current===p.base)return false;
+ p.base=current;p.value=control.value;
+ control.classList.add('unsaved-change');control.setAttribute('aria-invalid','true');control.disabled=false;
+ showSaveNotice(`Otra persona cambió ${label} mientras tu texto esperaba (ahora figura «${current||'vacío'}»). No se ha guardado nada. Tu texto sigue en la casilla marcada en rojo: revísalo y sal de la casilla para guardarlo si es lo que quieres.`);
+ return true;
+}
+function petitionControl(kind,id,value){const p=pendingState(kind,id,'peticion',value);return `<input class="workflow-petition-input${p.attrs?' unsaved-change':''}" type="text" value="${esc(p.value)}" placeholder="Escribir petición…" data-workflow-petition="${kind}" data-record-id="${id}" aria-label="Petición"${p.attrs?' aria-invalid="true"':''}>`}
 
 
 function associateEmailCell(kind,r,badge=''){
@@ -408,7 +422,7 @@ function billingStatusControl(r,kind){
  const color=statusColorValue(r.status,states,colors);
  return moduleStatusLabel(r.status,color,`<select class="status-control state-colored" style="--state-color:${color}" ${attr}="${r.id}" aria-label="Cambiar estado de ${esc(r.number)}">${states.map(x=>`<option ${x===r.status?'selected':''}>${esc(x)}</option>`).join('')}</select>`);
 }
-function billingTextField(kind,id,field,value,placeholder){return `<input class="billing-inline-input" type="text" value="${esc(value||'')}" placeholder="${esc(placeholder)}" data-billing-field="${kind}" data-record-id="${id}" data-field="${field}">`}
+function billingTextField(kind,id,field,value,placeholder){const p=pendingState(kind,id,field,value);return `<input class="billing-inline-input${p.attrs?' unsaved-change':''}" type="text" value="${esc(p.value)}" placeholder="${esc(placeholder)}" data-billing-field="${kind}" data-record-id="${id}" data-field="${field}"${p.attrs?' aria-invalid="true"':''}>`}
 function billingSentControl(kind,id,value){const yes=value===true||value==='true';return `<select class="billing-sent-select ${yes?'is-sent':'is-not-sent'}" data-billing-sent="${kind}" data-record-id="${id}" aria-label="¿Enviado?"><option value="false" ${!yes?'selected':''}>✕ No</option><option value="true" ${yes?'selected':''}>✓ Sí</option></select>`}
 const AUTO_SERVICE_COST_OPTIONS=["AUTO 01 sin preparación de memoria","AUTO 02 con preparación de memoria","AUTO 03 con preparación de memoria + memoria modificación BT","AUTOCOLCON con preparación de memoria instalación colectiva","AUTOCOLSIN sin preparación memoria instalación colectiva","NO FACTURAR"];
 function billingCostControl(kind,id,value){const options=kind==='auto'?AUTO_SERVICE_COST_OPTIONS:SERVICE_COST_OPTIONS;return `<select class="billing-cost-select" data-billing-cost="${kind}" data-record-id="${id}" aria-label="Coste servicio"><option value="">Seleccionar coste…</option>${options.map(x=>`<option value="${esc(x)}" ${value===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
@@ -418,20 +432,16 @@ async function saveBillingData(kind,id,field,value,control){
  control.disabled=true;
  control.classList.remove('unsaved-change');
  control.removeAttribute('aria-invalid');
- // Reintento claro: si el guardado falló, salir de la casilla vuelve a intentarlo.
- if(!control.dataset.retryArmed){
-  control.dataset.retryArmed='1';
-  control.addEventListener('blur',()=>{
-   if(control.isConnected&&!control.disabled&&control.classList.contains('unsaved-change'))
-    control.dispatchEvent(new Event('change',{bubbles:true}));
-  });
- }
+ // Reintento claro: si el guardado falló, salir de la casilla vuelve a intentarlo (ver focusout al final).
  try{
+  if(control.matches('[data-billing-field]')&&pendingConflict(kind,id,field,control,'este dato de facturación'))return;
   await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value});
+  pendingFieldEdits.delete(pendingKey(kind,id,field));
   try{await load();toast('Dato de facturación guardado');}
   catch{showSaveNotice('El dato de facturación se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.');}
  }catch(err){
-  // Sin recarga en caso de fallo: lo escrito se conserva y queda marcado.
+  // Lo escrito se conserva y queda marcado, también si el listado se recarga antes de reintentar.
+  if(control.matches('[data-billing-field]'))rememberPending(kind,id,field,control);
   control.classList.add('unsaved-change');
   control.setAttribute('aria-invalid','true');
   showSaveNotice(`No se pudo guardar el dato de facturación (${err.message||err}). Tu cambio sigue en la casilla marcada en rojo; sal de la casilla para reintentarlo.`);
@@ -489,7 +499,23 @@ function workflowHeader(kind){syncBillingExportButton(kind);
  const section=$(kind==='bulletin'?'listView':kind==='auto'?'autoconsumosView':'expedientesView');
  section.classList.toggle('module-special',isFinalizedMode(kind)||isBillingMode(kind));
  requestAnimationFrame(()=>updateModuleOverflow(section));if(isFinalizedMode(kind)){finalizedHeader(kind);return}if(isBillingMode(kind)){billingHeader(kind);return}const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>Empresa instaladora</th><th>Cliente</th><th>Estado</th><th>Fecha creación</th><th>Petición</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-async function saveWorkflowField(kind,id,field,value,control){control.disabled=true;try{await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value||null});await load();toast(field==='peticion'?'Petición guardada':'Fecha de tramitación guardada')}catch(err){toast(`No se pudo guardar: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
+async function saveWorkflowField(kind,id,field,value,control){
+ control.disabled=true;control.classList.remove('unsaved-change');control.removeAttribute('aria-invalid');
+ if(pendingConflict(kind,id,field,control,'la petición'))return;
+ try{await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value||null})}
+ catch(err){
+  // Lo escrito se conserva en la casilla (y sobrevive a recargas del listado) hasta que se guarda.
+  rememberPending(kind,id,field,control);
+  control.classList.add('unsaved-change');control.setAttribute('aria-invalid','true');
+  showSaveNotice(`No se pudo guardar la petición (${err.message||err}). Tu texto sigue en la casilla marcada en rojo; sal de la casilla para reintentarlo.`);
+  control.disabled=false;
+  return;
+ }
+ pendingFieldEdits.delete(pendingKey(kind,id,field));
+ try{await load();toast('Petición guardada')}
+ catch{showSaveNotice('La petición se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.')}
+ finally{control.disabled=false}
+}
 
 function renderTables(){syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');$('allRows').innerHTML=rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join('');renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar'});}
 async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
@@ -720,8 +746,15 @@ async function saveAssociate(e){
   const message=$('companySaveMessage');
   if(btn.disabled)return;
   message.textContent='';
+  // Solo al EDITAR una ficha importada cuya Provincia ya estaba vacía, esa casilla no bloquea el guardado.
+  // Fichas nuevas y Provincia ya rellenada: validación igual que antes. Los demás campos no cambian.
+  const provinceWasBlank=Boolean(id)&&formSnapshots.get('companyForm')?.record?.id===id&&!String(formSnapshots.get('companyForm')?.initial?.provincia??'').trim();
   Object.keys(ASSOCIATE_FORMAT_ERRORS).forEach(key=>validateAssociateField(key,true));
-  if(!validateRequiredText(form))return;
+  const provinceInput=$('companyProvince'),relaxProvince=provinceWasBlank&&!provinceInput.value.trim();
+  if(relaxProvince)provinceInput.required=false;
+  const formValid=validateRequiredText(form);
+  provinceInput.required=true;
+  if(!formValid)return;
   const payload=associateFormPayload();
   btn.disabled=true;
   try{
@@ -1247,6 +1280,7 @@ const delBulletin=e.target.closest('[data-delete-bulletin]');if(delBulletin){awa
  }else show(target);
  return;
 }const close=e.target.closest('[data-close]');if(close){const dlg=close.closest('dialog');if(dlg&&dlg.id==='detailDialog'&&!confirmDiscardChecklist())return;dlg.close();}const st=e.target.closest('[data-status-pick]');if(st){selectedStatus=st.dataset.statusPick;show('boletines');renderStatusNav();renderTables();return}const sv=e.target.closest('[data-status-view]');if(sv){selectedStatus=sv.dataset.statusView;show('boletines');renderStatusNav();renderTables();return}});
+document.addEventListener('focusout',e=>{const c=e.target;if(c?.matches?.('[data-workflow-petition].unsaved-change,[data-billing-field].unsaved-change')&&c.isConnected&&!c.disabled)c.dispatchEvent(new Event('change',{bubbles:true}))});
 document.addEventListener('change',async e=>{const workflowPetition=e.target.closest('[data-workflow-petition]');if(workflowPetition){await saveWorkflowField(workflowPetition.dataset.workflowPetition,workflowPetition.dataset.recordId,'peticion',workflowPetition.value.trim(),workflowPetition);return}const billingField=e.target.closest('[data-billing-field]');if(billingField){await saveBillingData(billingField.dataset.billingField,billingField.dataset.recordId,billingField.dataset.field,billingField.value.trim()||null,billingField);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
 removeLegacyFinalizedExportButtons();
 $('inlineDateForm').addEventListener('submit',e=>{e.preventDefault();void commitDateEdit();});

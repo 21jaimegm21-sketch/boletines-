@@ -2260,3 +2260,7 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
     opacity: .68;
   }
 }
+
+#boletinDialog .modal-actions{flex-wrap:wrap}
+#boletinDialog .modal-actions .btn{white-space:normal}
+#saveBulletinAndReview[hidden]{display:none!important}

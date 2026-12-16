@@ -300,6 +300,7 @@ async function finishRecordSave(kind,dialogId,{createdId,isNew=Boolean(createdId
  }
  if(!refreshed){toast('Cambios guardados. Recarga la página para actualizar la lista.');return;}
  toast(isNew?`Se guardó ${label}.${filtersCleared?' Se han limpiado los filtros para mostrar la nueva ficha.':''}`:updated);
+ return true;
 }
 function rememberForm(formId,record,payload){clearSaveError(formId);formSnapshots.set(formId,{record:record?{...record}:null,initial:payload})}
 function changedFormFields(formId,id,payload){
@@ -662,15 +663,19 @@ function syncModuleSidebar(viewName){
  }
 }
 function show(v){const changed=view!==v;view=v;if(changed){updateHeaderSearchScope();syncModuleSidebar(v);}$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':v==='chat'?'Chat':v==='news'?'Novedades eléctricas':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';$('chatView').hidden=v!=='chat';$('newsView').hidden=v!=='news';if(v==='news')window.BPNews?.onShow();document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}else window.BPPreparar?.render(null);if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}if(changed&&v==='panel')refreshDashboard();if(v==='chat'&&window.BPChat)window.BPChat.onShow();window.scrollTo({top:0,behavior:'smooth'})}
-function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;$('billingDateError').hidden=true;rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
+function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';$('saveBulletinAndReview').hidden=Boolean(r);$('saveBulletin').classList.toggle('primary',Boolean(r));$('saveBulletin').classList.toggle('secondary',!r);for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;$('billingDateError').hidden=true;rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
 function bulletinNotes(){const notes=$('notes').value.trim(),folder=$('folder').value.trim();return (notes+(folder?(notes?'\n':'')+`[Ruta documental: ${folder}]`:''))||null}
 function bulletinFormPayload(){return {referencia:$('number').value.trim(),estado:$('status').value,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:bulletinNotes()}}
 async function saveBulletin(e){
- e.preventDefault();const submit=$('boletinForm').querySelector('[type=submit]');if(submit.disabled)return;
+ e.preventDefault();
+ const submit=$('saveBulletin'),reviewSubmit=$('saveBulletinAndReview');
+ if(submit.disabled)return;
  const id=$('recordId').value,status=$('status').value;
+ const reviewAfterSave=!id&&e.submitter===reviewSubmit;
+ const savingUser=user?.id,savingForm=formSnapshots.get('boletinForm');
  clearSaveError('boletinForm');
  if(!validateRequiredText($('boletinForm'))||!warnDuplicateReference('bulletin','number',id))return;
- submit.disabled=true;
+ submit.disabled=reviewSubmit.disabled=true;
  try{
   const {record:old,patch}=changedFormFields('boletinForm',id,bulletinFormPayload());
   const billingDate=$('billingDate');
@@ -694,8 +699,13 @@ async function saveBulletin(e){
    createdId=result.data.id;
   }
   if(id&&patch.estado!==undefined)historySaved=await logStateChange('bulletin',id,old.status,status);
-  await finishRecordSave('bulletin','boletinDialog',{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
- }catch(err){showSaveError('boletinForm',err);load().catch(()=>{})}finally{submit.disabled=false}
+  const reviewRequested=reviewAfterSave&&createdId&&$('boletinDialog').open;
+  const refreshed=await finishRecordSave('bulletin','boletinDialog',{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
+  if(reviewRequested&&user?.id===savingUser&&formSnapshots.get('boletinForm')===savingForm&&!$('boletinDialog').open){
+   if(refreshed&&moduleRecord('bulletin',createdId))focusBulletinDocumentation(createdId);
+   else showSaveNotice('Se guardó el boletín, pero no se pudo abrir su documentación. Recarga la página para abrir la ficha. No lo vuelvas a crear.');
+  }
+ }catch(err){showSaveError('boletinForm',err);load().catch(()=>{})}finally{submit.disabled=reviewSubmit.disabled=false}
 }
 const ASSOCIATE_FORMAT_ERRORS={
   companyTaxId:{
@@ -1697,6 +1707,11 @@ function choosePreparationAction(record,docs){
  });
 }
 let checkingPreparation=false;
+function focusBulletinDocumentation(id){
+ if(activeDetail!==id||!$('detailDialog').open)void openDetail(id);
+ const title=$('bulletinChecklistTitle');
+ title.focus({preventScroll:true});title.scrollIntoView({block:'start'});
+}
 async function confirmBulletinPreparation(record,sourceIsCurrent,trigger){
  if(checkingPreparation||!user)return false;
  checkingPreparation=true;
@@ -1715,9 +1730,7 @@ async function confirmBulletinPreparation(record,sourceIsCurrent,trigger){
   }
   if(action==='continue')return true;
   if(action==='review'){
-   if(activeDetail!==record.id||!$('detailDialog').open)void openDetail(record.id);
-   const title=$('bulletinChecklistTitle');
-   title.focus({preventScroll:true});title.scrollIntoView({block:'start'});
+   focusBulletinDocumentation(record.id);
   }else if(action==='draft'&&docs.pending.length){
    void openDocumentationHandoff({kind:'bulletin',recordId:record.id,trigger,confirmedPending:docs});
   }else requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());

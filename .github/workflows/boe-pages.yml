@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '17 8 * * *'
       timezone: 'Europe/Madrid'
+    # Respaldo UTC: 08:43 en invierno y 09:43 en verano en Madrid.
+    - cron: '43 7 * * *'
 
 permissions:
   contents: read
@@ -20,6 +22,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      publish: ${{ steps.boe.outputs.publish }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -42,8 +46,19 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python refresh-boe.py --output _site/novedades-boe.json
       - name: Revisar novedades usando la última edición publicada
+        id: boe
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: python refresh-boe.py --output _site/novedades-boe.json --previous 'https://21jaimegm21-sketch.github.io/boletines-/novedades-boe.json'
+        env:
+          ACTION_EVENT: ${{ github.event_name }}
+        run: |
+          flags=()
+          if [[ "$ACTION_EVENT" == 'schedule' ]]; then flags+=(--skip-if-checked-since 08:17); fi
+          python refresh-boe.py --output _site/novedades-boe.json --previous 'https://21jaimegm21-sketch.github.io/boletines-/novedades-boe.json' "${flags[@]}"
+          if [[ -s _site/novedades-boe.json ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Empaquetar la página sin publicarla
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -52,13 +67,13 @@ jobs:
           path: _site
           retention-days: 3
       - name: Empaquetar el sitio para Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: steps.boe.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

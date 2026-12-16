@@ -2250,3 +2250,13 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
  .billing-preview-warning .billing-preview-list{max-height:75px}
  .billing-preview-note{margin-top:5px}
 }
+
+/* Más contraste para los iconos duotono del menú lateral de escritorio. */
+@media (min-width: 901px) {
+  #appShell > aside.sidebar .nav:not(.active) > .nav-icon {
+    color: #edf5fb !important;
+  }
+  #appShell > aside.sidebar .nav > .nav-icon svg [opacity] {
+    opacity: .68;
+  }
+}

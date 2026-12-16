@@ -25,6 +25,10 @@ const totalDm=()=>s.inbox.reduce((sum,c)=>sum+c.unread,0);
 const seenKey=()=>`bp-chat-v2-general-seen:${s.uid}`;
 function seen(){try{return localStorage.getItem(seenKey())||'1970-01-01T00:00:00.000Z';}catch{return '1970-01-01T00:00:00.000Z';}}
 function setSeen(ts){try{localStorage.setItem(seenKey(),ts);}catch{}}
+const draftKey=id=>`bp-chat-v2-draft:${s.uid}:${id}`;
+function readDraft(id){try{return localStorage.getItem(draftKey(id))||'';}catch{return '';}}
+function writeDraft(id,text){try{if(text)localStorage.setItem(draftKey(id),text);else localStorage.removeItem(draftKey(id));}catch{}}
+function stashDraft(){if(s.conv)writeDraft(s.conv,$('teamChatDirectText').value);}
 function clearPrivate(){
  s.directory=[];s.general=[];s.inbox=[];s.direct=[];s.conv=null;s.manualPeer=null;s.loaded=false;
  inboxMarkup='';$('pulsoGeneralPreview').textContent='Todavía no hay mensajes';$('pulsoGeneralUnread').textContent='';$('pulsoGeneralUnread').hidden=true;
@@ -238,7 +242,7 @@ async function send(isDirect){
   const row=result(r);
   if(!s.available||isDirect&&conv!==s.conv)return;
   if(isDirect)s.direct=merge(s.direct,[row]);else s.general=merge(s.general,[row]);
-  if(input.value.trim()===body)input.value='';status.textContent='';closePickers();render('bottom');requestRefresh(0);
+  if(input.value.trim()===body){input.value='';if(isDirect)writeDraft(conv,'');}status.textContent='';closePickers();render('bottom');requestRefresh(0);
  }catch{if(s.available)status.textContent='No se pudo confirmar el envío. Actualiza el chat antes de volver a enviarlo.';}
  finally{button.disabled=!s.available||!input.value.trim();}
 }
@@ -249,7 +253,8 @@ async function openConversation(id,manualPeer=null){
   s.tab='directos';
   if(s.conv===id){onShow();$('teamChatDirectText').focus({preventScroll:true});return;}
  }
- s.conv=id;s.manualPeer=manualPeer;s.direct=[];s.moreDirect=false;s.directPaged=false;$('teamChatDirectText').value='';$('teamChatDirectStatus').textContent='';$('teamChatDirectSend').disabled=true;
+ if(s.conv&&s.conv!==id)stashDraft();
+ s.conv=id;s.manualPeer=manualPeer;s.direct=[];s.moreDirect=false;s.directPaged=false;const draftInput=$('teamChatDirectText');draftInput.value=readDraft(id);draftInput.dispatchEvent(new Event('input',{bubbles:true}));$('teamChatDirectStatus').textContent='';
  render('bottom');
  try{await loadDirect(id,true);if(s.conv===id){render('bottom');if(s.tab==='directos')$('teamChatDirectText').focus({preventScroll:desktop.matches});}}
  catch{if(s.conv===id)$('teamChatDirectStatus').textContent='No se pudo cargar el historial.';}
@@ -362,6 +367,7 @@ function init(){
   $('teamChatGeneralForm').addEventListener('submit',e=>{e.preventDefault();void send(false);});
   $('teamChatDirectForm').addEventListener('submit',e=>{e.preventDefault();void send(true);});
   for(const t of ['General','Direct'])$('teamChat'+t+'Text').addEventListener('input',()=>{$('teamChat'+t+'Send').disabled=!$('teamChat'+t+'Text').value.trim();});
+  $('teamChatDirectText').addEventListener('input',()=>stashDraft());
   $('teamChatGeneralOlder').addEventListener('click',()=>void older('general'));
   $('teamChatDirectOlder').addEventListener('click',()=>void older('direct'));
   $('teamChatNewDirect').addEventListener('click',openPicker);

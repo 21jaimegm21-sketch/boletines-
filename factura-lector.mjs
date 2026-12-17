@@ -36,7 +36,7 @@ export function suggestInvoice(raw) {
     }
     if((m=line.match(/^potencia(?:s)?(?: el[eé]ctrica)? contratada(?:s)?\s*[:.\-]?\s*(.*)$/iu))){
       const rows=m[1]?[m[1]]:[];
-      for(const next of lines.slice(i+1,i+4)){
+      for(const next of lines.slice(i+1,i+7)){
         if(/^(?:P[1-6]\b|(?:punta|llano|valle)\b|\d+[.,]?\d*\s*kW\b)/iu.test(next))rows.push(next);else break;
       }
       const periods=[],single=[];

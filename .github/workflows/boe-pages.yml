@@ -39,9 +39,14 @@ jobs:
           node --check paletas-mensuales.js
           node --check preparar-seguimiento.js
           node --check app.js
+          node --check factura-ficha.js
+          node --check factura-motor.mjs
+          node --test factura-pruebas.mjs
           mkdir -p _site
           cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js pulso-paleta.css paletas-mensuales.css paletas-mensuales.js preparar-seguimiento.js preparar-seguimiento.css _site/
           cp -- *.png *.jpg *.svg _site/
+          cp factura-ficha.js factura-ficha.css factura-motor.html factura-motor.mjs factura-lector.mjs _site/
+          python factura-recursos.py _site
       - name: Consultar el BOE para la vista de prueba
         if: github.event_name == 'pull_request'
         run: python refresh-boe.py --output _site/novedades-boe.json

@@ -1241,7 +1241,16 @@ async function sendChatMessage(){
 }
 async function refreshOpenChat(kind){if(activeChatKind===kind&&activeChatId&&$('chatPanel').classList.contains('open'))await refreshChatContents(kind,activeChatId)}
 
-async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;await openDetailSections('bulletin',id,refresh)}
+async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;window.BPFactura?.show(r,saveInvoiceFields);await openDetailSections('bulletin',id,refresh)}
+async function saveInvoiceFields(snapshot,patch){
+ if(!user||activeDetail!==snapshot.id||!$('detailDialog').open)throw new Error('Vuelve a abrir este boletín antes de guardar.');
+ await guardedUpdate(RECORD_TABLES.bulletin,snapshot,patch);
+ const record=moduleRecord('bulletin',snapshot.id);
+ if(record)Object.assign(record,patch,patch.direccion_instalacion!==undefined?{address:patch.direccion_instalacion||''}:{});
+ try{await load();}catch{if(activeDetail===snapshot.id&&$('detailDialog').open&&record)window.BPFactura?.show(record,saveInvoiceFields);return {notice:'Datos guardados. Recarga la página para actualizar la lista.'};}
+ if(activeDetail===snapshot.id&&$('detailDialog').open){const latest=moduleRecord('bulletin',snapshot.id);if(latest)window.BPFactura?.show(latest,saveInvoiceFields);}
+ return {notice:'Datos del suministro guardados.'};
+}
 function addComment(){return addDetailComment('bulletin',activeDetail);}
 async function addDetailComment(kind,id){
  const {dialog,input,send,status,comments}=detailParts(kind),raw=input.value,text=raw.trim();

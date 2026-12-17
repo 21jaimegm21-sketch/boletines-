@@ -18,3 +18,10 @@ test('leaves missing or unrecognized values blank instead of guessing',()=>{
 test('reads adjacent label and value in a two-column layout',()=>{
  assert.deepEqual(suggestInvoice(`Direccion suministro   Calle de Prueba 12, 12002 Castellón\nPotencia contratada     4,6 kW`),{direccion_instalacion:'Calle de Prueba 12, 12002 Castellón',potencia_contratada:'4,6 kW'});
 });
+
+
+test('preserves portal and floor between the street and a postal locality',()=>{
+ const address='Calle Ejemplo 15, Portal 2, piso 3, 12001 Castellón';
+ for(const separator of [' ', '\n'])assert.deepEqual(suggestInvoice(`Dirección del suministro:${separator}Calle Ejemplo 15\nPortal 2, piso 3\n12001 Castellón\nDirección de facturación: Otra calle 5`),{direccion_instalacion:address});
+ assert.deepEqual(suggestInvoice('Dirección del suministro: Calle Ejemplo 15\nDatos de pago\n12001 Castellón'),{direccion_instalacion:'Calle Ejemplo 15'});
+});

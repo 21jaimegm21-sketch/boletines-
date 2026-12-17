@@ -19,8 +19,15 @@ export function suggestInvoice(raw) {
     }
     if((m=line.match(/^direcci[oó]n\s+(?:(?:(?:de|del)\s+)?(?:punto de\s+)?suministro|de la instalaci[oó]n)\s*[:.\-]?\s*(.*)$/iu))){
       let v=cut(readLocal(i,m[1]));
-      const n=lines[i+(m[1]?1:2)];
-      if(!/\b\d{5}\b/u.test(v)&&/^\d{5}\s+\p{L}/u.test(n||''))v+=`, ${cut(n)}`;
+      const next=i+(clean(m[1])?1:2);
+      const locality=line=>/^\d{5}\s+\p{L}/u.test(line||'');
+      // Only bridge an address-component line to a following postal locality.
+      // Do not absorb unrelated labels or use the billing address.
+      const component=cut(lines[next]||'');
+      if(v&&!/\b\d{5}\b/u.test(v)){
+        if(locality(lines[next]))v+=`, ${component}`;
+        else if(/^(?:(?:portal|escalera|bloque|planta|piso|puerta|bajo|entresuelo|ático)\b|\d{1,2}(?:[.ºª]|[ºª]\b))/iu.test(component)&&locality(lines[next+1]))v+=`, ${component}, ${cut(lines[next+1])}`;
+      }
       if(v.length<=250&&/\p{L}/u.test(v)&&/\d|\b(?:s\/n|sin n[uú]mero)\b/iu.test(v))offer('direccion_instalacion',v);
     }
     if((m=line.match(/^(?:nombre(?: y apellidos)? del titular(?: (?:del contrato|del suministro))?|titular(?: (?:del contrato|del suministro|de la luz))?)\s*[:.\-]?\s*(.*)$/iu))){

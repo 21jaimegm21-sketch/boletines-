@@ -1,3 +1,83 @@
+/* Historical dashboard metrics. No writes and no dependency on the current queue. */
+(function(root){
+ 'use strict';
+ const DOCS='0. Falta documentación', DAY=86400000;
+ const at=value=>typeof value==='string'&&value?Date.parse(value):NaN;
+ const isTest=reference=>/^PRUEBA(?:[-\s]|$)/i.test(String(reference??'').trim());
+ function byRecord(events,key){
+  const rows=new Map();
+  for(const e of events){
+   if(!e?.[key]||e.estado_nuevo===e.estado_anterior)continue;
+   const seq=rows.get(e[key])||[];
+   seq.push({from:e.estado_anterior||null,to:e.estado_nuevo||null,date:at(e.created_at)});
+   rows.set(e[key],seq);
+  }
+  for(const seq of rows.values())seq.sort((a,b)=>a.date-b.date);
+  return rows;
+ }
+ function intervalsFor(record,events,validStates,now){
+  const created=at(record.created_at);
+  const intervals=[];
+  if(!events?.length||!Number.isFinite(created)||created>now)return {intervals,complete:false,closedAt:null};
+  const eventsOk=events.map((e,i)=>Number.isFinite(e.date)&&e.date>=created&&e.date<=now&&validStates.has(e.to)&&
+   (!e.from||validStates.has(e.from))&&events[i-1]?.date!==e.date&&events[i+1]?.date!==e.date);
+  let complete=eventsOk[0]&&events[0].from===null&&events.at(-1).to===record.status;
+  for(let i=1;i<events.length;i++){
+   const a=events[i-1],b=events[i];
+   if(!eventsOk[i-1]||!eventsOk[i]||!b.from||a.to!==b.from||b.date<=a.date){complete=false;continue;}
+   // The initial state applies at creation. Some modules log it in a separate request.
+   const start=i===1&&a.from===null?created:a.date;
+   intervals.push({state:a.to,exit:b.date,elapsed:b.date-start});
+  }
+  return {intervals,complete,closedAt:complete?events.at(-1).date:null};
+ }
+ function summarize({records,history,states,finalState,cutoff=-Infinity,now=Date.now(),associateOf=()=>null}){
+  const validStates=new Set(states),stateSummary=new Map(states.filter(s=>s!==finalState).map(s=>[s,{state:s,count:0,total:0}]));
+  const groups=new Map();let tests=0,unlinked=0,omitted=0,jobs=0;
+  for(const row of records){
+   if(isTest(row.number)){tests++;continue;}
+   const created=at(row.created_at),inCohort=Number.isFinite(created)&&created>=cutoff&&created<=now;
+   const {intervals,complete,closedAt}=intervalsFor(row,history?.get(row.id),validStates,now);
+   for(const span of intervals){
+    const s=stateSummary.get(span.state);
+    if(s&&span.exit>=cutoff){s.count++;s.total+=span.elapsed;}
+   }
+   if(!inCohort)continue;
+   jobs++;
+   const associate=associateOf(row);
+   if(!associate?.id){unlinked++;continue;}
+   const g=groups.get(associate.id)||{id:associate.id,name:associate.nombre||'Asociado sin nombre',jobs:0,finished:0,count:0,total:0,waiting:0};
+   g.jobs++;
+   if(row.status===finalState){
+    g.finished++;
+    if(complete&&closedAt>=created){
+     const waiting=intervals.reduce((sum,span)=>sum+(span.state===DOCS?span.elapsed:0),0);
+     const net=closedAt-created-waiting;
+     if(net>=0){g.count++;g.total+=net;g.waiting+=waiting;}else{omitted++;}
+    }else{omitted++;}
+   }
+   groups.set(associate.id,g);
+  }
+  const avg=s=>({...s,average:s.count?s.total/s.count:null});
+  return {states:[...stateSummary.values()].map(avg),associates:[...groups.values()].map(g=>({...avg(g),waitAverage:g.count?g.waiting/g.count:null})),tests,unlinked,omitted,jobs};
+ }
+ function orderAssociates(rows,sort){
+  const name=(a,b)=>a.name.localeCompare(b.name,'es')||String(a.id).localeCompare(String(b.id));
+  const duration=(a,b)=>a.average===null?(b.average===null?0:1):b.average===null?-1:sort==='waiting'?b.waitAverage-a.waitAverage:sort==='slowest'?b.average-a.average:a.average-b.average;
+  return [...rows].sort((a,b)=>sort==='volume'?(b.jobs-a.jobs||name(a,b)):duration(a,b)||name(a,b));
+ }
+ function formatDuration(ms){
+  if(ms===null)return 'Sin datos';
+  if(ms===0)return '0 min';
+  if(ms<60000)return 'Menos de 1 min';
+  const minutes=Math.round(ms/60000),hours=Math.floor(minutes/60),days=Math.floor(hours/24);
+  if(days)return `${days} ${days===1?'día':'días'}${hours%24?` y ${hours%24} h`:''}`;
+  return `${hours?`${hours} h`:''}${hours&&minutes%60?' ':''}${minutes%60?`${minutes%60} min`:''}`;
+ }
+ const api={DOCS,DAY,byRecord,intervalsFor,summarize,orderAssociates,formatDuration};
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.BPWorkStats=api;
+})(globalThis);
+
 const STATUSES=['0. Falta documentación','1. Preparar','2. En preparación','3. Revisar','4. Para tramitar','5. En trámite','6. Facturación','7. Finalizados'];
 const AUTO_STATUSES=['0. Falta documentación','1. Preparar','2. Enviado para firmar','3. Para tramitar','4. En trámite','5. Facturación','6. Finalizados'];
 const AUTO_COLORS=['#e46b63','#2783df','#16a6a0','#f2b63d','#8a63dc','#11a987','#64748b'];
@@ -1666,7 +1746,7 @@ const TRACKING_MODULES=[
  {kind:'exp',view:'expedientes',name:'Expedientes',single:'Expediente',table:'historial_expedientes',key:'expediente_id',states:EXP_STATUSES}
 ];
 const trackingRows=k=>k==='bulletin'?records:k==='auto'?autoRecords:expRecords;
-let trackingGeneration=0,trackingEntries=new Map(),trackingUnavailable=false,trackingLoading=false;
+let trackingGeneration=0,trackingEntries=new Map(),trackingHistory=new Map(),trackingUnavailable=false,trackingLoading=false;
 function stageEntries(events,key){
  const output=new Map();
  for(const event of events){
@@ -1693,16 +1773,17 @@ async function fetchTrackingHistory(spec){
   events.push(...data);offset+=data.length;
   if(offset>=count)break;
  }
- return stageEntries(events,spec.key);
+ return {entries:stageEntries(events,spec.key),history:globalThis.BPWorkStats?.byRecord(events,spec.key)};
 }
 async function refreshTracking(){
  const generation=++trackingGeneration;
- trackingLoading=true;trackingUnavailable=false;renderTracking();
+ trackingLoading=true;trackingUnavailable=false;renderTracking();renderWorkStats();
  const results=await Promise.allSettled(TRACKING_MODULES.map(fetchTrackingHistory));
  if(generation!==trackingGeneration)return;
  trackingLoading=false;trackingUnavailable=results.some(r=>r.status==='rejected');
- trackingEntries=new Map(TRACKING_MODULES.flatMap((m,i)=>results[i].status==='fulfilled'?[[m.kind,results[i].value]]:[]));
- renderTracking();
+ trackingEntries=new Map(TRACKING_MODULES.flatMap((m,i)=>results[i].status==='fulfilled'?[[m.kind,results[i].value.entries]]:[]));
+ trackingHistory=new Map(TRACKING_MODULES.flatMap((m,i)=>results[i].status==='fulfilled'&&results[i].value.history?[[m.kind,results[i].value.history]]:[]));
+ renderTracking();renderWorkStats();
 }
 function trackingAge(date,now){
  const hours=Math.floor((now-date)/3600000);
@@ -1742,6 +1823,40 @@ function renderTracking(){
  $('trackingSummary').textContent=summary.join('  /  ');
  if(focus){const next=focus.summary?$(focus.summary)?.querySelector('summary'):[...host.querySelectorAll('[data-tracking-kind]')].find(b=>b.dataset.trackingKind===focus.kind&&b.dataset.trackingRecord===focus.record&&b.dataset.trackingState===focus.state);next?.focus({preventScroll:true});}
 }
+function renderWorkStats(){
+ const api=globalThis.BPWorkStats,host=$('workStats');if(!api||!host)return;
+ const spec=TRACKING_MODULES.find(m=>m.kind===$('workStatsModule').value)||TRACKING_MODULES[0];
+ const now=Date.now(),days=$('workStatsPeriod').value;
+ const cutoff=days==='all'?-Infinity:now-Number(days)*api.DAY;
+ const history=trackingLoading?null:trackingHistory.get(spec.kind);
+ const {states,associates,tests,unlinked,omitted,jobs}=api.summarize({records:trackingRows(spec.kind),history,states:spec.states,finalState:finalizedStatusFor(spec.kind),cutoff,now,associateOf:recordAssociate});
+ const stateHost=$('workStatsStates'),groupsHost=$('workStatsAssociates');
+ const statesOpen=stateHost.querySelector('details')?.open,groupsOpen=groupsHost.querySelector('details')?.open;
+ const focusState=stateHost.querySelector('summary')===document.activeElement;
+ const focusGroups=groupsHost.querySelector('summary')===document.activeElement;
+ $('workStatsHistory').textContent=trackingLoading?'Consultando el historial…':history?'':'No se pudo cargar el historial de este módulo.';
+ const stateRow=({state,count,average},max)=>`<div class="metric-row"><strong>${esc(state===api.DOCS?'Falta documentación · espera':state)}</strong><b>${api.formatDuration(average)}</b><small>${count} ${count===1?'paso medido':'pasos medidos'}</small><small></small>${average>0?`<span class="metric-track" aria-hidden="true"><i style="width:${100*average/max}%"></i></span>`:''}</div>`;
+ if(history){
+  const waiting=states.find(s=>s.state===api.DOCS);
+  const main=states.filter(s=>s.state!==api.DOCS&&s.average!==null).sort((a,b)=>b.average-a.average).slice(0,3);
+  const rest=states.filter(s=>s.state!==api.DOCS&&!main.includes(s));
+  const max=Math.max(1,...states.map(s=>s.average||0));
+  stateHost.innerHTML=(!states.some(s=>s.count)?'<p class="metric-summary-empty">Todavía no hay pasos medidos en este periodo.</p>':'')+[...main,...(waiting?[waiting]:[])].map(s=>stateRow(s,max)).join('')+
+   (rest.length?`<details${statesOpen?' open':''}><summary>Ver los demás estados</summary>${rest.map(s=>stateRow(s,max)).join('')}</details>`:'');
+ }else stateHost.textContent='';
+ const ordered=api.orderAssociates(associates,$('workStatsSort').value);
+ const groupRow=g=>`<li class="work-stats-associate"><strong>${esc(g.name)}</strong><span class="work-stats-jobcount"><b>${g.jobs} ${g.jobs===1?'trabajo':'trabajos'}</b><small>${g.finished} ${g.finished===1?'finalizado':'finalizados'}</small></span><dl><div><dt>Media sin espera</dt><dd>${api.formatDuration(g.average)}</dd></div><div><dt>Espera de documentación</dt><dd>${api.formatDuration(g.waitAverage)}</dd></div></dl>${g.count&&g.count!==g.finished?`<small class="work-stats-sample">${g.count} de ${g.finished} finalizados con historial suficiente para las dos medias.</small>`:''}</li>`;
+ const groupTable=rows=>`<ul class="work-stats-list" aria-label="Tiempos por asociado">${rows.map(groupRow).join('')}</ul>`;
+ groupsHost.innerHTML=ordered.length?groupTable(ordered.slice(0,6))+(ordered.length>6?`<details${groupsOpen?' open':''}><summary>Ver ${ordered.length-6} más</summary>${groupTable(ordered.slice(6))}</details>`:''):
+  `<p class="metric-summary-empty">${associatesError?'No se pudo consultar el directorio de asociados.':jobs?'No hay trabajos vinculados a un asociado en este periodo.':'Todavía no hay trabajos para comparar en este periodo.'}</p>`;
+ $('workStatsSortControl').hidden=ordered.length<2;
+ $('workStatsCoverage').textContent=[tests?'Los registros PRUEBA quedan fuera de estas estadísticas.':'',unlinked?`${unlinked} ${unlinked===1?'trabajo sin asociado vinculado':'trabajos sin asociado vinculado'}.`:'',history&&omitted?`${omitted} ${omitted===1?'finalizado sin historial suficiente no entra':'finalizados sin historial suficiente no entran'} en la media.`:'',ordered.some(g=>g.average!==null)?'Las dos medias usan los mismos trabajos finalizados con historial suficiente.':''].filter(Boolean).join(' ');
+ if(focusState)stateHost.querySelector('summary')?.focus({preventScroll:true});
+ if(focusGroups)groupsHost.querySelector('summary')?.focus({preventScroll:true});
+}
+$('workStats')?.addEventListener('change',e=>{
+ if(['workStatsModule','workStatsPeriod','workStatsSort'].includes(e.target.id))renderWorkStats();
+});
 $('workTracking').addEventListener('click',e=>{
  const target=e.target.closest('[data-tracking-kind]');if(!target)return;
  const mod=TRACKING_MODULES.find(m=>m.kind===target.dataset.trackingKind);if(!mod)return;

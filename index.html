@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="factura-ficha.css?v=1">
   <script src="paletas-mensuales.js?v=1"></script>
   <link rel="stylesheet" href="memorias-demo.css?v=1">
+  <link rel="stylesheet" href="mtd-pack.css?v=1">
 </head>
 <body>
   <section id="loginScreen" aria-label="Acceso a Boletines Pro">
@@ -281,7 +282,7 @@
   <div class="factura-botones"><button type="button" class="btn primary" id="facturaAbrir">Rellenar desde factura</button><button type="button" class="btn secondary" id="facturaManual">Rellenar a mano</button></div>
   <p class="factura-pie">El archivo se lee en este dispositivo y no se envía. Lo escrito a mano se rellena manualmente.</p>
   <div id="facturaEstado" role="status"></div>
-</section><section class="bulletin-checklist" aria-labelledby="bulletinChecklistTitle"><h3 id="bulletinChecklistTitle" tabindex="-1" class="section-mini">Documentación del boletín</h3><p>Los cuatro documentos son obligatorios. Basta con el esquema o la foto del cuadro eléctrico.</p><div id="bulletinChecklistInputs"></div><div class="checklist-actions"><button type="button" id="bulletinChecklistSave" class="btn secondary small" disabled>Guardar documentación</button><button type="button" id="bulletinChecklistRetry" class="btn secondary small" hidden>Volver a consultar</button><span id="bulletinChecklistStatus" role="status"></span></div></section><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><p id="commentStatus" role="status"></p><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
+</section><section class="bulletin-checklist" aria-labelledby="bulletinChecklistTitle"><h3 id="bulletinChecklistTitle" tabindex="-1" class="section-mini">Documentación del boletín</h3><p>Los cuatro documentos son obligatorios. Basta con el esquema o la foto del cuadro eléctrico.</p><div id="bulletinChecklistInputs"></div><div class="checklist-actions"><button type="button" id="bulletinChecklistSave" class="btn secondary small" disabled>Guardar documentación</button><button type="button" id="bulletinChecklistRetry" class="btn secondary small" hidden>Volver a consultar</button><span id="bulletinChecklistStatus" role="status"></span></div><button type="button" id="mtdPackOpen" class="btn secondary small" hidden>Memoria MTD y unifilar</button></section><h3 class="section-mini">Comentarios internos</h3><div id="commentsList" class="comments-list"></div><label class="single-label">Añadir comentario<textarea id="commentText" rows="2" placeholder="Escribe una nota para el equipo…"></textarea></label><p id="commentStatus" role="status"></p><div class="modal-actions"><button type="button" class="btn secondary" data-close>Cerrar</button><button type="button" class="btn primary" id="addComment">Enviar comentario</button></div><h3 class="section-mini">Historial de movimientos</h3><div id="historyList" class="history-list"></div></form></dialog>
   <div id="chatBackdrop" class="chat-backdrop" hidden></div>
   <dialog id="facturaRevision" aria-labelledby="facturaRevisionTitulo"><form id="facturaRevisionForm">
   <div class="modal-head"><div><p class="eyebrow" id="facturaRevisionRef"></p><h2 id="facturaRevisionTitulo">Revisa los datos</h2></div></div>
@@ -316,6 +317,35 @@
     </form>
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="novedades.js?v=1"></script><script src="preparar-seguimiento.js?v=1"></script><script src="factura-ficha.js?v=1"></script><script src="app.js?v=65"></script><script src="chat.js?v=4"></script>
+  <script>
+(() => {
+  // Run after app.js, preserving the separate demo and invoice reader.
+  const button = document.getElementById('mtdPackOpen');
+  const detail = document.getElementById('detailDialog');
+  if (!button || !detail) return;
+  let seq = 0;
+  async function sync() {
+    const token = ++seq, currentUser = user?.id, id = activeDetail;
+    button.hidden = true;
+    if (!currentUser || !detail.open || id == null || !sb) return;
+    try {
+      const {data, error} = await sb.rpc('mtd_pack_permiso', { p_accion: 'editar' });
+      if (!error && data === true && token === seq && user?.id === currentUser && detail.open && activeDetail === id) button.hidden = false;
+    } catch { /* No availability without a confirmed permission. */ }
+  }
+  new MutationObserver(sync).observe(detail, { attributes: true, attributeFilter: ['open'] });
+  button.addEventListener('click', async () => {
+    const id = activeDetail, currentUser = user?.id;
+    if (!currentUser || !detail.open || id == null || !sb || button.hidden || button.disabled) return;
+    button.disabled = true;
+    try {
+      const {openPack} = await import('./mtd-pack.mjs?v=1');
+      if (user?.id === currentUser && detail.open && activeDetail === id) await openPack({sb,recordId:id,styleEligible:false});
+    } catch { toast('No se ha podido abrir la memoria MTD.'); }
+    finally { button.disabled = false; }
+  });
+})();
+  </script>
   <script>
     document.getElementById('ciebtDemoOpen').addEventListener('click', async () => {
       if (!sb || !user) return;

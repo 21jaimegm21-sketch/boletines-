@@ -418,7 +418,17 @@ function changedFormFields(formId,id,payload){
  const {record,initial}=formSnapshots.get(formId)||{};
  if(!id)return {record:null,patch:payload};
  if(record?.id!==id)throw new Error('Cierra la ficha y vuelve a abrirla antes de guardar.');
- return {record,patch:Object.fromEntries(Object.entries(payload).filter(([key,value])=>value!==initial[key]))};
+ const patch=Object.fromEntries(Object.entries(payload).filter(([key,value])=>value!==initial[key]));
+ // The form starts with the linked associate's current name, not the historical label.
+ // When the user chooses a reused historical name, the existing database trigger
+ // deliberately ignores unchanged empresa; send the intended stable ID ourselves.
+ if(patch.empresa!==undefined&&patch.empresa===record.empresa&&Object.hasOwn(record,'asociado_id')){
+  if(associatesError)throw new Error('No se puede comprobar el asociado. Actualiza el directorio y vuelve a intentarlo.');
+  const name=associateNameKey(patch.empresa),associate=associatesByName.get(name);
+  if(associate===null)throw new Error('Hay varios asociados con ese nombre. Revisa el directorio antes de guardar.');
+  patch.asociado_id=associate?.id??null;
+ }
+ return {record,patch};
 }
 async function guardedUpdate(table,old,payload,extra={}){
  if(!old?.id)throw new Error('La ficha ya no está disponible. Actualiza la lista.');

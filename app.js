@@ -1811,7 +1811,22 @@ function dueFollowupRows(records,items,today,documentNames){
  }
  return rows.sort((a,b)=>b.days-a.days||String(a.number).localeCompare(String(b.number),'es',{numeric:true})||a.document.localeCompare(b.document)||a.id.localeCompare(b.id));
 }
-let todayFollowupGeneration=0;
+let todayFollowupGeneration=0,todayFollowupTimer;
+function watchTodayFollowupDay(){
+ clearTimeout(todayFollowupTimer);
+ if(document.visibilityState!=='visible')return;
+ const now=Date.now(), day=billingDay(new Date(now));
+ // A Madrid day can have 23, 24 or 25 hours. Find the next local date
+ // boundary, rather than adding one day or using the computer's timezone.
+ let low=now,high=now+26*3600000;
+ while(high-low>1000){
+  const midpoint=Math.floor((low+high)/2);
+  if(billingDay(new Date(midpoint))===day)low=midpoint;else high=midpoint;
+ }
+ todayFollowupTimer=setTimeout(()=>{
+  if(user?.id&&view==='panel'&&document.visibilityState==='visible')void refreshTodayFollowups();
+ },high-now);
+}
 function renderTodayFollowups(rows,message){
  const list=$('todayFollowupRows'),status=$('todayFollowupStatus'),more=list.querySelector('details');
  const active=document.activeElement,focusKey=list.contains(active)?active.dataset.followupKey:null,focusMore=Boolean(more&&active===more.querySelector('summary'));
@@ -1827,6 +1842,7 @@ function renderTodayFollowups(rows,message){
 async function refreshTodayFollowups(){
  const number=++todayFollowupGeneration,userId=user?.id;
  if(!userId||view!=='panel')return;
+ watchTodayFollowupDay();
  const current=()=>number===todayFollowupGeneration&&user?.id===userId&&view==='panel';
  const awaiting=records.filter(r=>followupStage(r.status));
  if(!awaiting.length){renderTodayFollowups([],'No hay documentos para revisar.');return;}

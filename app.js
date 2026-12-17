@@ -18,7 +18,7 @@ function moduleStatusLabel(status,color,control){return `<div class="module-row-
 function statusControl(r,wrapped=false){const color=statusColorValue(r.status,STATUSES,STATUS_COLORS);const control=`<select class="status-control state-colored" style="--state-color:${color}" data-status-color="${color}" data-status-change="${r.id}" aria-label="Cambiar estado de ${esc(r.number)}">${STATUSES.map(s=>`<option value="${esc(s)}" ${r.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`;return wrapped?moduleStatusLabel(r.status,color,control):control}
 const SERVICE_COST_OPTIONS=["BTPROYECTO Tramitación inst. BT con proyecto (no incluido)", "C01 Baja instalación", "C01 Cambio de titular instalacion", "C01 Modificación de CUPS", "C01 Modificación de registro previo", "EDIF parte fija", "EDIF 3-5 Hasta 5 viviendas (precio por vivienda)", "EDIF6… A partir de la 6 vivienda (precio por vivienda)", "EDIFME 3-5 Hasta 5 viviendas (precio por vivienda)", "EDIFME6… A partir de la 6 vivienda (precio por vivienda)", "EDIFMEMO Parte fija", "I01 Sin preparación de memoria", "M02 Con preparación de memoria", "NO FACTURAR"];
 function serviceCostControl(r){if(!['6. Facturación','7. Finalizados'].includes(r.status))return '<span class="muted-cell">—</span>';return `<select class="status-control cost-service-select" data-cost-service="${r.id}" aria-label="Coste servicio de ${esc(r.number)}"><option value="">Seleccionar coste…</option>${SERVICE_COST_OPTIONS.map(x=>`<option value="${esc(x)}" ${r.coste_servicio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
-function fromDb(r){const raw=r.observaciones||'';const m=raw.match(/(?:^|\r?\n|\\n)\[Ruta documental: ([^\r\n]*)\]$/);return {...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:m?.[1]||'',docUrl:r.documento_url||'',notes:m?raw.slice(0,m.index).trim():raw,created_by:r.creado_por,prepared_by:r.preparado_por,reviewed_by:r.revisado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}}
+function fromDb(r){const raw=r.observaciones||'';const m=raw.match(/(?:^|\r?\n|\\n)\[Ruta documental: ([^\r\n]*)\]$/);return {...r,number:r.referencia,status:r.estado,get company(){return currentCompany(this)},client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:m?.[1]||'',docUrl:r.documento_url||'',notes:m?raw.slice(0,m.index).trim():raw,created_by:r.creado_por,prepared_by:r.preparado_por,reviewed_by:r.revisado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}}
 function person(id){return id?(profiles[id]||'Nombre pendiente'):'—'}
 function commentMap(kind){return kind==='bulletin'?commentsByBulletin:kind==='auto'?commentsByAuto:commentsByExp}
 function readMarker(kind,id){const prefix=kind==='bulletin'?'bp-comments-seen':kind==='auto'?'bp-auto-comments-seen':'bp-exp-comments-seen';try{return Number(localStorage.getItem(`${prefix}:${user.id}:${id}`)||0)}catch{return 0}}
@@ -71,7 +71,23 @@ async function readComplete(table,columns='*',filter=q=>q){
 const byRecent=(a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''));
 // Never let a slower, older load overwrite an already applied snapshot.
 let loadRequestId=0,lastAppliedLoadId=0;
-let associatesError=null;
+let associatesError=null,associatesById=new Map(),associatesByName=new Map();
+const associateNameKey=value=>String(value??'').trim().toLowerCase();
+function setAssociates(rows){
+ associates=rows.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'','es'));
+ associatesById=new Map();associatesByName=new Map();
+ for(const associate of associates){
+  associatesById.set(associate.id,associate);
+  const name=associateNameKey(associate.nombre);
+  if(name)associatesByName.set(name,associatesByName.has(name)?null:associate);
+ }
+}
+function recordAssociate(row){
+ if(!row)return null;
+ if(Object.hasOwn(row,'asociado_id'))return associatesById.get(row.asociado_id)||null;
+ return associatesByName.get(associateNameKey(row.empresa))||null;
+}
+function currentCompany(row){return recordAssociate(row)?.nombre||row.empresa||'';}
 async function load(){
  const requestId=++loadRequestId;
  // El directorio de asociados se carga de forma independiente: un fallo suyo no
@@ -83,10 +99,10 @@ async function load(){
  ]);
  if(requestId<lastAppliedLoadId)return;
  lastAppliedLoadId=requestId;
- autoRecords=au.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));expRecords=ex.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,company:r.empresa||'',client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));
+ autoRecords=au.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,get company(){return currentCompany(this)},client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));expRecords=ex.sort(byRecent).map(r=>({...r,number:r.referencia,status:r.estado,get company(){return currentCompany(this)},client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:r.ruta_documental||'',docUrl:r.documento_url||'',notes:r.observaciones||'',created_by:r.creado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}));
  records=b.sort(byRecent).map(fromDb);profiles=Object.fromEntries(p.filter(x=>x.full_name).map(x=>[x.id,x.full_name]));
  if(a.error)associatesError=a.error;
- else{associates=a.rows.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'','es'));associatesError=null;}
+ else{setAssociates(a.rows);associatesError=null;}
  render();
  // Unread indicators do not block fetching or saving records.
  for(const kind of Object.keys(RELATED_TABLES))void refreshCommentMeta(kind);
@@ -615,10 +631,12 @@ function renderCompanies(){
  const focused=document.activeElement;
  const focusCardId=focused?.closest('#companyList .company-card')?.id;
  const focusSelector=focused?.matches('[data-edit-associate]')?'[data-edit-associate]':focused?.matches('[data-delete-associate]')?'[data-delete-associate]':'summary';
+ const bulletinCounts=new Map();
+ for(const row of records){const a=recordAssociate(row);if(a)bulletinCounts.set(a.id,(bulletinCounts.get(a.id)||0)+1);}
  const cards=associates.map(a=>{
   const name=a.nombre||'Asociado sin razón social';
   const cardId=`associate-${a.id}`;
-  const count=records.filter(r=>r.company.toLowerCase()===String(a.nombre||'').toLowerCase()).length;
+  const count=bulletinCounts.get(a.id)||0;
   const details=[['Código empresa',a.codigo_empresa],['CIF/NIF',a.cif_nif],['Dirección',a.direccion],['CP / Población',[a.cp,a.poblacion].filter(Boolean).join(' ')],['Comarca',a.comarca],['Provincia',a.provincia],['Teléfono',a.telefono_contacto],['Correo',a.correo_electronico],['Trabajadores',a.numero_trabajadores],['Fecha creación',a.fecha_creacion]];
   return `<details class="company-card" id="${esc(cardId)}"${openCards.has(cardId)?' open':''}>
    <summary class="company-summary"><span>${esc(name)}</span><svg class="company-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -637,7 +655,7 @@ async function retryAssociates(trigger){
  if(trigger)trigger.disabled=true;
  try{
   const rows=await readComplete('asociados');
-  associates=rows.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'','es'));
+  setAssociates(rows);
   associatesError=null;
   render();
   toast('Directorio de asociados actualizado.');
@@ -1166,7 +1184,7 @@ async function addDetailComment(kind,id){
   if(current())void openDetailSections(kind,id,true);
  }finally{send.disabled=false;}
 }
-async function login(e){e.preventDefault();const submit=$('loginSubmit');submit.disabled=true;submit.textContent='Accediendo…';try{const {data,error}=await sb.auth.signInWithPassword({email:$('authEmail').value,password:$('authPassword').value});if(error)throw error;user=data.user;associates=[];associatesError=null;await startApp()}catch(err){toast(err.message||'No se pudo iniciar sesión')}finally{submit.disabled=false;submit.innerHTML='<span aria-hidden="true">↪</span> Iniciar sesión'}}
+async function login(e){e.preventDefault();const submit=$('loginSubmit');submit.disabled=true;submit.textContent='Accediendo…';try{const {data,error}=await sb.auth.signInWithPassword({email:$('authEmail').value,password:$('authPassword').value});if(error)throw error;user=data.user;setAssociates([]);associatesError=null;await startApp()}catch(err){toast(err.message||'No se pudo iniciar sesión')}finally{submit.disabled=false;submit.innerHTML='<span aria-hidden="true">↪</span> Iniciar sesión'}}
 async function ensureWorkerProfile(){const {data:existing,error:readError}=await sb.from('profiles').select('id,full_name').eq('id',user.id).maybeSingle();if(readError)throw new Error(`No se pudo consultar tu perfil de trabajador: ${readError.message}. Ejecuta supabase/nombres_trabajadores.sql en Supabase.`);let fullName=(existing?.full_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim();if(!fullName){fullName=prompt('Escribe tu nombre y apellidos para que aparezcan en los boletines:','')?.trim()||'';}if(!fullName)throw new Error('No se ha guardado ningún nombre. Vuelve a iniciar sesión e introduce tu nombre y apellidos.');const {error:metaError}=await sb.auth.updateUser({data:{full_name:fullName}});if(metaError)throw new Error(`No se pudo guardar tu nombre en la cuenta: ${metaError.message}`);const {error:saveError}=await sb.from('profiles').upsert({id:user.id,full_name:fullName},{onConflict:'id'});if(saveError)throw new Error(`No se pudo guardar tu nombre en el directorio de trabajadores: ${saveError.message}. Abre Supabase y ejecuta supabase/nombres_trabajadores.sql.`);profiles[user.id]=fullName;return fullName}
 
 function renderDailyMotivation(){
@@ -1472,7 +1490,6 @@ function installDocumentationHandoff(){
  const el=id=>document.getElementById(`documentation${id}`);
  const form=dialog.querySelector('form');
  let current=null;
- const normalize=s=>String(s||'').trim().toLowerCase();
  const tell=(value='')=>{el('Status').textContent=value;el('Status').hidden=!value;};
  async function pendingDocumentation(recordId){
   const {data,error}=await sb.from('documentacion_boletines').select(CHECK_FIELDS).eq('boletin_id',recordId).maybeSingle();
@@ -1483,7 +1500,7 @@ function installDocumentationHandoff(){
  const bind=()=>{
   if(!user||!current||current.userId!==user.id)return null;
   const row=moduleRecord(current.kind,current.recordId);
-  if(!row||row.number!==current.ref||row.company!==current.company)return null;
+  if(!row||row.number!==current.ref||row.company!==current.company||row.asociado_id!==current.linkId)return null;
   const a=lookup(current.associateId),addresses=a?splitEmailList(a.correo_electronico).valid:[];
   if(!a||!addresses.length||a.correo_electronico!==current.rawEmail||a.nombre!==current.name||a.codigo_empresa!==current.code)return null;
   return {a,addresses};
@@ -1514,7 +1531,8 @@ function installDocumentationHandoff(){
  function renderOptions(){
   const terms=searchTerms(el('Filter').value),selected=el('Associate').value;
   el('Associate').replaceChildren(new Option('Elige un asociado',''));
-  const matches=associates.filter(a=>terms.length ? matchSearch(terms,[a.nombre,a.codigo_empresa]) : normalize(a.nombre)===normalize(current.company));
+  const linked=recordAssociate(moduleRecord(current.kind,current.recordId));
+  const matches=terms.length?associates.filter(a=>matchSearch(terms,[a.nombre,a.codigo_empresa])):linked?[linked]:[];
   for(const a of matches.slice(0,35)){
    const addresses=splitEmailList(a.correo_electronico).valid;
    const note=addresses.length>1?`${addresses.length} correos`:addresses[0]||'Sin correo válido';
@@ -1560,11 +1578,11 @@ function installDocumentationHandoff(){
   if(!user||dialog.open||!Object.hasOwn(documentationKinds,kind))return;
   const row=moduleRecord(kind,recordId);
   if(!row)return;
-  const session=current={kind,recordId,userId:user.id,ref:row.number,company:row.company,drafted:false,trigger,associateId:null,loading:kind==='bulletin',edited:false};
+  const session=current={kind,recordId,userId:user.id,ref:row.number,company:row.company,linkId:row.asociado_id,drafted:false,trigger,associateId:null,loading:kind==='bulletin',edited:false};
   form.reset();tell();
   el('Draft').hidden=true;el('Back').hidden=true;el('Change').hidden=true;el('RecipientStep').hidden=false;el('WriteStep').hidden=false;
   el('Record').textContent=[row.number,row.company].filter(Boolean).join(' · ');
-  el('MatchHint').textContent='La ficha guarda el nombre del asociado. Selecciona y comprueba el correo antes de abrir tu app.';
+  el('MatchHint').textContent='Selecciona y comprueba el correo del asociado antes de abrir tu app. Si no aparece, búscalo por nombre o código.';
   el('Associate').replaceChildren();selectRecipient(null);
   renderOptions();
   dialog.showModal();el('Associate').focus();

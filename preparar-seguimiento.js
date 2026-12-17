@@ -1,8 +1,7 @@
-/* Candidate: follow-up only inside the existing Preparar list. */
+/* Follow-up in the existing Preparar and Falta documentación lists. */
 (() => {
  'use strict';
  const docs=new Map([['croquis','Croquis'],['referencia_catastral','Referencia catastral'],['esquema_o_foto_cuadro','Esquema o foto del cuadro eléctrico'],['factura_luz','Factura de la luz']]);
- const stage='1. Preparar';
  const madrid=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/Madrid'});
  const es=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',timeZone:'UTC'});
  const today=()=>madrid.format(new Date());
@@ -69,11 +68,11 @@
      error.textContent='No se guardó el seguimiento. Comprueba que el documento siga pendiente e inténtalo de nuevo.';error.hidden=false;
    }finally {b.busy=false;fields.forEach(x=>x.disabled=false);}
  }
- function summarize(cell, key, reference, items){
+ function summarize(cell, key, reference, items, stage){
    const row=cell.closest('tr');row.dataset.bpFollowupReady='no';
    const summary=el('div','bp-followup-cell');cell.append(summary);
    if(!items.length){summary.append(el('span','bp-fu-note','Documentación sin comprobar'));return;}
-   if(items.length===4&&items.every(x=>x.estado==='recibido')){summary.append(el('strong','bp-fu-done','Documentación revisada'));summary.append(el('span','bp-fu-note','Listo para CIEBT'));return;}
+   if(items.length===4&&items.every(x=>x.estado==='recibido')){summary.append(el('strong','bp-fu-done','Documentación revisada'));if(stage==='1. Preparar')summary.append(el('span','bp-fu-note','Listo para CIEBT'));return;}
    const now=today();
    const order=item=>item.revisar_el&&item.revisar_el<=now?0:item.enviado_el?1:2;
    const pending=items.filter(x=>x.estado==='pendiente').sort((a,b)=>order(a)-order(b)||String(a.revisar_el||'9999').localeCompare(String(b.revisar_el||'9999')));
@@ -96,12 +95,14 @@
  }
  async function render(ctx){
    const ticket=++generation;
-   const sameUser=session?.userId===ctx?.userId;session=ctx;
-   if(!sameUser||!ctx?.active){clearFilter();filter.hidden=true;feedback.hidden=true;changed=null;if(panel?.open)panel.close();}
-   if(!ctx?.active||!ctx.userId)return;
+   // A tab can still have the previous app.js in its browser cache.
+   if(ctx?.active&&ctx.stage===undefined)ctx={...ctx,stage:'1. Preparar'};
+   const sameView=session?.userId===ctx?.userId&&session?.stage===ctx?.stage;session=ctx;
+   if(!sameView||!ctx?.stage){clearFilter();filter.hidden=true;feedback.hidden=true;changed=null;if(panel?.open)panel.close();}
+   if(!ctx?.stage||!ctx.userId)return;
    const list=document.querySelector('#listView');if(!list)return;
    if(!filter.isConnected){list.querySelector('.filter-clear')?.before(filter);list.querySelector('.filters')?.after(feedback);}
-   const cells=[...list.querySelectorAll('#allRows .record-ref-link[data-detail]')].filter(btn=>btn.closest('tr').querySelector('.status-control')?.value===stage);
+   const cells=[...list.querySelectorAll('#allRows .record-ref-link[data-detail]')].filter(btn=>btn.closest('tr').querySelector('.status-control')?.value===ctx.stage);
    if(allowedKey!==ctx.userId){allowedKey=ctx.userId;allowedPromise=null;}
    try{
      allowedPromise??=Promise.resolve(ctx.client.rpc('bp_seguimiento_disponible')).then(r=>{if(r.error)throw r.error;return r.data===true;}).catch(err=>{allowedPromise=null;throw err;});
@@ -116,8 +117,8 @@
        for(const item of data||[]){if(!docs.has(item.documento))continue;if(!records.has(item.boletin_id))records.set(item.boletin_id,[]);records.get(item.boletin_id).push(item);}
      }
      if(ticket!==generation)return;
-     for(const btn of cells){const cell=btn.closest('td');cell.querySelector('.bp-followup-cell')?.remove();summarize(cell,btn.dataset.detail,btn.textContent.trim(),records.get(btn.dataset.detail)||[]);}
-     if(changed){feedback.hidden=false;feedback.textContent=`Seguimiento guardado para ${changed}. El boletín sigue en «Preparar».`;changed=null;}
+     for(const btn of cells){const cell=btn.closest('td');cell.querySelector('.bp-followup-cell')?.remove();summarize(cell,btn.dataset.detail,btn.textContent.trim(),records.get(btn.dataset.detail)||[],ctx.stage);}
+     if(changed){feedback.hidden=false;feedback.textContent=`Seguimiento guardado para ${changed}. El estado del boletín no se ha cambiado.`;changed=null;}
      else if(feedback.textContent==='No se pudo consultar el seguimiento de documentación.'){feedback.hidden=true;feedback.textContent='';}
      filter.hidden=false;applyFilter();
    }catch{
@@ -126,6 +127,6 @@
      for(const row of list.querySelectorAll('#allRows tr[data-bp-followup-ready]')){row.hidden=false;row.querySelector('.bp-followup-cell')?.remove();}
    }
  }
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.active){allowedPromise=null;render(session);}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.stage){allowedPromise=null;render(session);}});
  window.BPPreparar={render};
 })();

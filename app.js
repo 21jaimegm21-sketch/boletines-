@@ -92,12 +92,13 @@ let sb=null,user=null,records=[],profiles={},associates=[],view='panel',channel=
 const toast=m=>{const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),3500)};
 $('today').textContent=new Date().toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 function configured(){const c=window.BOLETINES_CONFIG;return !!(c?.SUPABASE_URL?.startsWith('https://')&&c.SUPABASE_ANON_KEY&&!c.SUPABASE_ANON_KEY.includes('TU-CLAVE'))}
+function bulletinLabel(r){return r?.client||r?.company||'Boletín'}
 function pill(s){return `<span class="pill" data-status="${esc(s)}">${esc(s)}</span>`}
 function statusColorValue(status,states,colors){const i=states.indexOf(status);return colors[i>=0?i%colors.length:0]||'#64748b'}
 function moduleStatusLabel(status,color,control){return `<div class="module-row-status" style="--module-state:${color}"><span class="status-value" aria-hidden="true">${esc(status)}</span>${control}</div>`}
-function statusControl(r,wrapped=false){const color=statusColorValue(r.status,STATUSES,STATUS_COLORS);const control=`<select class="status-control state-colored" style="--state-color:${color}" data-status-color="${color}" data-status-change="${r.id}" aria-label="Cambiar estado de ${esc(r.number)}">${STATUSES.map(s=>`<option value="${esc(s)}" ${r.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`;return wrapped?moduleStatusLabel(r.status,color,control):control}
+function statusControl(r,wrapped=false){const color=statusColorValue(r.status,STATUSES,STATUS_COLORS);const control=`<select class="status-control state-colored" style="--state-color:${color}" data-status-color="${color}" data-status-change="${r.id}" aria-label="Cambiar estado de ${esc(bulletinLabel(r))}">${STATUSES.map(s=>`<option value="${esc(s)}" ${r.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`;return wrapped?moduleStatusLabel(r.status,color,control):control}
 const SERVICE_COST_OPTIONS=["BTPROYECTO Tramitación inst. BT con proyecto (no incluido)", "C01 Baja instalación", "C01 Cambio de titular instalacion", "C01 Modificación de CUPS", "C01 Modificación de registro previo", "EDIF parte fija", "EDIF 3-5 Hasta 5 viviendas (precio por vivienda)", "EDIF6… A partir de la 6 vivienda (precio por vivienda)", "EDIFME 3-5 Hasta 5 viviendas (precio por vivienda)", "EDIFME6… A partir de la 6 vivienda (precio por vivienda)", "EDIFMEMO Parte fija", "I01 Sin preparación de memoria", "M02 Con preparación de memoria", "NO FACTURAR"];
-function serviceCostControl(r){if(!['6. Facturación','7. Finalizados'].includes(r.status))return '<span class="muted-cell">—</span>';return `<select class="status-control cost-service-select" data-cost-service="${r.id}" aria-label="Coste servicio de ${esc(r.number)}"><option value="">Seleccionar coste…</option>${SERVICE_COST_OPTIONS.map(x=>`<option value="${esc(x)}" ${r.coste_servicio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
+function serviceCostControl(r){if(!['6. Facturación','7. Finalizados'].includes(r.status))return '<span class="muted-cell">—</span>';return `<select class="status-control cost-service-select" data-cost-service="${r.id}" aria-label="Coste servicio de ${esc(bulletinLabel(r))}"><option value="">Seleccionar coste…</option>${SERVICE_COST_OPTIONS.map(x=>`<option value="${esc(x)}" ${r.coste_servicio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
 function fromDb(r){const raw=r.observaciones||'';const m=raw.match(/(?:^|\r?\n|\\n)\[Ruta documental: ([^\r\n]*)\]$/);return {...r,number:r.referencia,status:r.estado,get company(){return currentCompany(this)},client:r.cliente||'',type:r.tipo_instalacion||'',date:r.fecha||'',address:r.direccion_instalacion||'',folder:m?.[1]||'',docUrl:r.documento_url||'',notes:m?raw.slice(0,m.index).trim():raw,created_by:r.creado_por,prepared_by:r.preparado_por,reviewed_by:r.revisado_por,updated:r.updated_at?new Date(r.updated_at).toLocaleString('es-ES'):''}}
 function person(id){return id?(profiles[id]||'Nombre pendiente'):'—'}
 function commentMap(kind){return kind==='bulletin'?commentsByBulletin:kind==='auto'?commentsByAuto:commentsByExp}
@@ -200,7 +201,28 @@ function renderAnalytics(){const billableBulletins=records.filter(r=>Boolean(r.f
 function renderStats(){const counts=countsByStatus(),active=records.filter(r=>r.status!=='7. Finalizados').length;const cards=[['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".28" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="7" y="8" width="10" height="1.9" rx=".95"/><rect x="7" y="11.8" width="10" height="1.9" rx=".95"/><rect x="7" y="15.6" width="6.5" height="1.9" rx=".95"/></svg>','Total boletines',records.length,'Expedientes compartidos','blue'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>','En gestión',active,'Pendientes de completar o tramitar','amber'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>','En facturación',counts[6],'Pendientes de facturar','teal'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".28" d="M5.5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9z"/><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><rect x="10" y="12" width="4" height="1.9" rx=".95"/></svg>','Finalizados',counts[7],'Boletines finalizados','violet']];$('stats').innerHTML=cards.map(([ic,l,n,sub,color])=>`<article class="stat"><span class="stat-icon ${color}">${ic}</span><div class="stat-copy"><div class="label">${l}</div><div class="num">${n}</div><div class="sub">${sub}</div></div></article>`).join('')}
 function renderStatus(){const counts=countsByStatus(),total=records.length;let start=0;const parts=counts.map((n,i)=>{const from=total?start/total*100:0;start+=n;return `${STATUS_COLORS[i]} ${from}% ${total?start/total*100:0}%`});$('statusDonut').style.background=total?`conic-gradient(${parts.join(',')})`:'conic-gradient(#e9eef4 0 100%)';$('donutTotal').textContent=total;$('statusLegend').innerHTML=STATUSES.map((s,i)=>`<button class="legend-item" data-status-pick="${esc(s)}"><span class="legend-dot" style="background:${STATUS_COLORS[i]}"></span><span>${esc(s)}</span><strong class="legend-count">${counts[i]}</strong></button>`).join('')}
 
-function chatButton(kind,r){const comments=commentMap(kind)[r.id]||[];const has=comments.length>0;const unread=unreadFor(kind,r.id);return `<button type="button" class="row-chat-button ${has?'has-comments':''} ${unread?'has-unread':''}" data-chat-open="${kind}" data-record-id="${r.id}" title="${comments.length?comments.length+' comentario(s)':'Abrir chat'}" aria-label="Abrir chat de ${esc(r.number||r.client||'registro')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.4A2.5 2.5 0 0 1 4 14.5z"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg>${unread?`<i>${unread>9?'9+':unread}</i>`:''}</button>`}
+function chatButton(kind,r){const comments=commentMap(kind)[r.id]||[];const has=comments.length>0;const unread=unreadFor(kind,r.id);return `<button type="button" class="row-chat-button ${has?'has-comments':''} ${unread?'has-unread':''}" data-chat-open="${kind}" data-record-id="${r.id}" title="${comments.length?comments.length+' comentario(s)':'Abrir chat'}" aria-label="Abrir chat de ${esc(kind==='bulletin'?bulletinLabel(r):r.number||r.client||'registro')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.4A2.5 2.5 0 0 1 4 14.5z"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg>${unread?`<i>${unread>9?'9+':unread}</i>`:''}</button>`}
+function primaryRecordHeader(kind){return kind==='bulletin'?'<th class="mtd-col" scope="col">MTD y esquema</th>':'<th class="ref-col" scope="col">Referencia</th>'}
+function primaryRecordCell(kind,r){
+ if(kind!=='bulletin')return recordRefCell(kind,r);
+ return `<td class="mtd-col"><button type="button" class="row-mtd" data-mtd-record="${esc(r.id)}" data-mtd-label="${esc(bulletinLabel(r))}" aria-label="Crear MTD y esquema: ${esc(bulletinLabel(r))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" opacity=".22" d="M5 3h10l4 4v14H5z"/><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></svg>Crear MTD y esquema</button></td>`;
+}
+let openingRowMtd=false;
+async function openRowMtd(button){
+ const id=button.dataset.mtdRecord,currentUser=user?.id;
+ const current=()=>currentUser&&user?.id===currentUser&&view==='boletines'&&moduleRecord('bulletin',id)&&$('allRows').querySelector(`[data-mtd-record="${CSS.escape(id)}"]`);
+ if(!sb||!current()||openingRowMtd)return;
+ openingRowMtd=true;button.setAttribute('aria-busy','true');
+ try{
+  const {data,error}=await sb.rpc('mtd_pack_permiso',{p_accion:'editar'});
+  if(!current())return;
+  if(error)throw error;
+  if(data!==true){toast('Tu cuenta no tiene permiso para crear una memoria MTD.');return;}
+  const {openPack}=await import('./mtd-pack.mjs?v=1');
+  if(current())await openPack({sb,recordId:id,styleEligible:false});
+ }catch{if(current())toast('No se ha podido abrir la memoria MTD.');}
+ finally{openingRowMtd=false;button.removeAttribute('aria-busy');}
+}
 function recordRefCell(kind,r){const attr=kind==='bulletin'?'data-detail':kind==='auto'?'data-auto-detail':'data-exp-detail';const label=esc(r.number||'la ficha');return `<td class="ref-col"><button type="button" class="record-ref-link" ${attr}="${esc(r.id)}" title="Ver ficha de ${label}" aria-label="Ver ficha de ${label}">${esc(r.number||'—')}</button></td>`}
 function moduleActionCell(r,kind){
  const detailAttr=kind==='auto'?'data-auto-detail':'data-exp-detail';
@@ -209,8 +231,8 @@ function moduleActionCell(r,kind){
  return `<div class="record-actions"><button type="button" class="icon-action icon-view" ${detailAttr}="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" ${editAttr}="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19z"/><path d="M14.8 6.2l3 3-1.7 1.7-3-3z"/></svg></button><button type="button" class="icon-action icon-delete" ${deleteAttr}="${r.id}" data-delete-label="${esc(r.number)}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M5 6l1 14a1.5 1.5 0 0 0 1.5 1.4h9A1.5 1.5 0 0 0 18 20l1-14z"/><rect x="3.2" y="5.1" width="17.6" height="1.9" rx=".95"/><path d="M8.5 6V4.6A1.6 1.6 0 0 1 10.1 3h3.8a1.6 1.6 0 0 1 1.6 1.6V6h-1.9V4.9h-3.2V6z"/></svg></button></div>`;
 }
 
-function actionCell(r){return `<div class="record-actions"><button type="button" class="icon-action icon-view" data-detail="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" data-edit="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19z"/><path d="M14.8 6.2l3 3-1.7 1.7-3-3z"/></svg></button><button type="button" class="icon-action icon-delete" data-delete-bulletin="${r.id}" data-delete-label="${esc(r.number)}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M5 6l1 14a1.5 1.5 0 0 0 1.5 1.4h9A1.5 1.5 0 0 0 18 20l1-14z"/><rect x="3.2" y="5.1" width="17.6" height="1.9" rx=".95"/><path d="M8.5 6V4.6A1.6 1.6 0 0 1 10.1 3h3.8a1.6 1.6 0 0 1 1.6 1.6V6h-1.9V4.9h-3.2V6z"/></svg></button></div>`}
-function rowRecent(r){return `<tr><td><b>${esc(r.number)}</b>${commentUnreadBadge('bulletin',r.id)}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
+function actionCell(r){return `<div class="record-actions"><button type="button" class="icon-action icon-view" data-detail="${r.id}" title="Ver seguimiento" aria-label="Ver seguimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="icon-action icon-edit" data-edit="${r.id}" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19z"/><path d="M14.8 6.2l3 3-1.7 1.7-3-3z"/></svg></button><button type="button" class="icon-action icon-delete" data-delete-bulletin="${r.id}" data-delete-label="${esc(bulletinLabel(r))}" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".28" d="M5 6l1 14a1.5 1.5 0 0 0 1.5 1.4h9A1.5 1.5 0 0 0 18 20l1-14z"/><rect x="3.2" y="5.1" width="17.6" height="1.9" rx=".95"/><path d="M8.5 6V4.6A1.6 1.6 0 0 1 10.1 3h3.8a1.6 1.6 0 0 1 1.6 1.6V6h-1.9V4.9h-3.2V6z"/></svg></button></div>`}
+function rowRecent(r){return `<tr><td><b>${esc(bulletinLabel(r))}</b>${commentUnreadBadge('bulletin',r.id)}</td><td>${esc(r.company)}<br><span class="muted-cell">${esc(r.client)}</span></td><td>${esc(r.type||'—')}</td><td>${statusControl(r)}</td><td>${billingDateControl(r.id,r.fecha_facturacion,'bulletin')}</td><td>${serviceCostControl(r)}</td><td>${esc(r.updated||'—')}</td><td>${esc(person(r.created_by))}</td><td>${actionCell(r)}</td></tr>`}
 const normalizeSearch=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const searchTerms=query=>normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
 function matchSearch(terms,fields){
@@ -240,7 +262,7 @@ function globalSearchGroups(query){
   const fileFields=r=>[r.number,r.company,r.client,r.address,r.type,r.peticion];
   const fileMeta=r=>[r.client,r.company,r.status,r.peticion?`Petición: ${r.peticion}`:''];
   const modules=[
-    {view:'boletines',title:'Boletines',rows:records,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openDetail},
+    {view:'boletines',title:'Boletines',rows:records,fields:r=>fileFields(r).slice(1),name:bulletinLabel,meta:r=>[r.company===bulletinLabel(r)?'':r.company,r.status,r.peticion?`Petición: ${r.peticion}`:''],open:openDetail},
     {view:'expedientes',title:'Expedientes',rows:expRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openExpDetail},
     {view:'autoconsumos',title:'Autoconsumos',rows:autoRecords,fields:fileFields,name:r=>r.number,meta:fileMeta,open:openAutoDetail},
     {view:'empresas',title:'Asociados',rows:associates,fields:r=>[r.nombre,r.codigo_empresa,r.cif_nif,r.direccion,r.cp,r.poblacion],name:r=>r.nombre,meta:r=>[r.codigo_empresa,r.poblacion],open:showAssociateResult}
@@ -326,7 +348,7 @@ function listRecords(kind){return kind==='bulletin'?records:kind==='auto'?autoRe
 function listStatus(kind){return kind==='bulletin'?selectedStatus:kind==='auto'?selectedAutoStatus:selectedExpStatus}
 function matchingListRecords(kind){
  const terms=searchTerms($(MODULE_LISTS[kind].search).value),status=listStatus(kind);
- return listRecords(kind).filter(r=>(!status||r.status===status)&&matchSearch(terms,[r.number,r.company,r.client,r.address,r.type,r.peticion]));
+ return listRecords(kind).filter(r=>(!status||r.status===status)&&matchSearch(terms,[kind==='bulletin'?'':r.number,r.company,r.client,r.address,r.type,r.peticion]));
 }
 function renderListEmpty(kind,count){
  const section=$(MODULE_LISTS[kind].section),empty=$(kind+'ListEmpty'),text=count?'':MODULE_LISTS[kind].message;
@@ -461,7 +483,7 @@ function openDateEditor(button){
  const initial=billing?billingDay(record[field]):String(record[field]||'').slice(0,10);
  dateEdit={record:{...record},kind,field,billing,initial};
  $('inlineDateTitle').textContent=billing?'Fecha de facturación':'Fecha de tramitación';
- $('inlineDateReference').textContent=record.number||'';
+ $('inlineDateReference').textContent=kind==='bulletin'?bulletinLabel(record):record.number||'';
  $('inlineDateValue').value=initial;
  $('inlineDateRemove').hidden=!record[field];
  $('inlineDateStatus').textContent='';
@@ -508,18 +530,18 @@ function replaceInlineRows(body,html){
  const active=document.activeElement;
  let target=null;
  if(body.contains(active)){
-  const cell=active.closest('td'),ref=cell?.parentElement.querySelector('.record-ref-link');
-  const module=['data-detail','data-auto-detail','data-exp-detail'].find(key=>ref?.hasAttribute(key));
+  const cell=active.closest('td'),ref=cell?.parentElement.querySelector('[data-mtd-record],.record-ref-link');
+  const module=['data-mtd-record','data-detail','data-auto-detail','data-exp-detail'].find(key=>ref?.hasAttribute(key));
   if(module)target={module,id:ref.getAttribute(module),column:cell.cellIndex,tag:active.tagName,
    attrs:active.getAttributeNames().filter(key=>key.startsWith('data-')&&key!=='data-confirmed-base'),active};
  }
  body.innerHTML=html;
  if(!target)return;
  const {module,id,column,tag,attrs}=target;
- const row=body.querySelector(`.record-ref-link[${module}="${CSS.escape(id)}"]`)?.closest('tr');
+ const anchor=body.querySelector(`[${module}="${CSS.escape(id)}"]`),row=anchor?.closest('tr');
  const cell=row?.cells[column];
  const same=cell&&[...cell.querySelectorAll(tag)].find(el=>attrs.length&&attrs.every(key=>el.getAttribute(key)===target.active.getAttribute(key)));
- (same||cell?.querySelector(INLINE_TEXT)||row?.querySelector('.record-ref-link'))?.focus({preventScroll:true});
+ (same||cell?.querySelector(INLINE_TEXT)||anchor)?.focus({preventScroll:true});
 }
 function renderInlineModule(kind){
  if(view!==inlineViewByKind[kind])return;
@@ -591,13 +613,13 @@ function inlineTextAction(button){
 
 function associateEmailCell(kind,r,badge=''){
  const name=r.company||'—';
- return `<div class="row-associate-email"><span class="row-associate-name">${esc(name)}${badge}</span><button type="button" class="row-email-button" data-record-email="${kind}" data-record-id="${esc(r.id)}" aria-label="Escribir correo: ${esc(r.company||r.number||'asociado')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect opacity=".28" x="3" y="5" width="18" height="14" rx="2"/><path d="M12 13 3.4 6.9A2 2 0 0 1 5 6h14a2 2 0 0 1 1.6.9z"/></svg><span>Escribir correo</span></button></div>`;
+ return `<div class="row-associate-email"><span class="row-associate-name">${esc(name)}${badge}</span><button type="button" class="row-email-button" data-record-email="${kind}" data-record-id="${esc(r.id)}" aria-label="Escribir correo: ${esc(r.company||(kind==='bulletin'?bulletinLabel(r):r.number)||'asociado')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect opacity=".28" x="3" y="5" width="18" height="14" rx="2"/><path d="M12 13 3.4 6.9A2 2 0 0 1 5 6h14a2 2 0 0 1 1.6.9z"/></svg><span>Escribir correo</span></button></div>`;
 }
 function finalizedStatusFor(kind){return kind==='bulletin'?'7. Finalizados':kind==='auto'?'6. Finalizados':'9. Finalizado'}
 function isFinalizedMode(kind){const value=kind==='bulletin'?(selectedStatus):kind==='auto'?(selectedAutoStatus):(selectedExpStatus);return value===finalizedStatusFor(kind)}
 function facturadoControl(kind,id,value){const v=value||'pending';return `<select class="facturado-select facturado-${v}" data-facturado="${kind}" data-record-id="${id}" aria-label="¿Facturado?"><option value="yes" ${v==='yes'?'selected':''}>✓ Sí</option><option value="no" ${v==='no'?'selected':''}>✕ No</option><option value="na" ${v==='na'?'selected':''}>— No aplica</option><option value="pending" ${v==='pending'?'selected':''}>? Pendiente</option></select>`}
-function finalizedHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Nombre cliente</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Estado</th><th>Coste servicio</th><th>¿Facturado?</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-function finalizedRow(r,kind){const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr>${recordRefCell(kind,r)}<td class="chat-col">${chatButton(kind,r)}</td><td>${esc(r.client||'—')}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingStatusControl(r,kind)}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${facturadoControl(kind,r.id,r.facturado)}</td><td>${action}</td></tr>`}
+function finalizedHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML=primaryRecordHeader(kind)+'<th class="chat-col">Chat</th><th>Nombre cliente</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Estado</th><th>Coste servicio</th><th>¿Facturado?</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
+function finalizedRow(r,kind){const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr>${primaryRecordCell(kind,r)}<td class="chat-col">${chatButton(kind,r)}</td><td>${esc(r.client||'—')}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingStatusControl(r,kind)}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${facturadoControl(kind,r.id,r.facturado)}</td><td>${action}</td></tr>`}
 
 const madridDayFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
 function billingDay(value){
@@ -637,8 +659,8 @@ function billingTextField(kind,id,field,value,placeholder){return inlineTextCont
 function billingSentControl(kind,id,value){const yes=value===true||value==='true';return `<select class="billing-sent-select ${yes?'is-sent':'is-not-sent'}" data-billing-sent="${kind}" data-record-id="${id}" aria-label="¿Enviado?"><option value="false" ${!yes?'selected':''}>✕ No</option><option value="true" ${yes?'selected':''}>✓ Sí</option></select>`}
 const AUTO_SERVICE_COST_OPTIONS=["AUTO 01 sin preparación de memoria","AUTO 02 con preparación de memoria","AUTO 03 con preparación de memoria + memoria modificación BT","AUTOCOLCON con preparación de memoria instalación colectiva","AUTOCOLSIN sin preparación memoria instalación colectiva","NO FACTURAR"];
 function billingCostControl(kind,id,value){const options=kind==='auto'?AUTO_SERVICE_COST_OPTIONS:SERVICE_COST_OPTIONS;return `<select class="billing-cost-select" data-billing-cost="${kind}" data-record-id="${id}" aria-label="Coste servicio"><option value="">Seleccionar coste…</option>${options.map(x=>`<option value="${esc(x)}" ${value===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
-function billingHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Coste servicio</th><th>Notas</th><th>Estado</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-function billingRow(r,kind){const createdBy=person(r.created_by)||'No registrado';const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr>${recordRefCell(kind,r)}<td class="chat-col">${chatButton(kind,r)}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${billingTextField(kind,r.id,'notas_facturacion',r.notas_facturacion,'Escribir notas…')}</td><td>${billingStatusControl(r,kind)}</td><td>${esc(createdBy)}</td><td>${action}</td></tr>`}
+function billingHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML=primaryRecordHeader(kind)+'<th class="chat-col">Chat</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Coste servicio</th><th>Notas</th><th>Estado</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
+function billingRow(r,kind){const createdBy=person(r.created_by)||'No registrado';const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr>${primaryRecordCell(kind,r)}<td class="chat-col">${chatButton(kind,r)}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${billingTextField(kind,r.id,'notas_facturacion',r.notas_facturacion,'Escribir notas…')}</td><td>${billingStatusControl(r,kind)}</td><td>${esc(createdBy)}</td><td>${action}</td></tr>`}
 function resetBillingSelect(control,field,value){
  if(!control.isConnected)return;
  if(field==='enviado'){
@@ -674,7 +696,7 @@ function setupResizableColumns(root){
  let saved={};try{saved=JSON.parse(localStorage.getItem(resizeStorageKey())||'{}')}catch{}
  headers.forEach((th,index)=>{
    const key='ref-v1:'+resizeTableKey(root,th,index);
-   const width=saved[key] ?? (index>0&&headers[0]?.classList.contains('ref-col')?saved[resizeTableKey(root,th,index-1)]:undefined);
+   const width=saved[key] ?? (index>0&&headers[0]?.matches('.ref-col,.mtd-col')?saved[resizeTableKey(root,th,index-1)]:undefined);
    if(width){th.style.width=`${width}px`;applyColumnWidth(table,index,width)}
    if(th.querySelector('.column-resize-handle'))return;
    th.classList.add('resizable-column');
@@ -712,9 +734,9 @@ function applyColumnWidth(table,index,width){
 function workflowHeader(kind){syncBillingExportButton(kind);
  const section=$(kind==='bulletin'?'listView':kind==='auto'?'autoconsumosView':'expedientesView');
  section.classList.toggle('module-special',isFinalizedMode(kind)||isBillingMode(kind));
- requestAnimationFrame(()=>updateModuleOverflow(section));if(isFinalizedMode(kind)){finalizedHeader(kind);return}if(isBillingMode(kind)){billingHeader(kind);return}const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>Empresa instaladora</th><th>Cliente</th><th>Estado</th><th>Fecha creación</th><th>Petición</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-function renderTables(){if(deferInlineTable('bulletin'))return;syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');replaceInlineRows($('allRows'),rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join(''));renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar',stage:view==='boletines'&&followupStage(selectedStatus)?selectedStatus:null});}
-async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
+ requestAnimationFrame(()=>updateModuleOverflow(section));if(isFinalizedMode(kind)){finalizedHeader(kind);return}if(isBillingMode(kind)){billingHeader(kind);return}const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML=primaryRecordHeader(kind)+'<th class="chat-col">Chat</th><th>Fecha tramitación</th><th>Empresa instaladora</th><th>Cliente</th><th>Estado</th><th>Fecha creación</th><th>Petición</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
+function renderTables(){if(deferInlineTable('bulletin'))return;syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');replaceInlineRows($('allRows'),rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${primaryRecordCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join(''));renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar',stage:view==='boletines'&&followupStage(selectedStatus)?selectedStatus:null});}
+async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(bulletinLabel(r))}${r?.company&&r.company!==bulletinLabel(r)?' · '+esc(r.company):''}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
 function renderCompanies(){
  const list=$('companyList');
  const openCards=new Set(Array.from(list.querySelectorAll('.company-card[open]'),card=>card.id));
@@ -859,9 +881,9 @@ function syncModuleSidebar(viewName){
  }
 }
 function show(v){const changed=view!==v;view=v;if(changed){updateHeaderSearchScope();syncModuleSidebar(v);}$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':v==='chat'?'Chat':v==='news'?'Novedades eléctricas':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';$('chatView').hidden=v!=='chat';$('newsView').hidden=v!=='news';if(v==='news')window.BPNews?.onShow();document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}else window.BPPreparar?.render(null);if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}if(changed&&v==='panel')refreshDashboard();if(v==='chat'&&window.BPChat)window.BPChat.onShow();window.scrollTo({top:0,behavior:'smooth'})}
-function openRecord(id){const r=records.find(x=>x.id===id);resetRecordSaveControls('boletinForm');$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';$('saveBulletinAndReview').hidden=Boolean(r);$('saveBulletin').classList.toggle('primary',Boolean(r));$('saveBulletin').classList.toggle('secondary',!r);for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;hideBillingDateError(billingDate);rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
+function openRecord(id){const r=records.find(x=>x.id===id);resetRecordSaveControls('boletinForm');$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';$('saveBulletinAndReview').hidden=Boolean(r);$('saveBulletin').classList.toggle('primary',Boolean(r));$('saveBulletin').classList.toggle('secondary',!r);for(const [k,id2] of Object.entries({status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;hideBillingDateError(billingDate);rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
 function bulletinNotes(){const notes=$('notes').value.trim(),folder=$('folder').value.trim();return (notes+(folder?(notes?'\n':'')+`[Ruta documental: ${folder}]`:''))||null}
-function bulletinFormPayload(){return {referencia:$('number').value.trim(),estado:$('status').value,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:bulletinNotes()}}
+function bulletinFormPayload(){return {estado:$('status').value,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:bulletinNotes()}}
 async function saveBulletin(e){
  e.preventDefault();
  const submit=$('saveBulletin'),reviewSubmit=$('saveBulletinAndReview');
@@ -869,7 +891,7 @@ async function saveBulletin(e){
  const id=$('recordId').value,status=$('status').value;
  const reviewAfterSave=!id&&e.submitter===reviewSubmit;
  clearSaveError('boletinForm');
- if(!validateRequiredText($('boletinForm'))||!warnDuplicateReference('bulletin','number',id))return;
+ if(!validateRequiredText($('boletinForm')))return;
  const operation=beginRecordSave('boletinForm','boletinDialog');
  try{
   const {record:old,patch}=changedFormFields('boletinForm',id,bulletinFormPayload());
@@ -1202,7 +1224,7 @@ async function openChat(kind,id,trigger){
  const record=currentChatRecord();if(!record){closeChat();return;}
  chatTrigger=trigger;chatRows=null;chatLoadError=false;
  $('chatPanelTitle').textContent=kind==='bulletin'?'Boletines':kind==='auto'?'Autoconsumos':'Expedientes';
- $('chatRecordSubtitle').textContent=`${record.number||record.client||'Registro'} · ${record.client||record.company||''}`;
+ $('chatRecordSubtitle').textContent=kind==='bulletin'?[bulletinLabel(record),record.company].filter((value,index,all)=>value&&all.indexOf(value)===index).join(' · '):`${record.number||record.client||'Registro'} · ${record.client||record.company||''}`;
  const panel=$('chatPanel');
  document.body.classList.add('chat-open');$('chatBackdrop').hidden=false;panel.classList.add('open');
  panel.inert=false;panel.removeAttribute('aria-hidden');
@@ -1251,7 +1273,7 @@ async function sendChatMessage(){
 }
 async function refreshOpenChat(kind){if(activeChatKind===kind&&activeChatId&&$('chatPanel').classList.contains('open'))await refreshChatContents(kind,activeChatId)}
 
-async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=`${r.number} · ${r.company}`;$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;window.BPFactura?.show(r,saveInvoiceFields);await openDetailSections('bulletin',id,refresh)}
+async function openDetail(id,refresh=false){if(refresh&&!detailParts('bulletin').dialog.open)return;const r=records.find(x=>x.id===id);if(!r){if(refresh)detailParts('bulletin').dialog.close();return;}if(!refresh)activeDetail=id;$('detailTitle').textContent=[bulletinLabel(r),r.company].filter((value,index,all)=>value&&all.indexOf(value)===index).join(' · ');$('detailMeta').innerHTML=`<div class="meta-grid"><div class="meta-box"><span>Estado</span>${pill(r.status)}</div><div class="meta-box"><span>Creado por</span>${esc(person(r.created_by))}</div><div class="meta-box"><span>Preparado por</span>${esc(person(r.prepared_by))}</div><div class="meta-box"><span>Revisado por</span>${esc(person(r.reviewed_by))}</div><div class="meta-box"><span>Cliente</span>${esc(r.client)}</div><div class="meta-box"><span>Instalación</span>${esc(r.type||'—')}</div></div>${r.notes?`<p>${esc(r.notes)}</p>`:''}${r.docUrl&&/^https?:\/\//i.test(r.docUrl)?`<p><a href="${esc(r.docUrl)}" target="_blank" rel="noopener">Abrir documento</a></p>`:''}${r.folder?`<p><strong>Ruta documental:</strong> ${esc(r.folder)}</p>`:''}`;window.BPFactura?.show(r,saveInvoiceFields);await openDetailSections('bulletin',id,refresh)}
 async function saveInvoiceFields(snapshot,patch){
  if(!user||activeDetail!==snapshot.id||!$('detailDialog').open)throw new Error('Vuelve a abrir este boletín antes de guardar.');
  await guardedUpdate(RECORD_TABLES.bulletin,snapshot,patch);
@@ -1431,8 +1453,8 @@ function billingPreviewItems(rows,showDate){
  const items=document.createDocumentFragment();
  for(const row of rows){
   const item=document.createElement('li'),ref=document.createElement('strong'),company=document.createElement('span');
-  ref.textContent=row.referencia||'Sin referencia';
-  company.textContent=row.company||'';
+  ref.textContent=bulletinLabel(row);
+  company.textContent=row.company!==ref.textContent?row.company||'':'';
   item.append(ref,company);
   if(showDate){const day=document.createElement('time');day.dateTime=row.exportDay;day.textContent=exportDateLabel(row.exportDay);item.append(day);}
   items.append(item);
@@ -1485,6 +1507,7 @@ function syncBillingExportButton(kind){
 }
 
 document.addEventListener('click',async e=>{
+ const rowMtd=e.target.closest('#allRows [data-mtd-record]');if(rowMtd){await openRowMtd(rowMtd);return;}
  const dateButton=e.target.closest('[data-date-editor]');if(dateButton){openDateEditor(dateButton);return;}
  const exportBtn=e.target.closest('[data-export-billing]');if(exportBtn){openBillingExport(exportBtn.dataset.exportBilling);return}
  const retryAssoc=e.target.closest('[data-retry-associates]');if(retryAssoc){await retryAssociates(retryAssoc);return}
@@ -1659,8 +1682,9 @@ function installDocumentationHandoff(){
  }
  function renderDraft(){
   const doc=el('Missing').value.trim();if(!current||(!doc&&current.generatedBody===undefined))return;
-  const subject=`Documentación pendiente | ${current.ref}`.slice(0,160);
-  const body=`Hola:\n\nPara continuar con el expediente ${current.ref}, ${doc?`nos falta la siguiente documentación: ${doc}.`:`necesitamos revisar la documentación.`}\n\n¿Podéis responder indicando cómo podemos recibirla? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
+  const subject=(current.kind==='bulletin'?'Documentación pendiente':`Documentación pendiente | ${current.ref}`).slice(0,160);
+  const recordText=current.kind==='bulletin'?'este boletín':`el expediente ${current.ref}`;
+  const body=`Hola:\n\nPara continuar con ${recordText}, ${doc?`nos falta la siguiente documentación: ${doc}.`:`necesitamos revisar la documentación.`}\n\n¿Podéis responder indicando cómo podemos recibirla? Por favor, no incluyáis datos sensibles en la respuesta.\n\nGracias.\nUn saludo.`;
   const redraft=current.generatedBody!==undefined,kept=[];
   if(!redraft||el('Subject').value===current.generatedSubject)el('Subject').value=subject;else kept.push('el asunto');
   if(!redraft||el('Body').value===current.generatedBody)el('Body').value=body;else kept.push('el mensaje');
@@ -1681,7 +1705,7 @@ function installDocumentationHandoff(){
   const session=current={kind,recordId,userId:user.id,ref:row.number,company:row.company,linkId:row.asociado_id,drafted:false,trigger,associateId:null,loading:kind==='bulletin',edited:false};
   form.reset();tell();
   el('Draft').hidden=true;el('Back').hidden=true;el('Change').hidden=true;el('RecipientStep').hidden=false;el('WriteStep').hidden=false;
-  el('Record').textContent=[row.number,row.company].filter(Boolean).join(' · ');
+  el('Record').textContent=[kind==='bulletin'?bulletinLabel(row):row.number,row.company].filter((value,index,all)=>value&&all.indexOf(value)===index).join(' · ');
   el('MatchHint').textContent='Selecciona y comprueba el correo del asociado antes de abrir tu app. Si no aparece, búscalo por nombre o código.';
   el('Associate').replaceChildren();selectRecipient(null);
   renderOptions();
@@ -1820,9 +1844,9 @@ function dueFollowupRows(records,items,today,documentNames){
   const record=byId.get(item.boletin_id),label=documentNames.get(item.documento);
   const days=(now-day(item.enviado_el))/86400000;
   if(!record||!label||item.estado!=='pendiente'||!(days>=3))continue;
-  rows.push({id:record.id,number:record.number,document:item.documento,label,days});
+  rows.push({id:record.id,recordLabel:bulletinLabel(record),document:item.documento,label,days});
  }
- return rows.sort((a,b)=>b.days-a.days||String(a.number).localeCompare(String(b.number),'es',{numeric:true})||a.document.localeCompare(b.document)||a.id.localeCompare(b.id));
+ return rows.sort((a,b)=>b.days-a.days||a.recordLabel.localeCompare(b.recordLabel,'es',{numeric:true})||a.document.localeCompare(b.document)||a.id.localeCompare(b.id));
 }
 let todayFollowupGeneration=0,todayFollowupTimer;
 function watchTodayFollowupDay(){
@@ -1845,7 +1869,7 @@ function renderTodayFollowups(rows,message){
  const active=document.activeElement,focusKey=list.contains(active)?active.dataset.followupKey:null,focusMore=Boolean(more&&active===more.querySelector('summary'));
  const count=new Set(rows.map(r=>r.id)).size;
  status.textContent=message||`${count} ${count===1?'boletín pendiente':'boletines pendientes'}`;
- const row=r=>`<button type="button" class="tracking-work today-followup-row" data-tracking-kind="bulletin" data-tracking-record="${esc(r.id)}" data-followup-key="${esc(`${r.id}:${r.document}`)}" aria-label="Ver ficha de ${esc(r.number||'boletín sin referencia')}: ${esc(r.label)}, pedido hace ${r.days} días"><span><span class="today-followup-age${r.days>3?' older':''}">Pedido hace ${r.days} días</span><strong>${esc(r.number||'Sin referencia')}</strong><small>${esc(r.label)}</small></span><span class="today-followup-open">Ver ficha <b aria-hidden="true">›</b></span></button>`;
+ const row=r=>`<button type="button" class="tracking-work today-followup-row" data-tracking-kind="bulletin" data-tracking-record="${esc(r.id)}" data-followup-key="${esc(`${r.id}:${r.document}`)}" aria-label="Ver ficha de ${esc(r.recordLabel)}: ${esc(r.label)}, pedido hace ${r.days} días"><span><span class="today-followup-age${r.days>3?' older':''}">Pedido hace ${r.days} días</span><strong>${esc(r.recordLabel)}</strong><small>${esc(r.label)}</small></span><span class="today-followup-open">Ver ficha <b aria-hidden="true">›</b></span></button>`;
  list.innerHTML=rows.slice(0,5).map(row).join('')+(rows.length>5?`<details${more?.open?' open':''}><summary>Ver ${rows.length-5} ${rows.length===6?'documento más':'documentos más'}</summary>${rows.slice(5).map(row).join('')}</details>`:'');
  if(focusKey||focusMore){
   const next=focusMore?list.querySelector('summary'):[...list.querySelectorAll('[data-followup-key]')].find(x=>x.dataset.followupKey===focusKey);
@@ -1903,7 +1927,7 @@ function renderTracking(){
  const max=allQueues[0]?.count||1;
  const waiting=$('trackingWaiting'),queue=$('trackingQueue');
  const oldWait=waiting.querySelector('details')?.open,oldQueue=queue.querySelector('details')?.open;
- const waitRow=({spec,record,date})=>`<button class="tracking-work" type="button" data-tracking-record="${esc(record.id)}" data-tracking-kind="${spec.kind}"><span><strong>${spec.single} · ${esc(record.number||'Sin referencia')}</strong><small>${esc(record.status)}</small></span><span class="tracking-age">${trackingAge(date,now)}</span></button>`;
+ const waitRow=({spec,record,date})=>`<button class="tracking-work" type="button" data-tracking-record="${esc(record.id)}" data-tracking-kind="${spec.kind}"><span><strong>${spec.single} · ${esc(spec.kind==='bulletin'?bulletinLabel(record):record.number||'Sin referencia')}</strong><small>${esc(record.status)}</small></span><span class="tracking-age">${trackingAge(date,now)}</span></button>`;
  const queueRow=({spec,state,count})=>`<button class="tracking-queue" type="button" data-tracking-state="${esc(state)}" data-tracking-kind="${spec.kind}"><span>${spec.name} · ${esc(state)}</span><strong>${count}</strong><span class="tracking-bar" aria-hidden="true"><i style="width:${100*count/max}%"></i></span></button>`;
  const section=(rows,row,open)=>rows.slice(0,5).map(row).join('')+(rows.length>5?`<details${open?' open':''}><summary>Ver ${rows.length-5} más</summary>${rows.slice(5).map(row).join('')}</details>`:'');
  const active=document.activeElement,dataset=active?.dataset||{};
@@ -2021,7 +2045,7 @@ async function preparationChecklist(id){
 }
 function choosePreparationAction(record,docs){
  const dialog=$('prepareDocumentationDialog');
- $('prepareDocumentationRecord').textContent=`Boletín ${record.number}`;
+ $('prepareDocumentationRecord').textContent=bulletinLabel(record);
  for(const [key,items] of [['Missing',docs.pending],['Unchecked',docs.unchecked]]){
   $(`prepareDocumentation${key}`).hidden=!items.length;
   $(`prepareDocumentation${key}List`).replaceChildren(...items.map(label=>{

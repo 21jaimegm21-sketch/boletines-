@@ -30,7 +30,7 @@ function stop(){if(pending){pending.abort();pending=null;}}
 function syncBusy(state){busy=state;save.disabled=cancel.disabled=state;for(const node of Object.values(nodes))node.text.disabled=state;}
 function open(old,proposal=null){
  if(!detail.open||!access||access.record.id!==old.id||dialog.open)return;
- session={old,save:access.save};$('facturaRevisionRef').textContent=old.number||'Boletín';
+ session={old,save:access.save};$('facturaRevisionRef').textContent=old.client||old.company||'Boletín';
  $('facturaRevisionTitulo').textContent=proposal?'Revisa los datos':'Datos del suministro';
  $('facturaRevisionFuente').textContent=proposal?(proposal.format==='PDF'?'PDF leído en este dispositivo':'Texto de la foto leído en este dispositivo'):'';
  const found=proposal?.fields||{};

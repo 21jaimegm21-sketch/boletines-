@@ -102,7 +102,7 @@
    if(!ctx?.stage||!ctx.userId)return;
    const list=document.querySelector('#listView');if(!list)return;
    if(!filter.isConnected){list.querySelector('.filter-clear')?.before(filter);list.querySelector('.filters')?.after(feedback);}
-   const cells=[...list.querySelectorAll('#allRows .record-ref-link[data-detail]')].filter(btn=>btn.closest('tr').querySelector('.status-control')?.value===ctx.stage);
+   const cells=[...list.querySelectorAll('#allRows :is([data-mtd-record],.record-ref-link[data-detail])')].filter(btn=>btn.closest('tr').querySelector('.status-control')?.value===ctx.stage);
    if(allowedKey!==ctx.userId){allowedKey=ctx.userId;allowedPromise=null;}
    try{
      allowedPromise??=Promise.resolve(ctx.client.rpc('bp_seguimiento_disponible')).then(r=>{if(r.error)throw r.error;return r.data===true;}).catch(err=>{allowedPromise=null;throw err;});
@@ -111,13 +111,13 @@
      if(!allowed){filter.hidden=true;feedback.hidden=true;return;}
      const records=new Map();
      for(let i=0;i<cells.length;i+=100){
-       const {data,error}=await ctx.client.rpc('bp_preparar_seguimiento',{p_boletines:cells.slice(i,i+100).map(x=>x.dataset.detail)});
+       const {data,error}=await ctx.client.rpc('bp_preparar_seguimiento',{p_boletines:cells.slice(i,i+100).map(x=>x.dataset.mtdRecord||x.dataset.detail)});
        if(error)throw error;
        if(ticket!==generation)return;
        for(const item of data||[]){if(!docs.has(item.documento))continue;if(!records.has(item.boletin_id))records.set(item.boletin_id,[]);records.get(item.boletin_id).push(item);}
      }
      if(ticket!==generation)return;
-     for(const btn of cells){const cell=btn.closest('td');cell.querySelector('.bp-followup-cell')?.remove();summarize(cell,btn.dataset.detail,btn.textContent.trim(),records.get(btn.dataset.detail)||[],ctx.stage);}
+     for(const btn of cells){const cell=btn.closest('td');cell.querySelector('.bp-followup-cell')?.remove();const id=btn.dataset.mtdRecord||btn.dataset.detail,label=btn.dataset.mtdLabel||(btn.hasAttribute('data-mtd-record')?'Boletín':btn.textContent.trim());summarize(cell,id,label,records.get(id)||[],ctx.stage);}
      if(changed){feedback.hidden=false;feedback.textContent=`Seguimiento guardado para ${changed}. El estado del boletín no se ha cambiado.`;changed=null;}
      else if(feedback.textContent==='No se pudo consultar el seguimiento de documentación.'){feedback.hidden=true;feedback.textContent='';}
      filter.hidden=false;applyFilter();

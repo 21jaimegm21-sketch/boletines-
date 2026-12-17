@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10243d">
   <meta name="description" content="Panel de gestión y seguimiento de boletines y expedientes.">
   <title>Boletines Pro · Gestión de expedientes</title>
-  <link rel="stylesheet" href="styles.css?v=54">
+  <link rel="stylesheet" href="styles.css?v=55">
   <link rel="stylesheet" href="login-pulso.css">
   <link rel="stylesheet" href="novedades.css?v=1">
   <link rel="stylesheet" href="pulso-paleta.css?v=1">
@@ -103,6 +103,14 @@
 
           <section id="workTracking" aria-labelledby="workTrackingTitle" class="work-tracking">
             <div class="tracking-heading"><p class="eyebrow">OPERATIVA</p><h2 id="workTrackingTitle">Seguimiento del trabajo</h2><p>Trabajos abiertos y tiempo en su estado actual.</p></div>
+            <section class="panel tracking-panel today-followup" aria-labelledby="todayFollowupTitle">
+              <header class="today-followup-head">
+                <span class="today-followup-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2" fill="currentColor" fill-opacity=".12"/><path d="M8 3.5v4m8-4v4M3.5 10h17m-12 5 2 2 4-4"/></svg></span>
+                <div><h3 id="todayFollowupTitle" tabindex="-1">Qué toca hoy</h3><p id="todayFollowupStatus" role="status">Consultando el seguimiento…</p></div>
+                <p class="today-followup-help">Comprueba el correo antes de volver a pedirlos.</p>
+              </header>
+              <div id="todayFollowupRows" class="today-followup-list"></div>
+            </section>
             <div class="tracking-grid">
               <section class="panel tracking-panel"><h3>Más tiempo en el estado actual</h3><p>Ordenado por antigüedad registrada. No son alertas de retraso.</p><div id="trackingWaiting"></div><p id="trackingCoverage" role="status"></p></section>
               <section class="panel tracking-panel"><h3>Dónde se acumula el trabajo</h3><p>Trabajos abiertos por módulo y estado.</p><div id="trackingQueue"></div><p id="trackingSummary"></p></section>
@@ -284,6 +292,6 @@
       </div>
     </form>
   </dialog>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="novedades.js?v=1"></script><script src="preparar-seguimiento.js?v=1"></script><script src="app.js?v=63"></script><script src="chat.js?v=4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="daily-quotes.js?v=1"></script><script src="novedades.js?v=1"></script><script src="preparar-seguimiento.js?v=1"></script><script src="app.js?v=64"></script><script src="chat.js?v=4"></script>
 </body>
                                                                                                                                                                                                               </html>

@@ -836,7 +836,7 @@ for(const section of document.querySelectorAll('.module-refresh')){
  }
 }
 
-function render(){renderStatus();renderAutoAnalytics();renderAutoStatusNav();renderExpAnalytics();renderExpStatusNav();renderAnalytics();renderStats();renderStatusNav();if(view==='boletines')renderTables();if(view==='autoconsumos')renderAutoTables();if(view==='expedientes')renderExpTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity();if(view==='panel')void refreshTracking()}
+function render(){renderStatus();renderAutoAnalytics();renderAutoStatusNav();renderExpAnalytics();renderExpStatusNav();renderAnalytics();renderStats();renderStatusNav();if(view==='boletines')renderTables();if(view==='autoconsumos')renderAutoTables();if(view==='expedientes')renderExpTables();renderCommentBadges();renderCompanies();$('companyOptions').innerHTML=associates.map(a=>`<option value="${esc(a.nombre)}">`).join('');renderActivity();if(view==='panel'){void refreshTracking();void refreshTodayFollowups()}}
 function refreshDashboard(){
  if(!user||$('appShell').hidden||view!=='panel'||document.visibilityState!=='visible')return;
  load().catch(()=>{if(view==='panel'&&!$('appShell').hidden&&document.visibilityState==='visible')toast('No se pudieron actualizar las estadísticas. Se muestran los últimos datos cargados.');});
@@ -1785,6 +1785,59 @@ async function refreshTracking(){
  trackingHistory=new Map(TRACKING_MODULES.flatMap((m,i)=>results[i].status==='fulfilled'&&results[i].value.history?[[m.kind,results[i].value.history]]:[]));
  renderTracking();renderWorkStats();
 }
+// The existing follow-up RPC returns the current checklist state and the last
+// confirmed send date for each document. Review dates and drafts do not count.
+function dueFollowupRows(records,items,today,documentNames){
+ const day=value=>{
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return NaN;
+  const time=Date.parse(`${value}T00:00:00Z`);
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===value?time:NaN;
+ };
+ const now=day(today),byId=new Map(records.map(r=>[r.id,r])),rows=[];
+ for(const item of items){
+  const record=byId.get(item.boletin_id),label=documentNames.get(item.documento);
+  const days=(now-day(item.enviado_el))/86400000;
+  if(!record||!label||item.estado!=='pendiente'||!(days>=3))continue;
+  rows.push({id:record.id,number:record.number,document:item.documento,label,days});
+ }
+ return rows.sort((a,b)=>b.days-a.days||String(a.number).localeCompare(String(b.number),'es',{numeric:true})||a.document.localeCompare(b.document)||a.id.localeCompare(b.id));
+}
+let todayFollowupGeneration=0;
+function renderTodayFollowups(rows,message){
+ const list=$('todayFollowupRows'),status=$('todayFollowupStatus'),more=list.querySelector('details');
+ const active=document.activeElement,focusKey=list.contains(active)?active.dataset.followupKey:null,focusMore=Boolean(more&&active===more.querySelector('summary'));
+ const count=new Set(rows.map(r=>r.id)).size;
+ status.textContent=message||`${count} ${count===1?'boletín pendiente':'boletines pendientes'}`;
+ const row=r=>`<button type="button" class="tracking-work today-followup-row" data-tracking-kind="bulletin" data-tracking-record="${esc(r.id)}" data-followup-key="${esc(`${r.id}:${r.document}`)}" aria-label="Ver ficha de ${esc(r.number||'boletín sin referencia')}: ${esc(r.label)}, pedido hace ${r.days} días"><span><span class="today-followup-age${r.days>3?' older':''}">Pedido hace ${r.days} días</span><strong>${esc(r.number||'Sin referencia')}</strong><small>${esc(r.label)}</small></span><span class="today-followup-open">Ver ficha <b aria-hidden="true">›</b></span></button>`;
+ list.innerHTML=rows.slice(0,5).map(row).join('')+(rows.length>5?`<details${more?.open?' open':''}><summary>Ver ${rows.length-5} ${rows.length===6?'documento más':'documentos más'}</summary>${rows.slice(5).map(row).join('')}</details>`:'');
+ if(focusKey||focusMore){
+  const next=focusMore?list.querySelector('summary'):[...list.querySelectorAll('[data-followup-key]')].find(x=>x.dataset.followupKey===focusKey);
+  (next||$('todayFollowupTitle')).focus({preventScroll:true});
+ }
+}
+async function refreshTodayFollowups(){
+ const number=++todayFollowupGeneration,userId=user?.id;
+ if(!userId||view!=='panel')return;
+ const current=()=>number===todayFollowupGeneration&&user?.id===userId&&view==='panel';
+ const preparing=records.filter(r=>r.status===PREPARE_BULLETIN_STATUS);
+ if(!preparing.length){renderTodayFollowups([],'No hay documentos para revisar.');return;}
+ try{
+  const available=await sb.rpc('bp_seguimiento_disponible');
+  if(!current())return;
+  if(available.error||available.data!==true)throw new Error('Seguimiento no disponible');
+  const items=[];
+  for(let i=0;i<preparing.length;i+=100){
+   const {data,error}=await sb.rpc('bp_preparar_seguimiento',{p_boletines:preparing.slice(i,i+100).map(r=>r.id)});
+   if(!current())return;
+   if(error||!Array.isArray(data))throw new Error('Seguimiento no disponible');
+   for(const item of data)items.push(item);
+  }
+  const rows=dueFollowupRows(preparing,items,billingDay(new Date()),new Map(CHECK_DOCUMENTS));
+  renderTodayFollowups(rows,rows.length?'':'No hay documentos para revisar.');
+ }catch{
+  if(current())renderTodayFollowups([],'No se pudo consultar el seguimiento. Vuelve a abrir el dashboard para reintentar.');
+ }
+}
 function trackingAge(date,now){
  const hours=Math.floor((now-date)/3600000);
  if(hours<1)return 'Menos de 1 h';
@@ -1816,12 +1869,12 @@ function renderTracking(){
  const queueRow=({spec,state,count})=>`<button class="tracking-queue" type="button" data-tracking-state="${esc(state)}" data-tracking-kind="${spec.kind}"><span>${spec.name} · ${esc(state)}</span><strong>${count}</strong><span class="tracking-bar" aria-hidden="true"><i style="width:${100*count/max}%"></i></span></button>`;
  const section=(rows,row,open)=>rows.slice(0,5).map(row).join('')+(rows.length>5?`<details${open?' open':''}><summary>Ver ${rows.length-5} más</summary>${rows.slice(5).map(row).join('')}</details>`:'');
  const active=document.activeElement,dataset=active?.dataset||{};
- const focus=host.contains(active)?{record:dataset.trackingRecord,state:dataset.trackingState,kind:dataset.trackingKind,summary:active.matches('summary')?active.closest('#trackingWaiting,#trackingQueue')?.id:null}:null;
+ const focus=(waiting.contains(active)||queue.contains(active))?{record:dataset.trackingRecord,state:dataset.trackingState,kind:dataset.trackingKind,summary:active.matches('summary')?active.closest('#trackingWaiting,#trackingQueue')?.id:null}:null;
  waiting.innerHTML=timed.length?section(timed,waitRow,oldWait):`<p class="tracking-empty">${trackingLoading?'Consultando el historial…':'No hay trabajos con una fecha de entrada conocida.'}</p>`;
  queue.innerHTML=allQueues.length?section(allQueues,queueRow,oldQueue):'<p class="tracking-empty">No hay trabajos abiertos en el listado.</p>';
  $('trackingCoverage').textContent=trackingLoading?'Consultando las fechas de entrada.':trackingUnavailable?`No se pudo consultar todo el historial. ${unknown} sin fecha de entrada confirmada.`:unknown?`${unknown} ${unknown===1?'trabajo sin fecha de entrada confirmada':'trabajos sin fecha de entrada confirmada'}. No se calcula la espera.`:'La espera se cuenta desde la última entrada registrada en el estado.';
  $('trackingSummary').textContent=summary.join('  /  ');
- if(focus){const next=focus.summary?$(focus.summary)?.querySelector('summary'):[...host.querySelectorAll('[data-tracking-kind]')].find(b=>b.dataset.trackingKind===focus.kind&&b.dataset.trackingRecord===focus.record&&b.dataset.trackingState===focus.state);next?.focus({preventScroll:true});}
+ if(focus){const next=focus.summary?$(focus.summary)?.querySelector('summary'):[...host.querySelectorAll('.tracking-grid [data-tracking-kind]')].find(b=>b.dataset.trackingKind===focus.kind&&b.dataset.trackingRecord===focus.record&&b.dataset.trackingState===focus.state);next?.focus({preventScroll:true});}
 }
 function renderWorkStats(){
  const api=globalThis.BPWorkStats,host=$('workStats');if(!api||!host)return;
@@ -2037,12 +2090,14 @@ $('bulletinChecklistSave').addEventListener('click',async()=>{
     checklistMessage(`${independent.length?'Se guardaron tus demás marcas, pero o':'O'}tra persona cambió ${names} a la vez: se conserva su valor. Revísalo y vuelve a marcarlo si hace falta.`);
    }else checklistMessage('Documentación guardada. El estado del boletín no se ha cambiado.');
    if(view==='boletines'&&selectedStatus==='1. Preparar')renderTables();
+   if(view==='panel')void refreshTodayFollowups();
    return;
   }
   if(error)throw error;
   session.version=data.version;session.values=Object.fromEntries(CHECK_DOCUMENTS.map(([key])=>[key,data[key]]));
   checklistMessage('Documentación guardada. El estado del boletín no se ha cambiado.');
   if(view==='boletines'&&selectedStatus==='1. Preparar')renderTables();
+  if(view==='panel')void refreshTodayFollowups();
  }catch{
   if(session===checklistSession)checklistMessage('No se pudo confirmar el guardado. Vuelve a intentar o cierra y abre la ficha para comprobarlo.');
  }finally{

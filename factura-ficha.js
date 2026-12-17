@@ -1,7 +1,7 @@
 /* global window,document */
 (() => {
 'use strict';
-const fields=[['cups','CUPS',22],['direccion_instalacion','Dirección del suministro',250],['titular_suministro','Titular del suministro',180],['potencia_contratada','Potencia contratada',160]];
+const fields=[['cups','CUPS',null],['direccion_instalacion','Dirección del suministro',250],['titular_suministro','Titular del suministro',180],['potencia_contratada','Potencia contratada',160]];
 const $=id=>document.getElementById(id);
 const detail=$('detailDialog'), dialog=$('facturaRevision'), form=$('facturaRevisionForm'), input=$('facturaArchivo');
 const save=$('facturaGuardar'), cancel=$('facturaCancelar'), edit=$('facturaManual');
@@ -11,7 +11,7 @@ for(const [key,label,max] of fields){
  const head=document.createElement('div');head.className='factura-campo-cab';
  const caption=document.createElement('label');caption.htmlFor=`factura-${key}`;caption.textContent=label;
  const badge=document.createElement('span');badge.className='factura-origen';
- const text=document.createElement('input');text.id=caption.htmlFor;text.type='text';text.maxLength=max;text.autocomplete='off';text.spellcheck=false;
+ const text=document.createElement('input');text.id=caption.htmlFor;text.type='text';if(max!==null)text.maxLength=max;text.autocomplete='off';text.spellcheck=false;
  if(key==='cups')text.autocapitalize='characters';
  const current=document.createElement('small');current.hidden=true;text.setAttribute('aria-describedby',current.id=`factura-actual-${key}`);
  head.append(caption,badge);wrap.append(head,text,current);$('facturaCampos').append(wrap);
@@ -75,12 +75,14 @@ detail.addEventListener('close',()=>{if(detail.open)return;stop();status();if(di
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(!session||!detail.open||busy)return;
  const {old,save:commit}=session;
- const cups=nodes.cups.text;cups.value=cups.value.trim().toUpperCase().replace(/[ -]/g,'');
- if(cups.value&&cups.value!==String(old.cups??'')&&!/^ES\d{16}[A-Z]{2}(?:\d[A-Z])?$/.test(cups.value)){
+ const cups=nodes.cups.text;
+ // Validate the whole normalized code, not a prefix truncated by the input.
+ const normalizedCups=cups.value.replace(/[\s-]/gu,'').toUpperCase();
+ if(cups.value.trim()&&cups.value.trim()!==String(old.cups??'')&&!/^ES\d{16}[A-Z]{2}(?:\d[A-Z])?$/.test(normalizedCups)){
   cups.setCustomValidity('Revisa el CUPS: debe empezar por ES y tener 20 o 22 caracteres.');cups.reportValidity();return;
  }
  const patch={};
- for(const [key] of fields){const value=nodes[key].text.value.trim();if(value!==String(old[key]??''))patch[key]=value||null;}
+ for(const [key] of fields){const entered=nodes[key].text.value.trim();const value=key==='cups'&&entered!==String(old.cups??'')?normalizedCups:entered;if(value!==String(old[key]??''))patch[key]=value||null;}
  if(!Object.keys(patch).length){dialog.close();return;}
  syncBusy(true);$('facturaRevisionError').textContent='Guardando…';
  try{const result=await commit(old,patch);dialog.close();if(result?.notice)status(result.notice);}

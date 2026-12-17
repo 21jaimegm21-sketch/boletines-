@@ -11,7 +11,10 @@ for(const [key,label,max] of fields){
  const head=document.createElement('div');head.className='factura-campo-cab';
  const caption=document.createElement('label');caption.htmlFor=`factura-${key}`;caption.textContent=label;
  const badge=document.createElement('span');badge.className='factura-origen';
- const text=document.createElement('input');text.id=caption.htmlFor;text.type='text';if(max!==null)text.maxLength=max;text.autocomplete='off';text.spellcheck=false;
+ const multiline=key==='potencia_contratada';
+ const text=document.createElement(multiline?'textarea':'input');text.id=caption.htmlFor;
+ if(multiline)text.rows=3;else text.type='text';
+ if(max!==null)text.maxLength=max;text.autocomplete='off';text.spellcheck=false;
  if(key==='cups')text.autocapitalize='characters';
  const current=document.createElement('small');current.hidden=true;text.setAttribute('aria-describedby',current.id=`factura-actual-${key}`);
  head.append(caption,badge);wrap.append(head,text,current);$('facturaCampos').append(wrap);

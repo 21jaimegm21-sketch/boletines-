@@ -795,7 +795,7 @@ async function saveBulletin(e){
   if(!id)patch.creado_por=user.id;
   if(patch.estado==='2. En preparación')patch.preparado_por=user.id;
   if(patch.estado==='3. Revisar')patch.revisado_por=user.id;
-  let createdId=null,historySaved=true;
+  let createdId=null;
   if(id)await guardedUpdate(RECORD_TABLES.bulletin,old,patch,conditions);
   else{
    const result=await sb.from(RECORD_TABLES.bulletin).insert({...patch,updated_at:new Date().toISOString()}).select('id').single();
@@ -803,9 +803,8 @@ async function saveBulletin(e){
    if(!result.data?.id)throw new Error('No se pudo confirmar que se creó la ficha.');
    createdId=result.data.id;
   }
-  if(id&&patch.estado!==undefined)historySaved=await logStateChange('bulletin',id,old.status,status);
   const reviewRequested=reviewAfterSave&&createdId&&operation.active();
-  const refreshed=await finishRecordSave('bulletin','boletinDialog',operation,{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
+  const refreshed=await finishRecordSave('bulletin','boletinDialog',operation,{createdId,isNew:!id,label:'el boletín',updated:'Boletín actualizado'});
   if(reviewRequested&&operation.mayReveal()){
    if(refreshed&&moduleRecord('bulletin',createdId))focusBulletinDocumentation(createdId);
    else showSaveNotice('Se guardó el boletín, pero no se pudo abrir su documentación. Recarga la página para abrir la ficha. No lo vuelvas a crear.');
@@ -934,7 +933,10 @@ async function deleteAssociate(id,name,button){
  }catch(err){toast(`No se pudo confirmar el borrado del asociado: ${err.message||err}`);}
  finally{if(button)button.disabled=false;}
 }
-function logStateChange(kind,id,from,to,action=`Estado cambiado: ${from} → ${to}`){
+// Supabase registra cada cambio de estado de un boletín en la misma transacción
+// que lo guarda. En autoconsumos y expedientes lo registra el cliente.
+function logStateChange(kind,id,from,to){
+ const action=`Estado cambiado: ${from} → ${to}`;
  const {history,key}=RELATED_TABLES[kind];
  return saveHistory(history,{[key]:id,trabajador_id:user.id,accion:action,estado_anterior:from,estado_nuevo:to});
 }
@@ -964,7 +966,7 @@ async function changeModuleStatus(kind,id,status,control){
   if(kind==='bulletin'&&status==='3. Revisar')payload.revisado_por=user.id;
   if(kind==='auto')applyAutoAttribution(payload,user.id);
   await guardedUpdate(RECORD_TABLES[kind],old,payload,conditions);
-  const historySaved=await logStateChange(kind,id,old.status,status);
+  const historySaved=kind==='bulletin'||await logStateChange(kind,id,old.status,status);
   await finishStatusWrite(historySaved,`Estado actualizado a «${status}»`);
  }catch(err){toast(`No se pudo cambiar el estado: ${err.message||err}`);await load().catch(()=>{})}
  finally{if(control)control.disabled=false}
@@ -976,8 +978,7 @@ async function nextStatus(id){
   if(old?.status!=='5. En trámite'||old.trabajador_asignado!==user.id)throw new Error('Solo el trabajador asignado puede enviarlo a Facturación.');
   const patch={estado:status},conditions=applyBillingTransition('bulletin',old,patch);
   await guardedUpdate('boletines',old,patch,{...conditions,trabajador_asignado:user.id});
-  const historySaved=await logStateChange('bulletin',id,old.status,status,'Enviado a Facturación');
-  await finishStatusWrite(historySaved,'Boletín enviado a Facturación');
+  await finishStatusWrite(true,'Boletín enviado a Facturación');
  }catch(err){toast(err.message||String(err));await load().catch(()=>{})}
 }
 

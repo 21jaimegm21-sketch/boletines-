@@ -1773,15 +1773,18 @@ function trackingStageDate(record,entry,now){
  return entry&&!entry.ambiguous&&entry.state===record.status&&entry.date<=now&&(!Number.isFinite(created)||entry.date>=created)?entry.date:null;
 }
 async function fetchTrackingHistory(spec){
- const events=[],page=250;
- // Use the provider's exact count so an unexpected server range limit is not mistaken for complete data.
- let offset=0;
- for(;;){
-  const {data,error,count}=await sb.from(spec.table).select(`id,${spec.key},estado_anterior,estado_nuevo,created_at`,{count:'exact'}).not('estado_nuevo','is',null).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+page-1);
-  if(error||!Number.isSafeInteger(count)||(!data?.length&&offset<count))throw new Error('Historial no disponible');
-  events.push(...data);offset+=data.length;
-  if(offset>=count)break;
+ const columns=`id,${spec.key},estado_anterior,estado_nuevo,created_at`;
+ const read=()=>readComplete(spec.table,columns,q=>q.not('estado_nuevo','is',null));
+ let events;
+ try{events=await read();}
+ catch(error){
+  // A concurrent move can change the count mid-read. Start over rather than
+  // mixing pages or reporting valid records as having insufficient history.
+  if(error.message!=='Los registros cambiaron durante la consulta. Vuelve a intentarlo.')throw error;
+  events=await read();
  }
+ // Preserve chronological ordering, including the existing ID tie-breaker.
+ events.reverse().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  return {entries:stageEntries(events,spec.key),history:globalThis.BPWorkStats?.byRecord(events,spec.key)};
 }
 async function refreshTracking(){

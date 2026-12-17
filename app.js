@@ -703,7 +703,7 @@ function workflowHeader(kind){syncBillingExportButton(kind);
  const section=$(kind==='bulletin'?'listView':kind==='auto'?'autoconsumosView':'expedientesView');
  section.classList.toggle('module-special',isFinalizedMode(kind)||isBillingMode(kind));
  requestAnimationFrame(()=>updateModuleOverflow(section));if(isFinalizedMode(kind)){finalizedHeader(kind);return}if(isBillingMode(kind)){billingHeader(kind);return}const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>Empresa instaladora</th><th>Cliente</th><th>Estado</th><th>Fecha creación</th><th>Petición</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-function renderTables(){if(deferInlineTable('bulletin'))return;syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');replaceInlineRows($('allRows'),rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join(''));renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar'});}
+function renderTables(){if(deferInlineTable('bulletin'))return;syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');replaceInlineRows($('allRows'),rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join(''));renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar',stage:view==='boletines'&&followupStage(selectedStatus)?selectedStatus:null});}
 async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
 function renderCompanies(){
  const list=$('companyList');
@@ -1828,20 +1828,20 @@ async function refreshTodayFollowups(){
  const number=++todayFollowupGeneration,userId=user?.id;
  if(!userId||view!=='panel')return;
  const current=()=>number===todayFollowupGeneration&&user?.id===userId&&view==='panel';
- const preparing=records.filter(r=>r.status===PREPARE_BULLETIN_STATUS);
- if(!preparing.length){renderTodayFollowups([],'No hay documentos para revisar.');return;}
+ const awaiting=records.filter(r=>followupStage(r.status));
+ if(!awaiting.length){renderTodayFollowups([],'No hay documentos para revisar.');return;}
  try{
   const available=await sb.rpc('bp_seguimiento_disponible');
   if(!current())return;
   if(available.error||available.data!==true)throw new Error('Seguimiento no disponible');
   const items=[];
-  for(let i=0;i<preparing.length;i+=100){
-   const {data,error}=await sb.rpc('bp_preparar_seguimiento',{p_boletines:preparing.slice(i,i+100).map(r=>r.id)});
+  for(let i=0;i<awaiting.length;i+=100){
+   const {data,error}=await sb.rpc('bp_preparar_seguimiento',{p_boletines:awaiting.slice(i,i+100).map(r=>r.id)});
    if(!current())return;
    if(error||!Array.isArray(data))throw new Error('Seguimiento no disponible');
    for(const item of data)items.push(item);
   }
-  const rows=dueFollowupRows(preparing,items,billingDay(new Date()),new Map(CHECK_DOCUMENTS));
+  const rows=dueFollowupRows(awaiting,items,billingDay(new Date()),new Map(CHECK_DOCUMENTS));
   renderTodayFollowups(rows,rows.length?'':'No hay documentos para revisar.');
  }catch{
   if(current())renderTodayFollowups([],'No se pudo consultar el seguimiento. Vuelve a abrir el dashboard para reintentar.');
@@ -1963,6 +1963,7 @@ function visibleChecklistPending(id){
   unsaved:Object.keys(checklistPatch(checklistSession)).length>0};
 }
 const PREPARE_BULLETIN_STATUS='1. Preparar';
+function followupStage(status){return status===PREPARE_BULLETIN_STATUS||status===STATUSES[0];}
 function classifyBulletinDocuments(values){
  const pending=[],unchecked=[];
  for(const [key,label] of CHECK_DOCUMENTS){
@@ -2098,14 +2099,14 @@ $('bulletinChecklistSave').addEventListener('click',async()=>{
     const names=new Intl.ListFormat('es',{type:'conjunction'}).format(conflicted);
     checklistMessage(`${independent.length?'Se guardaron tus demás marcas, pero o':'O'}tra persona cambió ${names} a la vez: se conserva su valor. Revísalo y vuelve a marcarlo si hace falta.`);
    }else checklistMessage('Documentación guardada. El estado del boletín no se ha cambiado.');
-   if(view==='boletines'&&selectedStatus==='1. Preparar')renderTables();
+   if(view==='boletines'&&followupStage(selectedStatus))renderTables();
    if(view==='panel')void refreshTodayFollowups();
    return;
   }
   if(error)throw error;
   session.version=data.version;session.values=Object.fromEntries(CHECK_DOCUMENTS.map(([key])=>[key,data[key]]));
   checklistMessage('Documentación guardada. El estado del boletín no se ha cambiado.');
-  if(view==='boletines'&&selectedStatus==='1. Preparar')renderTables();
+  if(view==='boletines'&&followupStage(selectedStatus))renderTables();
   if(view==='panel')void refreshTodayFollowups();
  }catch{
   if(session===checklistSession)checklistMessage('No se pudo confirmar el guardado. Vuelve a intentar o cierra y abre la ficha para comprobarlo.');

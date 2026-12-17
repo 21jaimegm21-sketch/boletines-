@@ -2264,3 +2264,9 @@ body.column-resizing *{cursor:col-resize!important;user-select:none!important}
 #boletinDialog .modal-actions{flex-wrap:wrap}
 #boletinDialog .modal-actions .btn{white-space:normal}
 #saveBulletinAndReview[hidden]{display:none!important}
+
+/* Compare an unsaved inline edit with the current value before replacing it. */
+.inline-edit-status{display:flex;align-items:start;flex-wrap:wrap;gap:5px 8px;max-width:230px;margin-top:5px;font-size:12px;color:#752430;overflow-wrap:anywhere}
+.inline-edit-status>span{flex-basis:100%;white-space:normal}
+.inline-edit-status>button{padding:3px 6px;border:1px solid #a4b3c3;border-radius:5px;background:#fff;color:#203f5b;font:inherit;cursor:pointer;white-space:normal}
+.inline-edit-status>button:focus-visible{outline:2px solid #178578;outline-offset:2px}

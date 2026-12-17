@@ -41,6 +41,7 @@ async function onShow(){
  if(pending) return pending;
  if(!data) $('status-title').textContent='Cargando novedades del BOE…';
  pending=(async()=>{
+  const previous=data;
   try{
    const r=await fetch(DATA,{cache:'no-cache'});
    if(!r.ok)throw new Error('No hay edición disponible');
@@ -50,9 +51,16 @@ async function onShow(){
   }catch{
    data={...data,outcome:'unreachable',items:data?.items??[]};
   }
-  render();
+  // Keep open article details and focus if only the consultation status changed.
+  if(previous&&Boolean(previous.lastSuccessAt)===Boolean(data.lastSuccessAt)&&JSON.stringify(previous.items)===JSON.stringify(data.items))showStatus(data);
+  else render();
  })();
  try{await pending}finally{pending=null}
 }
+function refreshIfVisible(){
+ if(!document.hidden&&!$('appShell').hidden&&!$('newsView').hidden)void onShow();
+}
+document.addEventListener('visibilitychange',refreshIfVisible);
+window.addEventListener('focus',refreshIfVisible);
 window.BPNews={onShow};
 })();

@@ -46,6 +46,7 @@ jobs:
           cp index.html app.js styles.css chat.js daily-quotes.js config.js login-pulso.css novedades.css novedades.js pulso-paleta.css paletas-mensuales.css paletas-mensuales.js preparar-seguimiento.js preparar-seguimiento.css _site/
           cp -- *.png *.jpg *.svg _site/
           cp factura-ficha.js factura-ficha.css factura-motor.html factura-motor.mjs factura-lector.mjs _site/
+          cp memorias-demo.mjs memorias-demo.css _site/
           python factura-recursos.py _site
       - name: Consultar el BOE para la vista de prueba
         if: github.event_name == 'pull_request'

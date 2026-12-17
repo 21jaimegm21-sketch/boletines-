@@ -271,13 +271,13 @@ function warnDuplicateReference(kind,fieldId,recordId){
  if(confirm('Ya existe esta referencia en el mismo apartado. ¿Quieres guardar de todos modos?'))return true;
  field.focus();return false;
 }
-function showSaveNotice(text){
+function showSaveNotice(text,{focus=true}={}){
  clearTimeout(toast.timer);
  $('toast').classList.remove('show');
  $('toast').textContent='';
  $('saveNotice').hidden=false;
  const notice=$('saveNoticeText');notice.textContent=text;
- notice.setAttribute('tabindex','-1');notice.focus();
+ if(focus){notice.setAttribute('tabindex','-1');notice.focus();}
 }
 $('dismissSaveNotice').addEventListener('click',()=>{
  const target=document.querySelector('main > section:not([hidden]) h1');
@@ -288,14 +288,29 @@ async function saveHistory(table,values){
  try{const {error}=await sb.from(table).insert(values);return !error;}
  catch{return false;}
 }
-async function finishRecordSave(kind,dialogId,{createdId,isNew=Boolean(createdId),historySaved=true,label,updated}){
- $(dialogId).close();
+function resetRecordSaveControls(formId){
+ for(const control of ($(formId).querySelectorAll('[data-record-saving]'))){
+  control.disabled=false;delete control.dataset.recordSaving;
+ }
+}
+function beginRecordSave(formId,dialogId){
+ const session=formSnapshots.get(formId),dialog=$(dialogId),worker=user.id,originView=view;
+ for(const control of $(formId).querySelectorAll('input,select,textarea,[type=submit]')){
+  if(!control.disabled){control.dataset.recordSaving='';control.disabled=true;}
+ }
+ const same=()=>formSnapshots.get(formId)===session&&user?.id===worker;
+ return {same,active:()=>same()&&dialog.open,end:()=>{if(same())resetRecordSaveControls(formId)},
+  mayReveal:()=>same()&&!document.querySelector('dialog:modal')&&view===originView};
+}
+async function finishRecordSave(kind,dialogId,operation,{createdId,isNew=Boolean(createdId),historySaved=true,label,updated}){
+ const active=operation.active();
+ if(active)$(dialogId).close();
  let refreshed=true,filtersCleared=false;
- try{await load();if(createdId)filtersCleared=revealNewRecord(kind,createdId);}
+ try{await load();if(createdId&&active&&operation.mayReveal())filtersCleared=revealNewRecord(kind,createdId);}
  catch{refreshed=false;}
  if(!historySaved){
-  if(isNew)showSaveNotice(`Se guardó ${label}, pero no se pudo registrar el historial inicial. No vuelvas a crear la ficha.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
-  else showSaveNotice(`Se guardaron los cambios, pero no se pudo confirmar el movimiento en el historial. No repitas el cambio.${refreshed?'':' Recarga la página para actualizar el listado.'}`);
+  if(isNew)showSaveNotice(`Se guardó ${label}, pero no se pudo registrar el historial inicial. No vuelvas a crear la ficha.${refreshed?'':' Recarga la página para actualizar el listado.'}`,{focus:false});
+  else showSaveNotice(`Se guardaron los cambios, pero no se pudo confirmar el movimiento en el historial. No repitas el cambio.${refreshed?'':' Recarga la página para actualizar el listado.'}`,{focus:false});
   return;
  }
  if(!refreshed){toast('Cambios guardados. Recarga la página para actualizar la lista.');return;}
@@ -369,22 +384,104 @@ async function commitDateEdit(remove=false){
   status.textContent=`No se pudo confirmar la fecha: ${err.message||err}`;
  }finally{input.disabled=save.disabled=clear.disabled=cancel.disabled=false;}
 }
-// Valores que no se pudieron guardar: sobreviven a cualquier recarga del listado hasta que se guardan.
-const pendingFieldEdits=new Map();
-const pendingKey=(kind,id,field)=>`${kind}:${id}:${field}`;
-function pendingState(kind,id,field,saved){const key=pendingKey(kind,id,field);if(!pendingFieldEdits.has(key))return {value:saved||'',attrs:''};const value=pendingFieldEdits.get(key).value;if(String(value).trim()===String(saved||'').trim()){pendingFieldEdits.delete(key);return {value:saved||'',attrs:''}}return {value,attrs:' x'}}
-function rememberPending(kind,id,field,control){const key=pendingKey(kind,id,field),prev=pendingFieldEdits.get(key);pendingFieldEdits.set(key,{value:control.value,base:prev?prev.base:String(moduleRecord(kind,id)?.[field]??'')})}
-// Si otra persona cambió el dato mientras tu texto esperaba, no se pisa en silencio: se avisa y el siguiente guardado ya es consciente.
-function pendingConflict(kind,id,field,control,label){
- const p=pendingFieldEdits.get(pendingKey(kind,id,field));if(!p)return false;
- const current=String(moduleRecord(kind,id)?.[field]??'');if(current===p.base)return false;
- p.base=current;p.value=control.value;
- control.classList.add('unsaved-change');control.setAttribute('aria-invalid','true');control.disabled=false;
- showSaveNotice(`Otra persona cambió ${label} mientras tu texto esperaba (ahora figura «${current||'vacío'}»). No se ha guardado nada. Tu texto sigue en la casilla marcada en rojo: revísalo y sal de la casilla para guardarlo si es lo que quieres.`);
- return true;
+// Keep the exact value originally shown in each input, even when Realtime advances the list snapshot.
+const INLINE_TEXT='[data-workflow-petition],[data-billing-field]';
+const inlineEditAttempts=new Map(),deferredInlineTables=new Set();
+const inlineBodyByKind={bulletin:'allRows',auto:'autoRows',exp:'expRows'};
+const inlineViewByKind={bulletin:'boletines',auto:'autoconsumos',exp:'expedientes'};
+const inlineKey=(kind,id,field)=>`${kind}:${id}:${field}`;
+let inlinePointer=null;
+function deferInlineTable(kind){
+ const body=$(inlineBodyByKind[kind]),active=document.activeElement;
+ if((active?.matches(INLINE_TEXT)&&body.contains(active))||inlinePointer?.body===body){
+  deferredInlineTables.add(kind);return true;
+ }
+ deferredInlineTables.delete(kind);return false;
 }
-function petitionControl(kind,id,value){const p=pendingState(kind,id,'peticion',value);return `<input class="workflow-petition-input${p.attrs?' unsaved-change':''}" type="text" value="${esc(p.value)}" placeholder="Escribir petición…" data-workflow-petition="${kind}" data-record-id="${id}" aria-label="Petición"${p.attrs?' aria-invalid="true"':''}>`}
-
+function replaceInlineRows(body,html){
+ const active=document.activeElement;
+ let target=null;
+ if(body.contains(active)){
+  const cell=active.closest('td'),ref=cell?.parentElement.querySelector('.record-ref-link');
+  const module=['data-detail','data-auto-detail','data-exp-detail'].find(key=>ref?.hasAttribute(key));
+  if(module)target={module,id:ref.getAttribute(module),column:cell.cellIndex,tag:active.tagName,
+   attrs:active.getAttributeNames().filter(key=>key.startsWith('data-')&&key!=='data-confirmed-base'),active};
+ }
+ body.innerHTML=html;
+ if(!target)return;
+ const {module,id,column,tag,attrs}=target;
+ const row=body.querySelector(`.record-ref-link[${module}="${CSS.escape(id)}"]`)?.closest('tr');
+ const cell=row?.cells[column];
+ const same=cell&&[...cell.querySelectorAll(tag)].find(el=>attrs.length&&attrs.every(key=>el.getAttribute(key)===target.active.getAttribute(key)));
+ (same||cell?.querySelector(INLINE_TEXT)||row?.querySelector('.record-ref-link'))?.focus({preventScroll:true});
+}
+function renderInlineModule(kind){
+ if(view!==inlineViewByKind[kind])return;
+ ({bulletin:renderTables,auto:renderAutoTables,exp:renderExpTables})[kind]();
+}
+function flushInlineTables(){
+ for(const kind of deferredInlineTables)renderInlineModule(kind);
+}
+function inlineTextParts(control){
+ const {workflowPetition,billingField,recordId:id,field='peticion'}=control.dataset;
+ const kind=workflowPetition||billingField;
+ return {kind,id,field,key:inlineKey(kind,id,field)};
+}
+function inlineTextControl(kind,id,field,saved,placeholder,workflow=false){
+ const current=saved??null,key=inlineKey(kind,id,field);
+ let pending=inlineEditAttempts.get(key);
+ if(pending?.phase==='failed'&&pending.text.trim()===String(current??'')){inlineEditAttempts.delete(key);pending=null;}
+ const failed=pending?.phase==='failed';
+ const conflict=failed&&pending.base!==current;
+ const errorId=`inline-${kind}-${id}-${field}`;
+ const attrs=workflow?`data-workflow-petition="${kind}"`:`data-billing-field="${kind}" data-field="${field}"`;
+ const input=`<input class="${workflow?'workflow-petition-input':'billing-inline-input'}${failed?' unsaved-change':''}" type="text" value="${esc(pending?.text??current)}" placeholder="${esc(placeholder)}" ${attrs} data-record-id="${esc(id)}" data-inline-base="${esc(JSON.stringify(pending?pending.base:current))}"${field==='peticion'?' aria-label="Petición"':''}${failed?` aria-invalid="true" aria-describedby="${esc(errorId)}"`:''}${pending?.phase==='saving'?' disabled':''}>`;
+ if(!failed)return input;
+ const status=conflict?`Otra persona cambió el dato. Guardado: «${current||'vacío'}». Tu texto sigue en la casilla.`:'No se pudo confirmar el guardado. Tu texto sigue en la casilla.';
+ return `${input}<div class="inline-edit-status"><span id="${esc(errorId)}" role="status">${esc(status)}</span><button type="button" data-inline-action="${conflict?'replace':'retry'}" data-confirmed-base="${esc(JSON.stringify(current))}">${conflict?'Guardar mi texto':'Reintentar'}</button><button type="button" data-inline-action="discard">Usar dato guardado</button></div>`;
+}
+function petitionControl(kind,id,value){return inlineTextControl(kind,id,'peticion',value,'Escribir petición…',true)}
+async function saveInlineText(control,explicitBase){
+ const {kind,id,field,key}=inlineTextParts(control),record=moduleRecord(kind,id),prior=inlineEditAttempts.get(key),text=control.value;
+ if(control.disabled||prior?.phase==='saving')return;
+ // An unsuccessful attempt never rebases itself. Replacing a newer value needs an explicit click on the displayed comparison.
+ const base=explicitBase!==undefined?explicitBase:prior?prior.base:JSON.parse(control.dataset.inlineBase);
+ const current=record?.[field]??null,value=text.trim()||null;
+ const attempt={base,text,phase:'saving'};
+ if(!record||current!==base){
+  attempt.phase='failed';inlineEditAttempts.set(key,attempt);
+  setTimeout(()=>renderInlineModule(kind),0);
+  toast(record?'El dato cambió. Revisa el valor guardado antes de decidir.':'La ficha ya no está en la lista. No se guardó el texto.');
+  return;
+ }
+ if(value===current){inlineEditAttempts.delete(key);renderInlineModule(kind);return;}
+ inlineEditAttempts.set(key,attempt);control.disabled=true;
+ try{
+  await guardedUpdate(RECORD_TABLES[kind],{...record,[field]:base},{[field]:value});
+  const latest=moduleRecord(kind,id);
+  if(latest&&latest[field]===record[field])latest[field]=value;
+  inlineEditAttempts.delete(key);
+  try{await load();toast(field==='peticion'?'Petición guardada':'Dato de facturación guardado');}
+  catch{toast('Se guardó el cambio. Recarga la página para actualizar el listado.');}
+ }catch{
+  attempt.phase='failed';
+  try{await load();}catch{/* The original guard still applies on retry. */}
+  toast('No se pudo confirmar el guardado. Tu texto sigue en la casilla si la ficha continúa en el listado.');
+ }finally{
+  control.disabled=false;renderInlineModule(kind);
+ }
+}
+function inlineTextAction(button){
+ const control=button.closest('.inline-edit-status')?.previousElementSibling;
+ if(!control?.matches(INLINE_TEXT))return;
+ const {kind,key}=inlineTextParts(control);
+ if(button.dataset.inlineAction==='discard'){
+  inlineEditAttempts.delete(key);renderInlineModule(kind);
+  const next=[...$(inlineBodyByKind[kind]).querySelectorAll(INLINE_TEXT)].find(input=>inlineTextParts(input).key===key);
+  next?.focus({preventScroll:true});return;
+ }
+ void saveInlineText(control,button.dataset.inlineAction==='replace'?JSON.parse(button.dataset.confirmedBase):undefined);
+}
 
 function associateEmailCell(kind,r,badge=''){
  const name=r.company||'—';
@@ -404,7 +501,14 @@ function billingDay(value){
  const parts=Object.fromEntries(madridDayFormat.formatToParts(date).map(p=>[p.type,p.value]));
  return `${parts.year}-${parts.month}-${parts.day}`;
 }
-function billingDateTimestamp(value){return value?`${value}T12:00:00.000Z`:null}
+const BILLING_DATE_ERROR='Revisa la fecha de facturación: el año debe tener cuatro cifras y ser 1900 o posterior.';
+function billingDateTimestamp(value){
+ if(!value)return null;
+ const date=new Date(`${value}T12:00:00.000Z`);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<'1900-01-01'||value>'9999-12-31'||
+    !Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==value)throw new Error(BILLING_DATE_ERROR);
+ return date.toISOString();
+}
 function applyBillingTransition(kind,old,patch){
  if(patch.estado!==billingStatusFor(kind)||old?.status===patch.estado)return {};
  // Only a transition into billing can assign a missing date. Keep both an explicit new
@@ -423,31 +527,34 @@ function billingStatusControl(r,kind){
  const color=statusColorValue(r.status,states,colors);
  return moduleStatusLabel(r.status,color,`<select class="status-control state-colored" style="--state-color:${color}" ${attr}="${r.id}" aria-label="Cambiar estado de ${esc(r.number)}">${states.map(x=>`<option ${x===r.status?'selected':''}>${esc(x)}</option>`).join('')}</select>`);
 }
-function billingTextField(kind,id,field,value,placeholder){const p=pendingState(kind,id,field,value);return `<input class="billing-inline-input${p.attrs?' unsaved-change':''}" type="text" value="${esc(p.value)}" placeholder="${esc(placeholder)}" data-billing-field="${kind}" data-record-id="${id}" data-field="${field}"${p.attrs?' aria-invalid="true"':''}>`}
+function billingTextField(kind,id,field,value,placeholder){return inlineTextControl(kind,id,field,value,placeholder)}
 function billingSentControl(kind,id,value){const yes=value===true||value==='true';return `<select class="billing-sent-select ${yes?'is-sent':'is-not-sent'}" data-billing-sent="${kind}" data-record-id="${id}" aria-label="¿Enviado?"><option value="false" ${!yes?'selected':''}>✕ No</option><option value="true" ${yes?'selected':''}>✓ Sí</option></select>`}
 const AUTO_SERVICE_COST_OPTIONS=["AUTO 01 sin preparación de memoria","AUTO 02 con preparación de memoria","AUTO 03 con preparación de memoria + memoria modificación BT","AUTOCOLCON con preparación de memoria instalación colectiva","AUTOCOLSIN sin preparación memoria instalación colectiva","NO FACTURAR"];
 function billingCostControl(kind,id,value){const options=kind==='auto'?AUTO_SERVICE_COST_OPTIONS:SERVICE_COST_OPTIONS;return `<select class="billing-cost-select" data-billing-cost="${kind}" data-record-id="${id}" aria-label="Coste servicio"><option value="">Seleccionar coste…</option>${options.map(x=>`<option value="${esc(x)}" ${value===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
 function billingHeader(kind){const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>¿Enviado?</th><th>Registro</th><th>Expediente</th><th>Empresa instaladora</th><th>Petición</th><th>Coste servicio</th><th>Notas</th><th>Estado</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
 function billingRow(r,kind){const createdBy=person(r.created_by)||'No registrado';const action=kind==='bulletin'?actionCell(r):moduleActionCell(r,kind);return `<tr>${recordRefCell(kind,r)}<td class="chat-col">${chatButton(kind,r)}</td><td>${directDateControl(kind,r.id,r.fecha_tramitacion)}</td><td>${billingSentControl(kind,r.id,r.enviado)}</td><td>${billingTextField(kind,r.id,'registro',r.registro,'Escribir registro…')}</td><td>${billingTextField(kind,r.id,'expediente',r.expediente,'Escribir expediente…')}</td><td>${associateEmailCell(kind,r,commentUnreadBadge(kind,r.id))}</td><td>${billingTextField(kind,r.id,'peticion',r.peticion,'Escribir petición…')}</td><td>${billingCostControl(kind,r.id,r.coste_servicio)}</td><td>${billingTextField(kind,r.id,'notas_facturacion',r.notas_facturacion,'Escribir notas…')}</td><td>${billingStatusControl(r,kind)}</td><td>${esc(createdBy)}</td><td>${action}</td></tr>`}
+function resetBillingSelect(control,field,value){
+ if(!control.isConnected)return;
+ if(field==='enviado'){
+  const sent=value===true||value==='true';control.value=String(sent);
+  control.classList.toggle('is-sent',sent);control.classList.toggle('is-not-sent',!sent);
+ }else control.value=value??(field==='facturado'?'pending':'');
+}
 async function saveBillingData(kind,id,field,value,control){
+ const old=moduleRecord(kind,id);
  control.disabled=true;
- control.classList.remove('unsaved-change');
- control.removeAttribute('aria-invalid');
- // Reintento claro: si el guardado falló, salir de la casilla vuelve a intentarlo (ver focusout al final).
  try{
-  if(control.matches('[data-billing-field]')&&pendingConflict(kind,id,field,control,'este dato de facturación'))return;
-  await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value});
-  pendingFieldEdits.delete(pendingKey(kind,id,field));
+  await guardedUpdate(RECORD_TABLES[kind],old,{[field]:value});
+  resetBillingSelect(control,field,value);
   try{await load();toast('Dato de facturación guardado');}
-  catch{showSaveNotice('El dato de facturación se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.');}
- }catch(err){
-  // Lo escrito se conserva y queda marcado, también si el listado se recarga antes de reintentar.
-  if(control.matches('[data-billing-field]'))rememberPending(kind,id,field,control);
-  control.classList.add('unsaved-change');
-  control.setAttribute('aria-invalid','true');
-  showSaveNotice(`No se pudo guardar el dato de facturación (${err.message||err}). Tu cambio sigue en la casilla marcada en rojo; sal de la casilla para reintentarlo.`);
- }
- finally{control.disabled=false;}
+  catch{showSaveNotice('El dato de facturación se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.',{focus:false});}
+ }catch{
+  resetBillingSelect(control,field,moduleRecord(kind,id)?.[field]);
+  let read=true;
+  try{await load();}catch{read=false;}
+  resetBillingSelect(control,field,moduleRecord(kind,id)?.[field]);
+  showSaveNotice(read?'No se pudo confirmar el guardado. El selector muestra el dato guardado. Si no es el que querías, vuelve a elegirlo.':'No se pudo confirmar el guardado ni actualizar el listado. El selector vuelve al último valor consultado. Recarga la página antes de reintentar.',{focus:false});
+ }finally{control.disabled=false;}
 }
 
 
@@ -500,25 +607,7 @@ function workflowHeader(kind){syncBillingExportButton(kind);
  const section=$(kind==='bulletin'?'listView':kind==='auto'?'autoconsumosView':'expedientesView');
  section.classList.toggle('module-special',isFinalizedMode(kind)||isBillingMode(kind));
  requestAnimationFrame(()=>updateModuleOverflow(section));if(isFinalizedMode(kind)){finalizedHeader(kind);return}if(isBillingMode(kind)){billingHeader(kind);return}const root=kind==='bulletin'?'#listView':kind==='auto'?'#autoconsumosView':'#expedientesView';const tr=document.querySelector(`${root} thead tr`);if(tr)tr.innerHTML='<th class="ref-col" scope="col">Referencia</th><th class="chat-col">Chat</th><th>Fecha tramitación</th><th>Empresa instaladora</th><th>Cliente</th><th>Estado</th><th>Fecha creación</th><th>Petición</th><th>Usuario creador</th><th>Acciones</th>';setupResizableColumns(document.querySelector(root))}
-async function saveWorkflowField(kind,id,field,value,control){
- control.disabled=true;control.classList.remove('unsaved-change');control.removeAttribute('aria-invalid');
- if(pendingConflict(kind,id,field,control,'la petición'))return;
- try{await guardedUpdate(RECORD_TABLES[kind],moduleRecord(kind,id),{[field]:value||null})}
- catch(err){
-  // Lo escrito se conserva en la casilla (y sobrevive a recargas del listado) hasta que se guarda.
-  rememberPending(kind,id,field,control);
-  control.classList.add('unsaved-change');control.setAttribute('aria-invalid','true');
-  showSaveNotice(`No se pudo guardar la petición (${err.message||err}). Tu texto sigue en la casilla marcada en rojo; sal de la casilla para reintentarlo.`);
-  control.disabled=false;
-  return;
- }
- pendingFieldEdits.delete(pendingKey(kind,id,field));
- try{await load();toast('Petición guardada')}
- catch{showSaveNotice('La petición se guardó, pero no se pudo actualizar el listado. Recarga la página para ver el dato guardado.')}
- finally{control.disabled=false}
-}
-
-function renderTables(){syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');$('allRows').innerHTML=rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join('');renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar'});}
+function renderTables(){if(deferInlineTable('bulletin'))return;syncModuleFilter('listView','statusFilter',selectedStatus);workflowHeader('bulletin');const rows=matchingListRecords('bulletin');replaceInlineRows($('allRows'),rows.map(r=>isFinalizedMode('bulletin')?finalizedRow(r,'bulletin'):isBillingMode('bulletin')?billingRow(r,'bulletin'):(()=>{const terminal=isClosedStatus(r.status,'bulletin');return `<tr>${recordRefCell('bulletin',r)}<td class="chat-col">${chatButton('bulletin',r)}</td><td>${terminal?readonlyDateCell(r.fecha_tramitacion):directDateControl('bulletin',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('bulletin',r)}</td><td>${esc(r.client)}${commentUnreadBadge('bulletin',r.id)}</td><td>${statusControl(r,true)}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('bulletin',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${actionCell(r)}</td></tr>`})()).join(''));renderListEmpty('bulletin',rows.length);setupResizableColumns($('allRows').closest('section'));window.BPPreparar?.render({client:sb,userId:user?.id,active:view==='boletines'&&selectedStatus==='1. Preparar'});}
 async function renderActivity(){if(!$('activityList'))return;const {data,error}=await sb.from('historial_boletines').select('*').order('created_at',{ascending:false}).limit(5);if(error){$('activityList').innerHTML='<div class="empty">No se pudo cargar la actividad.</div>';return}$('activityList').innerHTML=(data||[]).map(x=>{const r=records.find(y=>y.id===x.boletin_id);return `<div class="activity-item"><span class="activity-mark">↻</span><div class="activity-copy"><strong>${esc(r?.number||'Boletín')} · ${esc(r?.company||'')}</strong><small>${esc(x.accion||'Movimiento')} · ${esc(person(x.trabajador_id))}</small></div><span class="activity-date">${new Date(x.created_at).toLocaleDateString('es-ES')}</span></div>`}).join('')||'<div class="empty">La actividad aparecerá aquí.</div>'}
 function renderCompanies(){
  const list=$('companyList');
@@ -567,15 +656,15 @@ function addAutoComment(){return addDetailComment('auto',activeAutoDetail);}
 
 function renderAutoStatusNav(){const host=$('autoconsumoStatusNav');if(!host)return;host.innerHTML=AUTO_STATUSES.map(s=>`<button class="status-nav-item ${selectedAutoStatus===s?'active':''}" data-auto-status-view="${esc(s)}"><span class="status-nav-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".28" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="7" y="8" width="10" height="1.9" rx=".95"/><rect x="7" y="11.8" width="10" height="1.9" rx=".95"/><rect x="7" y="15.6" width="6.5" height="1.9" rx=".95"/></svg></span><span>${esc(s)}</span><strong>${autoRecords.filter(r=>r.status===s).length}</strong></button>`).join('')}
 function renderAutoAnalytics(){const billableAutos=autoRecords.filter(r=>Boolean(r.fecha_facturacion)&&['5. Facturación','6. Finalizados'].includes(r.status));renderMonthlyChart('autoconsumosChart',billableAutos,'fecha_facturacion','monthlyAutoTotal');const counts=AUTO_STATUSES.map(s=>autoRecords.filter(r=>r.status===s).length),total=autoRecords.length;let start=0;const parts=counts.map((n,i)=>{const from=total?start/total*100:0;start+=n;return `${AUTO_COLORS[i]} ${from}% ${total?start/total*100:0}%`});$('autoDonut').style.background=total?`conic-gradient(${parts.join(',')})`:'conic-gradient(#e9eef4 0 100%)';$('autoDonutTotal').textContent=total;$('autoStatusLegend').innerHTML=AUTO_STATUSES.map((s,i)=>`<button class="legend-item" data-auto-status-pick="${esc(s)}"><span class="legend-dot" style="background:${AUTO_COLORS[i]}"></span><span>${esc(s)}</span><strong class="legend-count">${counts[i]}</strong></button>`).join('');const active=autoRecords.filter(r=>r.status!=='6. Finalizados').length;const cards=[['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".28" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="7" y="8" width="10" height="1.9" rx=".95"/><rect x="7" y="11.8" width="10" height="1.9" rx=".95"/><rect x="7" y="15.6" width="6.5" height="1.9" rx=".95"/></svg>','Total autoconsumos',total,'Expedientes registrados','blue'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>','En gestión',active,'Pendientes de completar o tramitar','amber'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>','En facturación',counts[5],'Pendientes de facturar','teal'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".28" d="M5.5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9z"/><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><rect x="10" y="12" width="4" height="1.9" rx=".95"/></svg>','Finalizados',counts[6],'Autoconsumos completados','violet']];$('autoStats').innerHTML=cards.map(([ic,l,n,sub,color])=>`<article class="stat"><span class="stat-icon ${color}">${ic}</span><div class="stat-copy"><div class="label">${l}</div><div class="num">${n}</div><div class="sub">${sub}</div></div></article>`).join('')}
-function renderAutoTables(){syncModuleFilter('autoconsumosView','autoStatusFilter',selectedAutoStatus);workflowHeader('auto');const rows=matchingListRecords('auto');$('autoRows').innerHTML=rows.map(r=>isFinalizedMode('auto')?finalizedRow(r,'auto'):isBillingMode('auto')?billingRow(r,'auto'):(()=>{const terminal=isClosedStatus(r.status,'auto');return `<tr>${recordRefCell('auto',r)}<td class="chat-col">${chatButton('auto',r)}</td><td>${terminal?'—':directDateControl('auto',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('auto',r)}</td><td>${esc(r.client)}${commentUnreadBadge('auto',r.id)}</td><td>${billingStatusControl(r,'auto')}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('auto',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${moduleActionCell(r,'auto')}</td></tr>`})()).join('');renderListEmpty('auto',rows.length);setupResizableColumns($('autoRows').closest('section'))}
-function openAutoRecord(id){const r=autoRecords.find(x=>x.id===id);$('autoconsumoForm').reset();$('autoRecordId').value=r?.id||'';$('autoModalTitle').textContent=r?'Editar autoconsumo':'Nuevo autoconsumo';$('autoNumber').value=r?.number||'';$('autoStatus').value=r?.status||AUTO_STATUSES[1];$('autoCompany').value=r?.company||'';$('autoClient').value=r?.client||'';$('autoType').value=r?.type||'';$('autoDate').value=r?.date||'';$('autoBillingDate').value=billingDay(r?.fecha_facturacion);$('autoBillingDate').dataset.originalValue=$('autoBillingDate').value;$('autoAddress').value=r?.address||'';$('autoFolder').value=r?.folder||'';$('autoDocUrl').value=r?.docUrl||'';$('autoNotes').value=r?.notes||'';rememberForm('autoconsumoForm',r,autoFormPayload());$('autoconsumoDialog').showModal()}
+function renderAutoTables(){if(deferInlineTable('auto'))return;syncModuleFilter('autoconsumosView','autoStatusFilter',selectedAutoStatus);workflowHeader('auto');const rows=matchingListRecords('auto');replaceInlineRows($('autoRows'),rows.map(r=>isFinalizedMode('auto')?finalizedRow(r,'auto'):isBillingMode('auto')?billingRow(r,'auto'):(()=>{const terminal=isClosedStatus(r.status,'auto');return `<tr>${recordRefCell('auto',r)}<td class="chat-col">${chatButton('auto',r)}</td><td>${terminal?'—':directDateControl('auto',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('auto',r)}</td><td>${esc(r.client)}${commentUnreadBadge('auto',r.id)}</td><td>${billingStatusControl(r,'auto')}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('auto',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${moduleActionCell(r,'auto')}</td></tr>`})()).join(''));renderListEmpty('auto',rows.length);setupResizableColumns($('autoRows').closest('section'))}
+function openAutoRecord(id){const r=autoRecords.find(x=>x.id===id);resetRecordSaveControls('autoconsumoForm');$('autoconsumoForm').reset();$('autoRecordId').value=r?.id||'';$('autoModalTitle').textContent=r?'Editar autoconsumo':'Nuevo autoconsumo';$('autoNumber').value=r?.number||'';$('autoStatus').value=r?.status||AUTO_STATUSES[1];$('autoCompany').value=r?.company||'';$('autoClient').value=r?.client||'';$('autoType').value=r?.type||'';$('autoDate').value=r?.date||'';$('autoBillingDate').value=billingDay(r?.fecha_facturacion);$('autoBillingDate').dataset.originalValue=$('autoBillingDate').value;hideBillingDateError($('autoBillingDate'));$('autoAddress').value=r?.address||'';$('autoFolder').value=r?.folder||'';$('autoDocUrl').value=r?.docUrl||'';$('autoNotes').value=r?.notes||'';rememberForm('autoconsumoForm',r,autoFormPayload());$('autoconsumoDialog').showModal()}
 function autoFormPayload(){return {referencia:$('autoNumber').value.trim(),estado:$('autoStatus').value,empresa:$('autoCompany').value.trim(),cliente:$('autoClient').value.trim(),tipo_instalacion:$('autoType').value.trim()||null,fecha:$('autoDate').value||null,direccion_instalacion:$('autoAddress').value.trim()||null,documento_url:$('autoDocUrl').value.trim()||null,observaciones:$('autoNotes').value.trim()||null,ruta_documental:$('autoFolder').value.trim()||null}}
 async function saveAuto(e){
  e.preventDefault();const submit=$('autoconsumoForm').querySelector('[type=submit]');if(submit.disabled)return;
  const id=$('autoRecordId').value,status=$('autoStatus').value;
  clearSaveError('autoconsumoForm');
  if(!validateRequiredText($('autoconsumoForm'))||!warnDuplicateReference('auto','autoNumber',id))return;
- submit.disabled=true;
+ const operation=beginRecordSave('autoconsumoForm','autoconsumoDialog');
  try{
   let createdId=null,historySaved=true;
   const {record:old,patch}=changedFormFields('autoconsumoForm',id,autoFormPayload());
@@ -583,8 +672,7 @@ async function saveAuto(e){
   if(billingDate.value!==billingDate.dataset.originalValue)patch.fecha_facturacion=billingDateTimestamp(billingDate.value);
   const conditions=applyBillingTransition('auto',old,patch);
   if(!id)patch.creado_por=user.id;
-  if(['1. Preparar','2. Enviado para firmar'].includes(patch.estado))patch.preparado_por=user.id;
-  if(patch.estado==='3. Para tramitar')patch.revisado_por=user.id;
+  applyAutoAttribution(patch,user.id);
   if(id)await guardedUpdate(RECORD_TABLES.auto,old,patch,conditions);
   else{
    const result=await sb.from(RECORD_TABLES.auto).insert({...patch,updated_at:new Date().toISOString()}).select('id').single();
@@ -593,8 +681,8 @@ async function saveAuto(e){
    historySaved=await saveHistory('historial_autoconsumos',{autoconsumo_id:createdId,trabajador_id:user.id,accion:'Autoconsumo creado',estado_nuevo:status});
   }
   if(id&&patch.estado!==undefined)historySaved=await logStateChange('auto',id,old.status,status);
-  await finishRecordSave('auto','autoconsumoDialog',{createdId,historySaved,label:'el autoconsumo',updated:'Autoconsumo actualizado'});
- }catch(err){showSaveError('autoconsumoForm',err);load().catch(()=>{})}finally{submit.disabled=false}
+  await finishRecordSave('auto','autoconsumoDialog',operation,{createdId,historySaved,label:'el autoconsumo',updated:'Autoconsumo actualizado'});
+ }catch(err){if(operation.active())showSaveError('autoconsumoForm',err);else showSaveNotice('No se pudo confirmar el guardado de la ficha anterior. Comprueba su ficha antes de reintentarlo.',{focus:false});void load().catch(()=>{});}finally{operation.end()}
 }
 async function changeAutoStatus(id,status,control){await changeModuleStatus('auto',id,status,control)}
 let activeExpDetail=null;
@@ -603,15 +691,15 @@ function addExpComment(){return addDetailComment('exp',activeExpDetail);}
 
 function renderExpStatusNav(){const host=$('expStatusNav');if(!host)return;host.innerHTML=EXP_STATUSES.map(s=>`<button class="status-nav-item ${selectedExpStatus===s?'active':''}" data-exp-status-view="${esc(s)}"><span class="status-nav-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".28" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="7" y="8" width="10" height="1.9" rx=".95"/><rect x="7" y="11.8" width="10" height="1.9" rx=".95"/><rect x="7" y="15.6" width="6.5" height="1.9" rx=".95"/></svg></span><span>${esc(s)}</span><strong>${expRecords.filter(r=>r.status===s).length}</strong></button>`).join('')}
 function renderExpAnalytics(){const billableExpedientes=expRecords.filter(r=>Boolean(r.fecha_facturacion)&&['10. Facturar','9. Finalizado'].includes(r.status));renderMonthlyChart('expedientesChart',billableExpedientes,'fecha_facturacion','monthlyExpTotal');const counts=EXP_STATUSES.map(s=>expRecords.filter(r=>r.status===s).length),total=expRecords.length;let start=0;const parts=counts.map((n,i)=>{const from=total?start/total*100:0;start+=n;return `${EXP_COLORS[i]} ${from}% ${total?start/total*100:0}%`});$('expDonut').style.background=total?`conic-gradient(${parts.join(',')})`:'conic-gradient(#e9eef4 0 100%)';$('expDonutTotal').textContent=total;$('expStatusLegend').innerHTML=EXP_STATUSES.map((s,i)=>`<button class="legend-item" data-exp-status-pick="${esc(s)}"><span class="legend-dot" style="background:${EXP_COLORS[i]}"></span><span>${esc(s)}</span><strong class="legend-count">${counts[i]}</strong></button>`).join('');const active=expRecords.filter(r=>r.status!=='9. Finalizado').length;const cards=[['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".28" x="3.5" y="4" width="17" height="16" rx="2"/><rect x="7" y="8" width="10" height="1.9" rx=".95"/><rect x="7" y="11.8" width="10" height="1.9" rx=".95"/><rect x="7" y="15.6" width="6.5" height="1.9" rx=".95"/></svg>','Total expedientes',total,'Expedientes registrados','blue'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>','En gestión',active,'Pendientes de completar o tramitar','amber'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle opacity=".28" cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>','Por facturar',counts[10],'Pendientes de facturar','teal'],['<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".28" d="M5.5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9z"/><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><rect x="10" y="12" width="4" height="1.9" rx=".95"/></svg>','Finalizados',counts[9],'Expedientes completados','violet']];$('expStats').innerHTML=cards.map(([ic,l,n,sub,color])=>`<article class="stat"><span class="stat-icon ${color}">${ic}</span><div class="stat-copy"><div class="label">${l}</div><div class="num">${n}</div><div class="sub">${sub}</div></div></article>`).join('')}
-function renderExpTables(){syncModuleFilter('expedientesView','expStatusFilter',selectedExpStatus);workflowHeader('exp');const rows=matchingListRecords('exp');$('expRows').innerHTML=rows.map(r=>isFinalizedMode('exp')?finalizedRow(r,'exp'):isBillingMode('exp')?billingRow(r,'exp'):(()=>{const terminal=isClosedStatus(r.status,'exp');return `<tr>${recordRefCell('exp',r)}<td class="chat-col">${chatButton('exp',r)}</td><td>${terminal?'—':directDateControl('exp',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('exp',r)}</td><td>${esc(r.client)}${commentUnreadBadge('exp',r.id)}</td><td>${billingStatusControl(r,'exp')}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('exp',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${moduleActionCell(r,'exp')}</td></tr>`})()).join('');renderListEmpty('exp',rows.length);setupResizableColumns($('expRows').closest('section'))}
-function openExpRecord(id){const r=expRecords.find(x=>x.id===id);$('expedienteForm').reset();$('expRecordId').value=r?.id||'';$('expModalTitle').textContent=r?'Editar expediente':'Nuevo expediente';$('expNumber').value=r?.number||'';$('expStatus').value=r?.status||EXP_STATUSES[1];$('expCompany').value=r?.company||'';$('expClient').value=r?.client||'';$('expType').value=r?.type||'';$('expDate').value=r?.date||'';$('expBillingDate').value=billingDay(r?.fecha_facturacion);$('expBillingDate').dataset.originalValue=$('expBillingDate').value;$('expAddress').value=r?.address||'';$('expFolder').value=r?.folder||'';$('expDocUrl').value=r?.docUrl||'';$('expNotes').value=r?.notes||'';rememberForm('expedienteForm',r,expFormPayload());$('expedienteDialog').showModal()}
+function renderExpTables(){if(deferInlineTable('exp'))return;syncModuleFilter('expedientesView','expStatusFilter',selectedExpStatus);workflowHeader('exp');const rows=matchingListRecords('exp');replaceInlineRows($('expRows'),rows.map(r=>isFinalizedMode('exp')?finalizedRow(r,'exp'):isBillingMode('exp')?billingRow(r,'exp'):(()=>{const terminal=isClosedStatus(r.status,'exp');return `<tr>${recordRefCell('exp',r)}<td class="chat-col">${chatButton('exp',r)}</td><td>${terminal?'—':directDateControl('exp',r.id,r.fecha_tramitacion)}</td><td>${associateEmailCell('exp',r)}</td><td>${esc(r.client)}${commentUnreadBadge('exp',r.id)}</td><td>${billingStatusControl(r,'exp')}</td><td>${formatCreatedDate(r.created_at)}</td><td>${terminal?'—':petitionControl('exp',r.id,r.peticion)}</td><td>${esc(person(r.created_by)||'No registrado')}</td><td>${moduleActionCell(r,'exp')}</td></tr>`})()).join(''));renderListEmpty('exp',rows.length);setupResizableColumns($('expRows').closest('section'))}
+function openExpRecord(id){const r=expRecords.find(x=>x.id===id);resetRecordSaveControls('expedienteForm');$('expedienteForm').reset();$('expRecordId').value=r?.id||'';$('expModalTitle').textContent=r?'Editar expediente':'Nuevo expediente';$('expNumber').value=r?.number||'';$('expStatus').value=r?.status||EXP_STATUSES[1];$('expCompany').value=r?.company||'';$('expClient').value=r?.client||'';$('expType').value=r?.type||'';$('expDate').value=r?.date||'';$('expBillingDate').value=billingDay(r?.fecha_facturacion);$('expBillingDate').dataset.originalValue=$('expBillingDate').value;hideBillingDateError($('expBillingDate'));$('expAddress').value=r?.address||'';$('expFolder').value=r?.folder||'';$('expDocUrl').value=r?.docUrl||'';$('expNotes').value=r?.notes||'';rememberForm('expedienteForm',r,expFormPayload());$('expedienteDialog').showModal()}
 function expFormPayload(){return {referencia:$('expNumber').value.trim(),estado:$('expStatus').value,empresa:$('expCompany').value.trim(),cliente:$('expClient').value.trim(),tipo_instalacion:$('expType').value.trim()||null,fecha:$('expDate').value||null,direccion_instalacion:$('expAddress').value.trim()||null,documento_url:$('expDocUrl').value.trim()||null,observaciones:$('expNotes').value.trim()||null,ruta_documental:$('expFolder').value.trim()||null}}
 async function saveExp(e){
  e.preventDefault();const submit=$('expedienteForm').querySelector('[type=submit]');if(submit.disabled)return;
  const id=$('expRecordId').value,status=$('expStatus').value;
  clearSaveError('expedienteForm');
  if(!validateRequiredText($('expedienteForm'))||!warnDuplicateReference('exp','expNumber',id))return;
- submit.disabled=true;
+ const operation=beginRecordSave('expedienteForm','expedienteDialog');
  try{
   let createdId=null,historySaved=true;
   const {record:old,patch}=changedFormFields('expedienteForm',id,expFormPayload());
@@ -627,8 +715,8 @@ async function saveExp(e){
    historySaved=await saveHistory('historial_expedientes',{expediente_id:createdId,trabajador_id:user.id,accion:'Expediente creado',estado_nuevo:status});
   }
   if(id&&patch.estado!==undefined)historySaved=await logStateChange('exp',id,old.status,status);
-  await finishRecordSave('exp','expedienteDialog',{createdId,historySaved,label:'el expediente',updated:'Expediente actualizado'});
- }catch(err){showSaveError('expedienteForm',err);load().catch(()=>{})}finally{submit.disabled=false}
+  await finishRecordSave('exp','expedienteDialog',operation,{createdId,historySaved,label:'el expediente',updated:'Expediente actualizado'});
+ }catch(err){if(operation.active())showSaveError('expedienteForm',err);else showSaveNotice('No se pudo confirmar el guardado de la ficha anterior. Comprueba su ficha antes de reintentarlo.',{focus:false});void load().catch(()=>{});}finally{operation.end()}
 }
 async function changeExpStatus(id,status,control){await changeModuleStatus('exp',id,status,control)}
 
@@ -663,7 +751,7 @@ function syncModuleSidebar(viewName){
  }
 }
 function show(v){const changed=view!==v;view=v;if(changed){updateHeaderSearchScope();syncModuleSidebar(v);}$('dashboardView').hidden=v!=='panel';$('topbarTitle').textContent=v==='panel'?'Dashboard General':v==='boletines'?'Boletines':v==='autoconsumos'?'Autoconsumos':v==='expedientes'?'Expedientes':v==='chat'?'Chat':v==='news'?'Novedades eléctricas':'Asociados';$('listView').hidden=v!=='boletines';$('companiesView').hidden=v!=='empresas';$('autoconsumosView').hidden=v!=='autoconsumos';$('expedientesView').hidden=v!=='expedientes';$('chatView').hidden=v!=='chat';$('newsView').hidden=v!=='news';if(v==='news')window.BPNews?.onShow();document.querySelectorAll('.nav[data-view]').forEach(n=>n.classList.toggle('active',n.dataset.view===v));if(v==='boletines'){renderStatusNav();renderTables();}else window.BPPreparar?.render(null);if(v==='autoconsumos'){renderAutoStatusNav();renderAutoTables();}if(v==='expedientes'){renderExpStatusNav();renderExpTables();}if(changed&&v==='panel')refreshDashboard();if(v==='chat'&&window.BPChat)window.BPChat.onShow();window.scrollTo({top:0,behavior:'smooth'})}
-function openRecord(id){const r=records.find(x=>x.id===id);$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';$('saveBulletinAndReview').hidden=Boolean(r);$('saveBulletin').classList.toggle('primary',Boolean(r));$('saveBulletin').classList.toggle('secondary',!r);for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;$('billingDateError').hidden=true;rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
+function openRecord(id){const r=records.find(x=>x.id===id);resetRecordSaveControls('boletinForm');$('boletinForm').reset();$('recordId').value=r?.id||'';$('modalTitle').textContent=r?'Editar boletín':'Nuevo boletín';$('saveBulletinAndReview').hidden=Boolean(r);$('saveBulletin').classList.toggle('primary',Boolean(r));$('saveBulletin').classList.toggle('secondary',!r);for(const [k,id2] of Object.entries({number:'number',status:'status',company:'company',client:'client',type:'type',date:'date',address:'address',folder:'folder',docUrl:'docUrl',notes:'notes'}))$(id2).value=r?.[k]||(k==='status'?STATUSES[1]:'');const billingDate=$('billingDate');billingDate.value=billingDay(r?.fecha_facturacion);billingDate.dataset.originalValue=billingDate.value;hideBillingDateError(billingDate);rememberForm('boletinForm',r,bulletinFormPayload());$('boletinDialog').showModal()}
 function bulletinNotes(){const notes=$('notes').value.trim(),folder=$('folder').value.trim();return (notes+(folder?(notes?'\n':'')+`[Ruta documental: ${folder}]`:''))||null}
 function bulletinFormPayload(){return {referencia:$('number').value.trim(),estado:$('status').value,empresa:$('company').value.trim(),cliente:$('client').value.trim(),tipo_instalacion:$('type').value.trim()||null,fecha:$('date').value||null,direccion_instalacion:$('address').value.trim()||null,documento_url:$('docUrl').value.trim()||null,observaciones:bulletinNotes()}}
 async function saveBulletin(e){
@@ -672,10 +760,9 @@ async function saveBulletin(e){
  if(submit.disabled)return;
  const id=$('recordId').value,status=$('status').value;
  const reviewAfterSave=!id&&e.submitter===reviewSubmit;
- const savingUser=user?.id,savingForm=formSnapshots.get('boletinForm');
  clearSaveError('boletinForm');
  if(!validateRequiredText($('boletinForm'))||!warnDuplicateReference('bulletin','number',id))return;
- submit.disabled=reviewSubmit.disabled=true;
+ const operation=beginRecordSave('boletinForm','boletinDialog');
  try{
   const {record:old,patch}=changedFormFields('boletinForm',id,bulletinFormPayload());
   const billingDate=$('billingDate');
@@ -699,13 +786,13 @@ async function saveBulletin(e){
    createdId=result.data.id;
   }
   if(id&&patch.estado!==undefined)historySaved=await logStateChange('bulletin',id,old.status,status);
-  const reviewRequested=reviewAfterSave&&createdId&&$('boletinDialog').open;
-  const refreshed=await finishRecordSave('bulletin','boletinDialog',{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
-  if(reviewRequested&&user?.id===savingUser&&formSnapshots.get('boletinForm')===savingForm&&!$('boletinDialog').open){
+  const reviewRequested=reviewAfterSave&&createdId&&operation.active();
+  const refreshed=await finishRecordSave('bulletin','boletinDialog',operation,{createdId,isNew:!id,historySaved,label:'el boletín',updated:'Boletín actualizado'});
+  if(reviewRequested&&operation.mayReveal()){
    if(refreshed&&moduleRecord('bulletin',createdId))focusBulletinDocumentation(createdId);
    else showSaveNotice('Se guardó el boletín, pero no se pudo abrir su documentación. Recarga la página para abrir la ficha. No lo vuelvas a crear.');
   }
- }catch(err){showSaveError('boletinForm',err);load().catch(()=>{})}finally{submit.disabled=reviewSubmit.disabled=false}
+ }catch(err){if(operation.active())showSaveError('boletinForm',err);else showSaveNotice('No se pudo confirmar el guardado del boletín anterior. Comprueba su ficha antes de reintentarlo.',{focus:false});void load().catch(()=>{});}finally{operation.end()}
 }
 const ASSOCIATE_FORMAT_ERRORS={
   companyTaxId:{
@@ -841,6 +928,10 @@ async function finishStatusWrite(historySaved,success){
 }
 async function saveServiceCost(id,value,control){if(value&&!SERVICE_COST_OPTIONS.includes(value)){toast('Selecciona un coste de servicio válido.');return}control.disabled=true;try{await guardedUpdate('boletines',moduleRecord('bulletin',id),{coste_servicio:value||null});await load();toast('Coste de servicio guardado')}catch(err){toast(`No se pudo guardar el coste: ${err.message||err}`);await load().catch(()=>{})}finally{control.disabled=false}}
 
+function applyAutoAttribution(patch,worker){
+ if(['1. Preparar','2. Enviado para firmar'].includes(patch.estado))patch.preparado_por=worker;
+ if(patch.estado==='3. Para tramitar')patch.revisado_por=worker;
+}
 async function changeModuleStatus(kind,id,status,control){
  const old=moduleRecord(kind,id),allowed=kind==='bulletin'?STATUSES:kind==='auto'?AUTO_STATUSES:EXP_STATUSES;
  if(!old||!allowed.includes(status)||old.status===status||control?.disabled)return;
@@ -853,6 +944,7 @@ async function changeModuleStatus(kind,id,status,control){
   const payload={estado:status},conditions=applyBillingTransition(kind,old,payload);
   if(kind==='bulletin'&&status==='2. En preparación')payload.preparado_por=user.id;
   if(kind==='bulletin'&&status==='3. Revisar')payload.revisado_por=user.id;
+  if(kind==='auto')applyAutoAttribution(payload,user.id);
   await guardedUpdate(RECORD_TABLES[kind],old,payload,conditions);
   const historySaved=await logStateChange(kind,id,old.status,status);
   await finishStatusWrite(historySaved,`Estado actualizado a «${status}»`);
@@ -1110,13 +1202,15 @@ async function startApp(){const {data,error}=await sb.auth.getUser();if(error&&e
  channel.on('postgres_changes',{event:'*',schema:'public',table:'asociados'},()=>void load().catch(warnList)).subscribe();
 }
 for(const [id,states] of [['statusFilter',STATUSES],['autoStatusFilter',AUTO_STATUSES],['expStatusFilter',EXP_STATUSES]]){const filter=$(id);filter.replaceChildren(new Option('Todos los estados',''),...states.map(s=>new Option(s,s)));}
-$('billingDate').addEventListener('invalid',()=>{
- const {rangeUnderflow,rangeOverflow}=$('billingDate').validity;
- const error=$('billingDateError');
- error.textContent='Revisa la fecha de facturación: el año debe tener cuatro cifras y ser 1900 o posterior.';
- error.hidden=!(rangeUnderflow||rangeOverflow);
-});
-$('billingDate').addEventListener('input',()=>{$('billingDateError').hidden=true;});
+function hideBillingDateError(input){$(`${input.id}Error`).hidden=true;}
+for(const id of ['billingDate','autoBillingDate','expBillingDate']){
+ const input=$(id),error=$(`${id}Error`);
+ input.addEventListener('invalid',()=>{
+  error.textContent=BILLING_DATE_ERROR;
+  error.hidden=!(input.validity.rangeUnderflow||input.validity.rangeOverflow);
+ });
+ input.addEventListener('input',()=>hideBillingDateError(input));
+}
 $('boletinForm').addEventListener('submit',saveBulletin);$('autoconsumoForm').addEventListener('submit',saveAuto);$('addAutoComment').addEventListener('click',addAutoComment);$('expedienteForm').addEventListener('submit',saveExp);$('addExpComment').addEventListener('click',addExpComment);$('expStatus').innerHTML=EXP_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('autoStatus').innerHTML=AUTO_STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');$('authForm').addEventListener('submit',login);$('status').innerHTML=STATUSES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('addComment').addEventListener('click',addComment);$('chatSend').addEventListener('click',sendChatMessage);$('chatMessageText').addEventListener('input',()=>{if(activeChatId){const draft=$('chatMessageText').value;if(draft)chatDrafts.set(chatKey(),draft);else chatDrafts.delete(chatKey())}updateChatSend()});$('chatMessageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage()}});document.querySelectorAll('.chat-tab').forEach(b=>b.addEventListener('click',()=>{renderChatTab(b.dataset.chatTab);if(b.dataset.chatTab==='chat')markOpenChatRead();}));$('chatClose').addEventListener('click',closeChat);$('chatBackdrop').addEventListener('click',closeChat);
 ['newBtn','newBtn2','quickNew'].forEach(id=>$(id)?.addEventListener('click',e=>{e.preventDefault();openRecord()}));$('newAutoBtn').addEventListener('click',()=>openAutoRecord());$('dashboardNewAuto')?.addEventListener('click',()=>openAutoRecord());$('newExpBtn').addEventListener('click',()=>openExpRecord());$('dashboardNewExp')?.addEventListener('click',()=>openExpRecord());$('expSearch').addEventListener('input',renderExpTables);$('expStatusFilter').addEventListener('change',()=>{selectedExpStatus=$('expStatusFilter').value;renderExpStatusNav();renderExpTables()});$('autoSearch').addEventListener('input',renderAutoTables);$('autoStatusFilter').addEventListener('change',()=>{selectedAutoStatus=$('autoStatusFilter').value;renderAutoStatusNav();renderAutoTables()});$('search').addEventListener('input',renderTables);$('statusFilter').addEventListener('change',()=>{selectedStatus=$('statusFilter').value;renderStatusNav();renderTables()});$('addCompany').addEventListener('click',()=>{resetAssociateForm();$('companyId').value='';$('companyModalTitle').textContent='Nuevo asociado';$('companyCreatedDate').value=billingDay(new Date());$('companyDialog').showModal()});$('companyForm')?.addEventListener('submit',saveAssociate);
 for(const id of Object.keys(ASSOCIATE_FORMAT_ERRORS)){
@@ -1290,8 +1384,19 @@ const delBulletin=e.target.closest('[data-delete-bulletin]');if(delBulletin){awa
  }else show(target);
  return;
 }const close=e.target.closest('[data-close]');if(close){const dlg=close.closest('dialog');if(dlg&&dlg.id==='detailDialog'&&!confirmDiscardChecklist())return;dlg.close();}const st=e.target.closest('[data-status-pick]');if(st){selectedStatus=st.dataset.statusPick;show('boletines');renderStatusNav();renderTables();return}const sv=e.target.closest('[data-status-view]');if(sv){selectedStatus=sv.dataset.statusView;show('boletines');renderStatusNav();renderTables();return}});
-document.addEventListener('focusout',e=>{const c=e.target;if(c?.matches?.('[data-workflow-petition].unsaved-change,[data-billing-field].unsaved-change')&&c.isConnected&&!c.disabled)c.dispatchEvent(new Event('change',{bubbles:true}))});
-document.addEventListener('change',async e=>{const workflowPetition=e.target.closest('[data-workflow-petition]');if(workflowPetition){await saveWorkflowField(workflowPetition.dataset.workflowPetition,workflowPetition.dataset.recordId,'peticion',workflowPetition.value.trim(),workflowPetition);return}const billingField=e.target.closest('[data-billing-field]');if(billingField){await saveBillingData(billingField.dataset.billingField,billingField.dataset.recordId,billingField.dataset.field,billingField.value.trim()||null,billingField);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
+// Let a click made while leaving an input reach its original target before replacing rows.
+let inlinePointerTimer;
+document.addEventListener('pointerdown',e=>{
+ const active=document.activeElement,body=active?.matches(INLINE_TEXT)?active.closest('tbody'):null;
+ if(body?.contains(e.target))inlinePointer={body,id:e.pointerId};
+},true);
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
+ if(inlinePointer?.id===e.pointerId){clearTimeout(inlinePointerTimer);inlinePointerTimer=setTimeout(()=>{inlinePointer=null;flushInlineTables()},0);}
+},true);
+window.addEventListener('blur',()=>{inlinePointer=null;setTimeout(flushInlineTables,0)});
+document.addEventListener('focusout',e=>{if(e.target.matches?.(INLINE_TEXT))setTimeout(flushInlineTables,0)});
+document.addEventListener('click',e=>{const action=e.target.closest('[data-inline-action]');if(action)inlineTextAction(action)});
+document.addEventListener('change',async e=>{const text=e.target.closest(INLINE_TEXT);if(text){await saveInlineText(text);return}const billingSent=e.target.closest('[data-billing-sent]');if(billingSent){await saveBillingData(billingSent.dataset.billingSent,billingSent.dataset.recordId,'enviado',billingSent.value==='true',billingSent);return}const billingCost=e.target.closest('[data-billing-cost]');if(billingCost){await saveBillingData(billingCost.dataset.billingCost,billingCost.dataset.recordId,'coste_servicio',billingCost.value||null,billingCost);return}const facturadoSel=e.target.closest('[data-facturado]');if(facturadoSel){await saveBillingData(facturadoSel.dataset.facturado,facturadoSel.dataset.recordId,'facturado',facturadoSel.value,facturadoSel);return}const costSel=e.target.closest('[data-cost-service]');if(costSel){await saveServiceCost(costSel.dataset.costService,costSel.value,costSel);return}const expSel=e.target.closest('[data-exp-status-change]');if(expSel){await changeExpStatus(expSel.dataset.expStatusChange,expSel.value,expSel);return}const autoSel=e.target.closest('[data-auto-status-change]');if(autoSel){await changeAutoStatus(autoSel.dataset.autoStatusChange,autoSel.value,autoSel);return}const sel=e.target.closest('[data-status-change]');if(sel){await changeStatus(sel.dataset.statusChange,sel.value,sel)}});
 removeLegacyFinalizedExportButtons();
 $('inlineDateForm').addEventListener('submit',e=>{e.preventDefault();void commitDateEdit();});
 $('inlineDateRemove').addEventListener('click',()=>void commitDateEdit(true));

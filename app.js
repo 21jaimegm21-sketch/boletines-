@@ -218,7 +218,7 @@ async function openRowMtd(button){
   if(!current())return;
   if(error)throw error;
   if(data!==true){toast('Tu cuenta no tiene permiso para crear una memoria MTD.');return;}
-  const {openPack}=await import('./mtd-pack.mjs?v=1');
+  const {openPack}=await import('./mtd-pack.mjs?v=4');
   if(current())await openPack({sb,recordId:id,styleEligible:false});
  }catch{if(current())toast('No se ha podido abrir la memoria MTD.');}
  finally{openingRowMtd=false;button.removeAttribute('aria-busy');}

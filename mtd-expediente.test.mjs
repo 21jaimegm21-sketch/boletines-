@@ -36,3 +36,31 @@ test('registra errores parciales sin perder el dato de otro documento',async()=>
   assert.deepEqual(result.incidencias,['malo.txt · Formato no admitido.']);
   await assert.rejects(leerExpediente(Array(11).fill(files[0]),()=>{},()=>{}),/1 a 10/);
 });
+
+test('lee una ficha rellenable reconocida y no convierte POT CONT en potencia prevista',async()=>{
+  const {fichaRellena}=await import('./factura-motor.mjs');
+  const widget=(fieldName,fieldValue,fieldType='Tx')=>({subtype:'Widget',fieldName,fieldValue,fieldType});
+  const fields={
+    'COMBRE CLIENTE':'Persona de Prueba','NIF CLIENTE':'00000000T',
+    'DIRECCION CLIENTE':'Calle Domicilio 4','DIRECCION SUMINSITRO':'Calle Instalación 9',
+    'LOCALIDAD CLIENTE':'Localidad del titular','LOCALIDAD':'Localidad de suministro',
+    'CPww':'12000','PROVINCIAff':'Castellón','REF CATASTRAL':'0000000XX0000X',
+    'CUPS':'ES0000000000000000AA','USO':'Vivienda',
+    'POT':'5750','TIERRA':'','AISLAMIENTO':'','SUP':'',
+    'CIRCUITO1':'Alumbrado','potencia p2':'0,3','LONGITUD mRow1_2':'14','SECCION C1':'1,5'
+  };
+  const page=fichaRellena(Object.entries(fields).map(([k,v])=>widget(k,v)));
+  const {datos,avisos}=preparar([doc(page.texto)]);
+  assert.equal(datos.direccion[0].valor,'Calle Domicilio 4');
+  assert.equal(datos.emplazamiento[0].valor,'Calle Instalación 9');
+  assert.equal(datos.municipio[0].valor,'Localidad de suministro');
+  assert.equal(datos.circuitos[0].valor,'Alumbrado, 0,3 kW, 14 m, 1,5 mm2');
+  assert.equal(datos.referencia_catastral,undefined);
+  assert.equal(datos.potencia,undefined);
+  assert.equal(datos.aislamiento,undefined);
+  assert.equal(datos.diSeccion,undefined);
+  assert.equal(datos.iga,undefined);
+  assert.ok(page.aviso.includes('POT CONT'));
+  assert.ok(avisos.some(x=>x.includes('Referencia catastral')));
+  assert.equal(fichaRellena([widget('NIF','12345678Z'),widget('CUPS','ES0000000000000000AA')]),null);
+});

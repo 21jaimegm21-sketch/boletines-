@@ -4,6 +4,73 @@ const pdfAssets = here('./factura-recursos/pdf/');
 const ocrAssets = here('./factura-recursos/ocr/');
 const errors={file:'Elige un PDF con texto o una foto en JPG, PNG o WebP.',size:'El archivo supera los 15 MB. Prueba con otro más pequeño.',pdf:'No se pudo leer este PDF. Comprueba que no tiene contraseña y que el texto se puede seleccionar.',scan:'No encontré texto seleccionable en el PDF. Prueba con una foto nítida de la factura impresa.',image:'No se pudo leer la foto. Prueba con otra en JPG, PNG o WebP.',pages:'El PDF tiene más de 12 páginas. Elige uno que solo contenga la factura.',engine:'No se pudo iniciar el lector. Puedes introducir los datos manualmente.'};
 const fail = key => {throw new Error(errors[key]);};
+
+// Read the values attached to the visible widgets, not the words behind them.
+// This particular installer template has reused IDs and typos in field names.
+// Require its identifying keys before making any positional/semantic assumptions.
+export function fichaRellena(annotations) {
+  const values = new Map(), duplicates = new Set();
+  for(const entry of annotations) {
+    if(entry.subtype!=='Widget' || entry.hidden || entry.noView ||
+       !['Tx','Ch'].includes(entry.fieldType) || typeof entry.fieldName!=='string') continue;
+    const k=entry.fieldName.trim().toUpperCase();
+    let v=entry.fieldValue;
+    if(Array.isArray(v))v=v.length===1?v[0]:'';
+    if(typeof v!=='string')v='';
+    v=v.replace(/[\r\n\t]+/g,' ').trim();
+    if(v.length>250 || /^(?:[./-]+|off|sin datos|pendiente)$/i.test(v))v='';
+    if(!values.has(k)||!values.get(k))values.set(k,v);
+    else if(v&&v!==values.get(k))duplicates.add(k);
+  }
+  if(!['COMBRE CLIENTE','NIF CLIENTE','DIRECCION SUMINSITRO','CPWW','PROVINCIAFF','REF CATASTRAL','CUPS'].every(k=>values.has(k)))return null;
+  const get=k=>duplicates.has(k)?'':(values.get(k)||'');
+  const fields={
+    'Titular':'COMBRE CLIENTE',
+    'NIF del titular':'NIF CLIENTE',
+    'Domicilio del titular':'DIRECCION CLIENTE',
+    'Dirección de suministro':'DIRECCION SUMINSITRO',
+    'CP de la instalación':'CPWW',
+    'Municipio de la instalación':'LOCALIDAD',
+    'Provincia de la instalación':'PROVINCIAFF',
+    'Referencia catastral':'REF CATASTRAL',
+    'CUPS':'CUPS',
+    'Uso':'USO'
+  };
+  const lines=Object.entries(fields).filter(([,k])=>get(k)).map(([label,k])=>label+': '+get(k));
+  const num=(key,unit)=>/^\d+(?:[.,]\d+)?$/.test(get(key))?get(key)+' '+unit:'';
+  const measure=(key,pattern)=>pattern.test(get(key))?get(key):'';
+  const add=(label,value)=>{if(value)lines.push(label+': '+value);};
+  add('Superficie',num('SUP','m²'));
+  add('Sección DI',num('SECCION C2','mm²'));
+  add('Longitud DI',num('LONGITUD MROW1_1','m'));
+  add('IGA',num('INT MGNT','A')||measure('INT MGNT',/^\d+\s*A$/i));
+  add('Resistencia de tierra',num('TIERRA','Ω')||measure('TIERRA',/^\d+(?:[.,]\d+)?\s*(?:Ω|ohmios?)$/iu));
+  add('Medida de aislamiento',measure('AISLAMIENTO',/^\d+(?:[.,]\d+)?\s*(?:[kMG]?\s*Ω|(?:mega|kilo)?ohmios?)$/iu));
+  const difs=[['INT DIF1','SENS1'],['INT DIF9','SENS9'],['INT DIF17','SENS17'],['INT DIF4','SENS DIF4']]
+    .map(([i,s],idx)=>[num(i,'A'),num(s,'mA')].filter(Boolean).join(' / ') ? '#'+(idx+1)+' '+[num(i,'A'),num(s,'mA')].filter(Boolean).join(' / ') : '')
+    .filter(Boolean);
+  if(difs.length&&difs.some(v=>/\sA\b/i.test(v)))add('Diferencial',difs.join('; '));
+  const circuits=[];
+  for(const i of [2,1,...Array.from({length:21},(_,n)=>n+3)]){
+    const name=get('CIRCUITO'+i);
+    if(!/\p{L}{2}/u.test(name))continue;
+    const sec=num('SECCION C'+(i===1?1:i+1),'mm²');
+    const parts=[name,num('POTENCIA P'+(i+1),'kW'),num('LONGITUD MROW1_'+(i+1),'m'),num('INT MGNT'+i,'A'),sec].filter(Boolean);
+    circuits.push(parts.join(', '));
+  }
+  const avisos=[];
+  if(get('POT'))avisos.push('La casilla POT CONT es potencia contratada; no se ha copiado como potencia prevista.');
+  if(get('AISLAMIENTO')&&!measure('AISLAMIENTO',/^\d+(?:[.,]\d+)?\s*(?:[kMG]?\s*Ω|(?:mega|kilo)?ohmios?)$/iu))
+    avisos.push('La medida de aislamiento no indica una unidad clara.');
+  if(circuits.length){
+    const joined=circuits.join('; ');
+    if(joined.length<=250)add('Circuitos y protecciones',joined);
+    else avisos.push('La relación de circuitos es demasiado extensa para copiarla aquí. Revisa la tabla del PDF.');
+  }
+  if(duplicates.size)avisos.push('Hay casillas repetidas con valores distintos. Comprueba el original.');
+  return {texto:lines.join('\n'),aviso:avisos.join(' ')};
+}
+
 async function pdfText(file, exped=false){
   let pdf;
   try{pdf=await import(`${pdfAssets}pdf.min.mjs`);}catch{fail('engine');}
@@ -29,6 +96,13 @@ async function pdfText(file, exped=false){
       pageText+=`${line.trim()}\n`;
       if(exped){
         let aviso='';
+        let rellena;
+        try{rellena=fichaRellena(await page.getAnnotations({intent:'display'}));}catch{/* Fall back to PDF text. */}
+        if(rellena?.texto){
+          // A structured form is more reliable than the same labels rendered in a table.
+          pageText=rellena.texto;
+          aviso=rellena.aviso;
+        }
         if(!/[\p{L}\p{N}]{2,}/u.test(pageText)){
           if(scans++>=8)aviso='Escaneo sin leer. Divide el PDF para revisar esta página.';
           else {
@@ -91,7 +165,7 @@ async function read(file,exped){
   return {format:pdf?'PDF':'Foto',fields:suggestInvoice(raw)};
 }
 let used=false;
-window.addEventListener('message',async e=>{
+if(typeof window!=='undefined')window.addEventListener('message',async e=>{
   if(used||e.origin!==location.origin||e.source!==parent||!['bp-lectura-factura','bp-lectura-expediente'].includes(e.data?.type)||!e.ports[0])return;
   used=true;
   const port=e.ports[0];

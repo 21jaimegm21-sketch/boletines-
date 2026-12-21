@@ -64,3 +64,28 @@ test('lee una ficha rellenable reconocida y no convierte POT CONT en potencia pr
   assert.ok(avisos.some(x=>x.includes('Referencia catastral')));
   assert.equal(fichaRellena([widget('NIF','12345678Z'),widget('CUPS','ES0000000000000000AA')]),null);
 });
+
+import {ordenCiebt} from './mtd-pack.mjs';
+
+const caso=()=>({recordId:'piloto-5c',revision:1,pack:{
+  dataConfirmed:true,private:{titular:'PRUEBA CIEBT AIECS',emplazamiento:'Calle Ficticia 10',cups:'ES0000000000000000AA',internal:'no exportar'},b:{uso:'vivienda',potencia:'9,2'},
+  d:{applies:'yes',rows:['Alumbrado','Tomas','Cocina','Lavadora','Baño'].map((descripcion,i)=>({circuito:'C'+(i+1),descripcion}))}
+}});
+test('exporta solo la versión guardada y los datos permitidos',()=>{
+  const result=ordenCiebt(caso());
+  assert.equal(result.tipo,'boletines-pro.ciebt-piloto');
+  assert.equal(result.datos.internal,undefined);
+  assert.equal(result.circuitos.length,5);
+  assert.equal(result.potenciaPrevistaKw,'9,2');
+  assert.equal(result.destino,'borrador');
+});
+test('no copia una orden con cambios sin guardar, campos vacíos críticos o varios CUPS',()=>{
+  const t=caso();assert.throws(()=>ordenCiebt({...t,dirty:true}),/guarda/);
+  assert.throws(()=>ordenCiebt({...t,revision:null}),/guarda/);
+  t.pack.private.cups='ES0000000000000000AA ES0000000000000000BB';assert.throws(()=>ordenCiebt(t),/CUPS/);
+  t.pack.private.cups='';assert.throws(()=>ordenCiebt(t),/CUPS/);
+});
+test('no transforma una plantilla de otra topología',()=>{
+  const t=caso(); t.pack.d.rows.pop();
+  assert.throws(()=>ordenCiebt(t),/cinco circuitos/);
+});

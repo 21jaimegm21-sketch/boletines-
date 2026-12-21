@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="factura-ficha.css?v=1">
   <script src="paletas-mensuales.js?v=1"></script>
   <link rel="stylesheet" href="memorias-demo.css?v=1">
-  <link rel="stylesheet" href="mtd-pack.css?v=1">
+  <link rel="stylesheet" href="mtd-pack.css?v=2">
   <style>
     #listView .mtd-col{min-width:184px;white-space:nowrap}
     #listView .row-mtd{appearance:none;border:1px solid #9ecdc6;color:#076057;background:#e7f7f3;border-radius:8px;font:inherit;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:0 7px;white-space:nowrap;cursor:pointer}
@@ -346,7 +346,7 @@
     if (!currentUser || !detail.open || id == null || !sb || button.hidden || button.disabled) return;
     button.disabled = true;
     try {
-      const {openPack} = await import('./mtd-pack.mjs?v=1');
+      const {openPack} = await import('./mtd-pack.mjs?v=2');
       if (user?.id === currentUser && detail.open && activeDetail === id) await openPack({sb,recordId:id,styleEligible:false});
     } catch { toast('No se ha podido abrir la memoria MTD.'); }
     finally { button.disabled = false; }

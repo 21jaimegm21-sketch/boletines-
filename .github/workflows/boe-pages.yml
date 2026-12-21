@@ -48,7 +48,9 @@ jobs:
           cp factura-ficha.js factura-ficha.css factura-motor.html factura-motor.mjs factura-lector.mjs _site/
           cp memorias-demo.mjs memorias-demo.css _site/
           node --check mtd-pack.mjs
-          cp mtd-pack.mjs mtd-pack.css _site/
+          node --check mtd-expediente-ui.mjs
+          node --test mtd-expediente.test.mjs
+          cp mtd-pack.mjs mtd-pack.css mtd-expediente.mjs mtd-expediente-ui.mjs _site/
           python factura-recursos.py _site
       - name: Consultar el BOE para la vista de prueba
         if: github.event_name == 'pull_request'
@@ -69,7 +71,7 @@ jobs:
           fi
       - name: Empaquetar la página sin publicarla
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f3646cd9 # v7
         with:
           name: vista-previa-boletines
           path: _site

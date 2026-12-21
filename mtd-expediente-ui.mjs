@@ -9,7 +9,7 @@ const button=(text,action)=>{
 
 export function panelExpediente({pack,state,run,status,apply,redraw}) {
   const panel=node('section'); panel.className='ppt-mtd-card';
-  const file=node('input'); file.type='file';file.multiple=true;
+  const file=node('input'); file.type='file';file.multiple=true;file.className='ppt-mtd-field';
   file.accept='.pdf,.jpg,.jpeg,.png,.webp';
   const label=node('label','Documentos del asociado (PDF, JPG, PNG o WebP)');
   label.className='ppt-mtd-label';label.append(file);
@@ -63,7 +63,7 @@ export function panelExpediente({pack,state,run,status,apply,redraw}) {
     }
     found.append(field);
   }
-  if(!Object.keys(result.datos).length)found.append(node('p','No se han reconocido campos claros. Revisa los originales o usa «Pegar datos».'));
+  if(!Object.keys(result.datos).length)found.append(node('p','No se han reconocido campos claros. Revisa los originales y prueba con un archivo más claro.'));
   const missing=Object.entries(campos).filter(([key])=>!result.datos[key]&&!valorActual(pack,key));
   const pending=node('section');
   pending.append(node('h4','Datos no localizados'));
@@ -86,7 +86,7 @@ export function panelExpediente({pack,state,run,status,apply,redraw}) {
       aplicar(pack,Object.fromEntries(selected));
       state.applied=true;
       apply();
-      status('Datos copiados al borrador. Revisa los datos técnicos y guarda el borrador en esta ficha.');
+      status('Datos copiados al borrador. Guarda el borrador en esta ficha si quieres conservar la selección.');
       redraw();
     }));
   }

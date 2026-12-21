@@ -28,6 +28,7 @@ export function fichaRellena(annotations) {
     'Titular':'COMBRE CLIENTE',
     'NIF del titular':'NIF CLIENTE',
     'Domicilio del titular':'DIRECCION CLIENTE',
+    'Municipio del titular':'LOCALIDAD CLIENTE',
     'Dirección de suministro':'DIRECCION SUMINSITRO',
     'CP de la instalación':'CPWW',
     'Municipio de la instalación':'LOCALIDAD',
@@ -55,20 +56,24 @@ export function fichaRellena(annotations) {
     const name=get('CIRCUITO'+i);
     if(!/\p{L}{2}/u.test(name))continue;
     const sec=num('SECCION C'+(i===1?1:i+1),'mm²');
-    const parts=[name,num('POTENCIA P'+(i+1),'kW'),num('LONGITUD MROW1_'+(i+1),'m'),num('INT MGNT'+i,'A'),sec].filter(Boolean);
-    circuits.push(parts.join(', '));
+    const potencia=num('POTENCIA P'+(i+1),'kW');
+    const longitud=num('LONGITUD MROW1_'+(i+1),'m');
+    const proteccion=num('INT MGNT'+i,'A');
+    const parts=[name,potencia,longitud,proteccion,sec].filter(Boolean);
+    circuits.push({nombre:name,potencia,longitud,proteccion,seccion:sec,texto:parts.join(', ')});
+
   }
   const avisos=[];
   if(get('POT'))avisos.push('La casilla POT CONT es potencia contratada; no se ha copiado como potencia prevista.');
   if(get('AISLAMIENTO')&&!measure('AISLAMIENTO',/^\d+(?:[.,]\d+)?\s*(?:[kMG]?\s*Ω|(?:mega|kilo)?ohmios?)$/iu))
     avisos.push('La medida de aislamiento no indica una unidad clara.');
   if(circuits.length){
-    const joined=circuits.join('; ');
+    const joined=circuits.map(x=>x.texto).join('; ');
     if(joined.length<=250)add('Circuitos y protecciones',joined);
     else avisos.push('La relación de circuitos es demasiado extensa para copiarla aquí. Revisa la tabla del PDF.');
   }
   if(duplicates.size)avisos.push('Hay casillas repetidas con valores distintos. Comprueba el original.');
-  return {texto:lines.join('\n'),aviso:avisos.join(' ')};
+  return {texto:lines.join('\n'),aviso:avisos.join(' '),circuitos:circuits};
 }
 
 async function pdfText(file, exped=false){
@@ -118,7 +123,7 @@ async function pdfText(file, exped=false){
             finally{canvas.width=canvas.height=0;}
           }
         }
-        paginas.push({pagina:i,texto:pageText.slice(0,20000),aviso:aviso||(pageText.length>20000?'Texto recortado; revisa esta página.':'')});
+        paginas.push({pagina:i,circuitos:rellena?.circuitos,texto:pageText.slice(0,20000),aviso:aviso||(pageText.length>20000?'Texto recortado; revisa esta página.':'')});
       }
       out+=pageText;
       page.cleanup();

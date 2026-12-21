@@ -4,6 +4,9 @@ export const campos = {
   titular: ['Titular', 'private.titular'],
   identificador: ['DNI/NIE/NIF del titular', 'private.identificador'],
   direccion: ['Domicilio del titular', 'private.direccion'],
+  cp_titular: ['CP del titular', 'private.cp_titular'],
+  municipio_titular: ['Municipio del titular', 'private.municipio_titular'],
+  provincia_titular: ['Provincia del titular', 'private.provincia_titular'],
   emplazamiento: ['Dirección de suministro / instalación', 'private.emplazamiento'],
   cp: ['CP de la instalación', 'private.cp'],
   municipio: ['Municipio de la instalación', 'private.municipio'],
@@ -28,6 +31,9 @@ const rules = [
   ['titular', /^(?:nombre (?:y apellidos )?(?:del )?)?titular(?: del suministro| del contrato| de la instalacion)?$/],
   ['identificador', /^(?:dni|nie|nif|cif|dni\/nif|dni\/nie\/nif) (?:del )?titular$/],
   ['direccion', /^(?:domicilio|direccion)(?: social| fiscal)? (?:del )?titular$/],
+  ['cp_titular', /^(?:cp|codigo postal) (?:del )?titular$/],
+  ['municipio_titular', /^(?:municipio|localidad) (?:del )?titular$/],
+  ['provincia_titular', /^provincia (?:del )?titular$/],
   ['emplazamiento', /^(?:emplazamiento|direccion (?:de (?:la )?instalacion|(?:del? )?(?:punto de )?suministro))$/],
   ['cp', /^(?:cp|codigo postal) (?:de (?:la )?instalacion|de suministro)$/],
   ['municipio', /^(?:municipio|localidad) (?:de (?:la )?instalacion|de suministro)$/],
@@ -53,7 +59,7 @@ function clean(key, value, label='') {
   if(key==='cups') return /^ES\d{16}[A-Z]{2}(?:\d[A-Z])?$/.test(token)?token:'';
   if(key==='referencia_catastral')return /^[A-Z0-9]{20}$/.test(token)?token:'';
   if(key==='identificador')return /^(?:\d{8}[A-Z]|[XYZ]\d{7}[A-Z]|[A-Z]\d{7}[0-9A-Z])$/.test(token)?token:'';
-  if(key==='cp')return /^\d{5}$/.test(v)?v:'';
+  if(key==='cp'||key==='cp_titular')return /^\d{5}$/.test(v)?v:'';
   if(key==='potencia'){
     const m=v.match(/^(\d{1,6}(?:[.,]\d{1,3})?)\s*(kW|W)?$/i);
     if(!m||(!m[2]&&!/\(kw\)$/.test(label)))return '';
@@ -121,7 +127,7 @@ function leerDocumento(file,timeout=180000) {
   return new Promise((resolve,reject)=>{
     const frame=document.createElement('iframe'), channel=new MessageChannel();
     frame.hidden=true;frame.title='Lector local de documentos';
-    frame.src=new URL('./factura-motor.html?v=2',import.meta.url);
+    frame.src=new URL('./factura-motor.html?v=5',import.meta.url);
     const done=(fn,value)=>{clearTimeout(timer);channel.port1.close();frame.remove();fn(value);};
     const timer=setTimeout(()=>done(reject,Error('Se ha agotado el tiempo de lectura. Prueba con un documento más corto.')),timeout);
     channel.port1.onmessage=({data})=>data?.ok&&Array.isArray(data.paginas)
@@ -134,6 +140,27 @@ function leerDocumento(file,timeout=180000) {
   });
 }
 
+export function propuestaDeCircuitos(paginas) {
+  const tablas=[];
+  for(const p of paginas){
+    if(!Array.isArray(p.circuitos)||!p.circuitos.length)continue;
+    const fuente=p.archivo+(p.pagina?' · pág. '+p.pagina:'');
+    const tabla=p.circuitos.map((c,i)=>{
+      const nombre=String(c.nombre??'').trim();
+      const etiqueta=nombre.match(/^C[0-9]{1,2}\b/i)?.[0].toUpperCase()||'Fila '+(i+1);
+      const potencia=String(c.potencia??'').trim();
+      return {circuito:etiqueta,descripcion:nombre,potencia,
+        longitud:String(c.longitud??''),seccion:String(c.seccion??''),proteccion:String(c.proteccion??''),fuente};
+    });
+    if(tabla.some(c=>!c.descripcion)||new Set(tabla.map(c=>c.circuito)).size!==tabla.length)continue;
+    tablas.push(tabla);
+  }
+  if(!tablas.length)return {filas:[],difiere:false};
+  const key=x=>JSON.stringify(x.map(({fuente,...row})=>row));
+  if(tablas.some(tabla=>key(tabla)!==key(tablas[0])))return {filas:[],difiere:true};
+  return {filas:tablas[0],difiere:false};
+}
+
 export async function leerExpediente(files, progress, lector=leerDocumento) {
   if(!files.length||files.length>10||files.reduce((sum,f)=>sum+f.size,0)>40*1024*1024)
     throw Error('Selecciona de 1 a 10 documentos (hasta 40 MB en total).');
@@ -142,11 +169,12 @@ export async function leerExpediente(files, progress, lector=leerDocumento) {
     progress('Leyendo documento '+(index+1)+' de '+files.length+'…');
     try{
       const pages=await lector(file);
-      for(const {texto,pagina,aviso} of pages){
-        if(texto?.trim())paginas.push({texto,archivo:file.name,pagina});
+      for(const {texto,pagina,aviso,circuitos} of pages){
+        if(texto?.trim())paginas.push({texto,archivo:file.name,pagina,circuitos});
         if(aviso)incidencias.push(file.name+(pagina?' · pág. '+pagina:'')+' · '+aviso);
       }
     }catch(error){incidencias.push(file.name+' · '+error.message);}
   }
-  return {...preparar(paginas),incidencias};
+  const base=preparar(paginas);
+  return {...base,incidencias,mezcla:(base.datos.cups?.length||0)>1,receptores:propuestaDeCircuitos(paginas)};
 }

@@ -89,3 +89,22 @@ test('no transforma una plantilla de otra topología',()=>{
   const t=caso(); t.pack.d.rows.pop();
   assert.throws(()=>ordenCiebt(t),/cinco circuitos/);
 });
+test('separa la orden de adaptación de la orden anterior y preserva los dos domicilios',()=>{
+  const t=caso();t.pack.d.rows.pop();
+  Object.assign(t.pack.private,{cp_titular:'12001',municipio_titular:'Castelló',provincia_titular:'Castellón',cp:'12200',municipio:'Onda',provincia:'Castellón',telefono:'no copiar',email:'no copiar'});
+  assert.throws(()=>ordenCiebt({...t,adaptar:true}),/todos los circuitos/);
+  const a=ordenCiebt({...t,adaptar:true,listaCompleta:true});
+  assert.equal(a.version,2);assert.equal(a.circuitos.length,4);
+  assert.deepEqual(a.adaptacion,{modo:'retirar-una-rama',listaCompleta:true,circuitosPlantilla:5});
+  assert.equal(a.datos.cp,'12200');assert.equal(a.datos.cp_titular,'12001');
+  assert.equal(a.datos.telefono,undefined);assert.equal(a.datos.email,undefined);
+  assert.throws(()=>ordenCiebt({...t,adaptar:true,listaCompleta:true,dirty:true}),/guarda/);
+  t.pack.d.rows[0].descripcion='COCÍNA';
+  assert.throws(()=>ordenCiebt({...t,adaptar:true,listaCompleta:true}),/duplicados/);
+});
+test('frena exportación con suministros mezclados o datos del domicilio de la instalación incompletos',()=>{
+  const t=caso();t.pack.d.rows.pop();
+  assert.throws(()=>ordenCiebt({...t,adaptar:true,listaCompleta:true,mezcla:true}),/distintos suministros/);
+  assert.throws(()=>ordenCiebt({...t,adaptar:true,listaCompleta:true}),/CP, municipio y provincia/);
+  assert.equal(ordenCiebt(caso()).version,1); 
+});

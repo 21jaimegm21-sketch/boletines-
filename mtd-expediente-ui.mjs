@@ -1,4 +1,4 @@
-import {aplicar, campos, leerExpediente, valorActual} from './mtd-expediente.mjs?v=1';
+import {aplicar, campos, leerExpediente, valorActual} from './mtd-expediente.mjs?v=3';
 
 const node=(tag,text='')=>{
   const e=document.createElement(tag);e.textContent=text;return e;
@@ -17,7 +17,7 @@ export function panelExpediente({pack,state,run,status,apply,redraw}) {
     state.result=null;
     try{
       state.result=await leerExpediente(Array.from(file.files),status);
-      state.applied=false;
+      state.applied=false;state.receptoresCopiados=false;
       status('Lectura terminada. Revisa las propuestas antes de copiarlas al borrador.');
     }finally{redraw();}
   }));
@@ -80,6 +80,30 @@ export function panelExpediente({pack,state,run,status,apply,redraw}) {
     issues.append(node('h4','Avisos de lectura'),list);
   }
   panel.append(found,pending,issues);
+  if(result.mezcla){
+    const aviso=node('p','Se han detectado CUPS diferentes. No se puede copiar nada de este lote. Quita los documentos del otro suministro y vuelve a leerlo.');
+    aviso.setAttribute('role','alert');panel.append(aviso);return panel;
+  }
+  if(result.receptores?.difiere)panel.append(node('p','Hay tablas de circuitos distintas. Revisa los originales; no se copiará ninguna.'));
+  const filas=result.receptores?.filas||[];
+  if(filas.length){
+    const section=node('section');
+    section.append(node('h4','Circuitos encontrados en la tabla del instalador'));
+    const ul=node('ul');
+    for(const f of filas)ul.append(node('li',[f.circuito,f.descripcion,f.potencia,f.longitud,f.seccion,f.proteccion,f.fuente].filter(Boolean).join(' · ')));
+    section.append(ul);
+    const copy=button('Copiar la tabla de circuitos al borrador',()=>{
+      if(pack.d.rows.length&& !window.confirm('Ya hay una tabla de receptores en la memoria. ¿Sustituirla por la tabla del documento?'))return;
+      pack.d.applies='yes';
+      pack.d.rows=filas.map(({circuito,descripcion,potencia})=>({circuito,descripcion,potencia:potencia.replace(/\s*kW$/iu,'')}));
+      state.receptoresCopiados=true;apply();
+      status('Tabla copiada al borrador. Revisa los datos técnicos y guarda en la ficha.');
+      redraw();
+    });
+    copy.disabled=!!state.receptoresCopiados;
+    section.append(copy);
+    panel.append(section);
+  }
   if(!state.applied&&Object.keys(result.datos).some(key=>campos[key][1])){
     panel.append(button('Copiar selección al borrador',()=>{
       if(!selected.size){status('Selecciona al menos un dato para copiar.');return;}

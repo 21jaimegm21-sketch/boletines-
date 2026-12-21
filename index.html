@@ -346,7 +346,7 @@
     if (!currentUser || !detail.open || id == null || !sb || button.hidden || button.disabled) return;
     button.disabled = true;
     try {
-      const {openPack} = await import('./mtd-pack.mjs?v=2');
+      const {openPack} = await import('./mtd-pack.mjs?v=3');
       if (user?.id === currentUser && detail.open && activeDetail === id) await openPack({sb,recordId:id,styleEligible:false});
     } catch { toast('No se ha podido abrir la memoria MTD.'); }
     finally { button.disabled = false; }
